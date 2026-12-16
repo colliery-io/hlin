@@ -1,0 +1,390 @@
+{
+ "direct": [
+  {
+   "browser": "chromium",
+   "checks": {
+    "a module reads from its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 131.40000009536743,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "niiwta00nca",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the call carries no session cookie": {
+     "ok": true,
+     "detail": {
+      "platform": "A",
+      "refusal": null,
+      "cookie": false,
+      "origin": "null"
+     }
+    },
+    "a module writes to its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 145.5,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "dlijfraksf",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the CSP stops a call to another platform before it leaves the browser": {
+     "ok": true,
+     "detail": {
+      "t": 166.30000019073486,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "xkk17orsf9e",
+      "error": "TypeError: Failed to fetch"
+     }
+    },
+    "without the CSP, the shell refuses the key for another platform": {
+     "ok": true,
+     "detail": {
+      "t": 59.80000019073486,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "k79ggmiup4p",
+      "status": 403,
+      "body": {
+       "platform": "B",
+       "refusal": "wrong_platform",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "without a key the shell refuses": {
+     "ok": true,
+     "detail": {
+      "t": 81.7000002861023,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "f1t1dr2i5hv",
+      "status": 401,
+      "body": {
+       "platform": "A",
+       "refusal": "no_key",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "a frame cannot mint a key": {
+     "ok": true,
+     "detail": {
+      "t": 98.59999990463257,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "a2u1w5oz4mh",
+      "error": "TypeError: Failed to fetch"
+     }
+    },
+    "a call that asks for the cookie gets no answer": {
+     "ok": true,
+     "detail": {
+      "t": 115.09999990463257,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "b6553nkog2",
+      "error": "TypeError: Failed to fetch"
+     }
+    },
+    "no request to the proxy carried the session cookie": {
+     "ok": true,
+     "detail": {
+      "requests": 8,
+      "origins": [
+       "null"
+      ],
+      "sites": [
+       "cross-site"
+      ]
+     }
+    }
+   },
+   "failed": []
+  },
+  {
+   "browser": "firefox",
+   "checks": {
+    "a module reads from its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 547,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "u1h5sqeuami",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the call carries no session cookie": {
+     "ok": true,
+     "detail": {
+      "platform": "A",
+      "refusal": null,
+      "cookie": false,
+      "origin": "null"
+     }
+    },
+    "a module writes to its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 607,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "mutdrzyuk3f",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the CSP stops a call to another platform before it leaves the browser": {
+     "ok": true,
+     "detail": {
+      "t": 623,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "zyr2vsfnpg",
+      "error": "TypeError: NetworkError when attempting to fetch resource."
+     }
+    },
+    "without the CSP, the shell refuses the key for another platform": {
+     "ok": true,
+     "detail": {
+      "t": 369,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "2zjogky2ort",
+      "status": 403,
+      "body": {
+       "platform": "B",
+       "refusal": "wrong_platform",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "without a key the shell refuses": {
+     "ok": true,
+     "detail": {
+      "t": 427,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "h1l8m840g5",
+      "status": 401,
+      "body": {
+       "platform": "A",
+       "refusal": "no_key",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "a frame cannot mint a key": {
+     "ok": true,
+     "detail": {
+      "t": 463,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "b4c07fb25nk",
+      "error": "TypeError: NetworkError when attempting to fetch resource."
+     }
+    },
+    "a call that asks for the cookie gets no answer": {
+     "ok": true,
+     "detail": {
+      "t": 583,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "akdji5kyd0p",
+      "error": "TypeError: NetworkError when attempting to fetch resource."
+     }
+    },
+    "no request to the proxy carried the session cookie": {
+     "ok": true,
+     "detail": {
+      "requests": 16,
+      "origins": [
+       "null"
+      ],
+      "sites": [
+       "cross-site"
+      ]
+     }
+    }
+   },
+   "failed": []
+  },
+  {
+   "browser": "webkit",
+   "checks": {
+    "a module reads from its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 122,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "hbevykw02xe",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the call carries no session cookie": {
+     "ok": true,
+     "detail": {
+      "platform": "A",
+      "refusal": null,
+      "cookie": false,
+      "origin": "null"
+     }
+    },
+    "a module writes to its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 144,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "00vnitn0f0av9",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the CSP stops a call to another platform before it leaves the browser": {
+     "ok": true,
+     "detail": {
+      "t": 159,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "sdbs1j6keo",
+      "error": "TypeError: Load failed"
+     }
+    },
+    "without the CSP, the shell refuses the key for another platform": {
+     "ok": true,
+     "detail": {
+      "t": 73,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "1wj0bm1u1jf",
+      "status": 403,
+      "body": {
+       "platform": "B",
+       "refusal": "wrong_platform",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "without a key the shell refuses": {
+     "ok": true,
+     "detail": {
+      "t": 82,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "2oh9lfbh7vo",
+      "status": 401,
+      "body": {
+       "platform": "A",
+       "refusal": "no_key",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "a frame cannot mint a key": {
+     "ok": true,
+     "detail": {
+      "t": 97,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "am0cntj4mz",
+      "error": "TypeError: Load failed"
+     }
+    },
+    "a call that asks for the cookie gets no answer": {
+     "ok": true,
+     "detail": {
+      "t": 115,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "8qmwe4onasp",
+      "error": "TypeError: Load failed"
+     }
+    },
+    "no request to the proxy carried the session cookie": {
+     "ok": false,
+     "detail": {
+      "requests": 23,
+      "origins": [
+       "null"
+      ],
+      "sites": [
+       "cross-site"
+      ]
+     }
+    }
+   },
+   "failed": [
+    "no request to the proxy carried the session cookie"
+   ]
+  }
+ ]
+}

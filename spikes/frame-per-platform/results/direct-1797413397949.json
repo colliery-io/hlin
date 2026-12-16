@@ -1,0 +1,144 @@
+{
+ "direct": [
+  {
+   "browser": "webkit",
+   "checks": {
+    "a module reads from its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 164,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "r3avtq9leqi",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the call carries no session cookie": {
+     "ok": true,
+     "detail": {
+      "platform": "A",
+      "refusal": null,
+      "cookie": false,
+      "origin": "null"
+     }
+    },
+    "a module writes to its own platform with its key": {
+     "ok": true,
+     "detail": {
+      "t": 180,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "4ce9z3whzwo",
+      "status": 200,
+      "body": {
+       "platform": "A",
+       "refusal": null,
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "the CSP stops a call to another platform before it leaves the browser": {
+     "ok": true,
+     "detail": {
+      "t": 211,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "czvom5gispd",
+      "error": "TypeError: Load failed"
+     }
+    },
+    "without the CSP, the shell refuses the key for another platform": {
+     "ok": true,
+     "detail": {
+      "t": 80,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "s8qximuo53",
+      "status": 403,
+      "body": {
+       "platform": "B",
+       "refusal": "wrong_platform",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "without a key the shell refuses": {
+     "ok": true,
+     "detail": {
+      "t": 87,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "hj7sncekdsf",
+      "status": 401,
+      "body": {
+       "platform": "A",
+       "refusal": "no_key",
+       "cookie": false,
+       "origin": "null"
+      }
+     }
+    },
+    "a frame cannot mint a key": {
+     "ok": true,
+     "detail": {
+      "t": 105,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "76oyn88ryfg",
+      "error": "TypeError: Load failed"
+     }
+    },
+    "a call that asks for the cookie gets no answer": {
+     "ok": true,
+     "detail": {
+      "t": 124,
+      "from": "A",
+      "frame": "platform",
+      "type": "result",
+      "id": "knez1mj9nhn",
+      "error": "TypeError: Load failed"
+     }
+    },
+    "no request to the proxy carried the session cookie": {
+     "ok": false,
+     "detail": {
+      "requests": 7,
+      "origins": [
+       "null"
+      ],
+      "sites": [
+       "cross-site"
+      ],
+      "withCookie": [
+       {
+        "method": "GET",
+        "path": "/p/A/api/thing",
+        "origin": "null",
+        "cookie": true,
+        "site": "cross-site",
+        "status": 401
+       }
+      ]
+     }
+    }
+   },
+   "failed": [
+    "no request to the proxy carried the session cookie"
+   ]
+  }
+ ]
+}

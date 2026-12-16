@@ -1,0 +1,23 @@
+# Spike HLIN-T-0121. Not a member of the workspace, and not kept.
+[package]
+name = "spike-module"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+leptos = { version = "0.8", features = ["csr"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wasm-bindgen = "=0.2.126"
+web-sys = { version = "0.3", features = ["Window", "MessageEvent", "EventTarget", "Event", "KeyboardEvent", "Document", "Element", "HtmlElement", "NodeList"] }
+console_error_panic_hook = "0.1"
+
+# The workspace's release profile, so the weight is a module's.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

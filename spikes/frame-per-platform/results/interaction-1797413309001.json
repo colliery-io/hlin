@@ -1,0 +1,1865 @@
+{
+ "interaction": [
+  {
+   "browser": "chromium",
+   "mode": "panel",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 182.90000009536743,
+       "from": "A",
+       "frame": "A1",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 337.5,
+       "from": "B",
+       "frame": "B1",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 492.69999980926514,
+       "from": "A",
+       "frame": "A2",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1139.0999999046326,
+      "from": "A",
+      "frame": "A2",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 1439.0999999046326,
+      "from": "B",
+      "frame": "B1",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": true,
+     "detail": {
+      "forward": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": true,
+     "detail": {
+      "back": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 803.9000000953674,
+       "from": "B",
+       "frame": "B5",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 200,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 544.2000002861023,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1028.5,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1294.6000003814697,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    }
+   },
+   "frames": 3,
+   "tab": {
+    "forward": [
+     "shell:A1",
+     "A1.minus",
+     "A1.plus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.plus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.plus",
+     "A2.input"
+    ],
+    "back": [
+     "A2.plus",
+     "A2.minus",
+     "shell:A2",
+     "B1.input",
+     "B1.plus"
+    ]
+   },
+   "errors": [],
+   "layoutLatencyMs": {
+    "n": 54,
+    "median": 17.300000190734863,
+    "max": 31
+   },
+   "failed": []
+  },
+  {
+   "browser": "chromium",
+   "mode": "platform",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 106.19999980926514,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 252.90000009536743,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 385.40000009536743,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1043.0999999046326,
+      "from": "A",
+      "frame": "platform",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 1343.6999998092651,
+      "from": "B",
+      "frame": "platform",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": true,
+     "detail": {
+      "forward": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": true,
+     "detail": {
+      "back": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 621,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 200,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 563.1999998092651,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1048.8999996185303,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1315.3999996185303,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the keyboard order is the same as with a frame per panel": {
+     "ok": true
+    }
+   },
+   "frames": 2,
+   "tab": {
+    "forward": [
+     "shell:A1",
+     "A1.minus",
+     "A1.plus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.plus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.plus",
+     "A2.input"
+    ],
+    "back": [
+     "A2.plus",
+     "A2.minus",
+     "shell:A2",
+     "B1.input",
+     "B1.plus"
+    ]
+   },
+   "errors": [],
+   "layoutLatencyMs": {
+    "n": 54,
+    "median": 17.800000190734863,
+    "max": 31.199999809265137
+   },
+   "failed": []
+  },
+  {
+   "browser": "chromium-full",
+   "mode": "panel",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 158.39999961853027,
+       "from": "A",
+       "frame": "A1",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 313.5,
+       "from": "B",
+       "frame": "B1",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 467.3999996185303,
+       "from": "A",
+       "frame": "A2",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1172.3999996185303,
+      "from": "A",
+      "frame": "A2",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 1483.0999999046326,
+      "from": "B",
+      "frame": "B1",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": true,
+     "detail": {
+      "forward": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": true,
+     "detail": {
+      "back": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 845.0999999046326,
+       "from": "B",
+       "frame": "B5",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 200,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 644.0999999046326,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1141.2000002861023,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1411,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    }
+   },
+   "frames": 3,
+   "tab": {
+    "forward": [
+     "shell:A1",
+     "A1.minus",
+     "A1.plus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.plus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.plus",
+     "A2.input"
+    ],
+    "back": [
+     "A2.plus",
+     "A2.minus",
+     "shell:A2",
+     "B1.input",
+     "B1.plus"
+    ]
+   },
+   "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "layoutLatencyMs": {
+    "n": 54,
+    "median": 1.0999999046325684,
+    "max": 26.300000190734863
+   },
+   "failed": []
+  },
+  {
+   "browser": "chromium-full",
+   "mode": "platform",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 101.2999997138977,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 244.09999990463257,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 373.59999990463257,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1086.5,
+      "from": "A",
+      "frame": "platform",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 1381.3999996185303,
+      "from": "B",
+      "frame": "platform",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": true,
+     "detail": {
+      "forward": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": true,
+     "detail": {
+      "back": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 697.3000001907349,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 200,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 581.7999997138977,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1086.5,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1354.7999997138977,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the keyboard order is the same as with a frame per panel": {
+     "ok": true
+    }
+   },
+   "frames": 2,
+   "tab": {
+    "forward": [
+     "shell:A1",
+     "A1.minus",
+     "A1.plus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.plus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.plus",
+     "A2.input"
+    ],
+    "back": [
+     "A2.plus",
+     "A2.minus",
+     "shell:A2",
+     "B1.input",
+     "B1.plus"
+    ]
+   },
+   "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "layoutLatencyMs": {
+    "n": 54,
+    "median": 15.800000190734863,
+    "max": 24.5
+   },
+   "failed": []
+  },
+  {
+   "browser": "firefox",
+   "mode": "panel",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 466,
+       "from": "A",
+       "frame": "A1",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 717,
+       "from": "B",
+       "frame": "B1",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 918,
+       "from": "A",
+       "frame": "A2",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1717,
+      "from": "A",
+      "frame": "A2",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 2026,
+      "from": "B",
+      "frame": "B1",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": true,
+     "detail": {
+      "forward": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": true,
+     "detail": {
+      "back": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1090,
+       "from": "B",
+       "frame": "B5",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 179,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 645,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1210,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1429,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    }
+   },
+   "frames": 3,
+   "tab": {
+    "forward": [
+     "shell:A1",
+     "A1.minus",
+     "A1.plus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.plus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.plus",
+     "A2.input"
+    ],
+    "back": [
+     "A2.plus",
+     "A2.minus",
+     "shell:A2",
+     "B1.input",
+     "B1.plus"
+    ]
+   },
+   "errors": [],
+   "layoutLatencyMs": {
+    "n": 54,
+    "median": 10,
+    "max": 22
+   },
+   "failed": []
+  },
+  {
+   "browser": "firefox",
+   "mode": "platform",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 436,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 654,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 813,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1665,
+      "from": "A",
+      "frame": "platform",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 1983,
+      "from": "B",
+      "frame": "platform",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": true,
+     "detail": {
+      "forward": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": true,
+     "detail": {
+      "back": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 756,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 179,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 825,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 1374,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1630,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the keyboard order is the same as with a frame per panel": {
+     "ok": true
+    }
+   },
+   "frames": 2,
+   "tab": {
+    "forward": [
+     "shell:A1",
+     "A1.minus",
+     "A1.plus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.plus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.plus",
+     "A2.input"
+    ],
+    "back": [
+     "A2.plus",
+     "A2.minus",
+     "shell:A2",
+     "B1.input",
+     "B1.plus"
+    ]
+   },
+   "errors": [],
+   "layoutLatencyMs": {
+    "n": 54,
+    "median": 10,
+    "max": 25
+   },
+   "failed": []
+  },
+  {
+   "browser": "webkit",
+   "mode": "panel",
+   "crashed": "TimeoutError: page.goto: Timeout 30000ms exceeded.\nCall log:\n  - navigating to \"http://127.0.0.1:8799/?mode=panel&order=ABA\", waiting until \"load\"\n"
+  },
+  {
+   "browser": "webkit",
+   "mode": "platform",
+   "checks": {
+    "click reaches A1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 147,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches B1": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 307,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B1",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "click reaches A2": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 441,
+       "from": "A",
+       "frame": "platform",
+       "count": 1,
+       "panel": "A2",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "chrome button of A1": {
+     "ok": true
+    },
+    "chrome button of B1": {
+     "ok": true
+    },
+    "chrome button of A2": {
+     "ok": true
+    },
+    "click in the gap reaches the grid": {
+     "ok": true
+    },
+    "a shell overlay covers a panel": {
+     "ok": true,
+     "detail": [
+      {
+       "type": "shell-click",
+       "target": "menu"
+      }
+     ]
+    },
+    "typing reaches A2": {
+     "ok": true,
+     "detail": {
+      "t": 1145,
+      "from": "A",
+      "frame": "platform",
+      "panel": "A2",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "typing reaches B1": {
+     "ok": true,
+     "detail": {
+      "t": 1469,
+      "from": "B",
+      "frame": "platform",
+      "panel": "B1",
+      "type": "typed",
+      "value": "hello"
+     }
+    },
+    "Tab follows the grid": {
+     "ok": false,
+     "detail": {
+      "forward": [
+       "A1.minus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.input"
+      ],
+      "expected": [
+       "shell:A1",
+       "A1.minus",
+       "A1.plus",
+       "A1.input",
+       "shell:B1",
+       "B1.minus",
+       "B1.plus",
+       "B1.input",
+       "shell:A2",
+       "A2.minus",
+       "A2.plus",
+       "A2.input"
+      ]
+     }
+    },
+    "Shift+Tab goes back along the grid": {
+     "ok": false,
+     "detail": {
+      "back": [
+       "shell:A2",
+       "B1.input",
+       "shell:B1",
+       "A1.input",
+       "shell:A1"
+      ],
+      "expectedBack": [
+       "A2.plus",
+       "A2.minus",
+       "shell:A2",
+       "B1.input",
+       "B1.plus"
+      ]
+     }
+    },
+    "the wheel over a panel scrolls the page": {
+     "ok": true,
+     "detail": {
+      "scrollY": 300
+     }
+    },
+    "a click after scrolling reaches the panel under it": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 679,
+       "from": "B",
+       "frame": "platform",
+       "count": 1,
+       "panel": "B5",
+       "type": "clicked",
+       "what": "plus"
+      }
+     ]
+    },
+    "panels sit in their bodies after scrolling": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "a panel with long content scrolls itself first": {
+     "ok": true,
+     "detail": {
+      "inner": 200,
+      "scrollY": 0
+     }
+    },
+    "a panel follows its body while it is dragged": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the drop lands on column 8": {
+     "ok": true,
+     "detail": {
+      "t": 353,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "move",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6
+     }
+    },
+    "panels sit in their bodies after a drag": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    },
+    "the dragged panel takes clicks where it now is": {
+     "ok": true
+    },
+    "where it was now belongs to the grid": {
+     "ok": true,
+     "detail": [
+      {
+       "t": 872,
+       "type": "shell-click",
+       "target": "grid"
+      }
+     ]
+    },
+    "the resize corner works over a frame": {
+     "ok": true,
+     "detail": {
+      "t": 1032,
+      "type": "shell-drop",
+      "panel": "A1",
+      "kind": "resize",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 8
+     }
+    },
+    "panels sit in their bodies after a resize": {
+     "ok": true,
+     "detail": {
+      "px": 0
+     }
+    }
+   },
+   "frames": 2,
+   "tab": {
+    "forward": [
+     "A1.minus",
+     "A1.input",
+     "shell:B1",
+     "B1.minus",
+     "B1.input",
+     "shell:A2",
+     "A2.minus",
+     "A2.input"
+    ],
+    "back": [
+     "shell:A2",
+     "B1.input",
+     "shell:B1",
+     "A1.input",
+     "shell:A1"
+    ]
+   },
+   "errors": [],
+   "layoutLatencyMs": {
+    "n": 18,
+    "median": 17,
+    "max": 39
+   },
+   "failed": [
+    "Tab follows the grid",
+    "Shift+Tab goes back along the grid"
+   ]
+  }
+ ]
+}

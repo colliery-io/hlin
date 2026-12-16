@@ -1,0 +1,1072 @@
+{
+ "memoryHeadlessShell": [
+  {
+   "mode": "none",
+   "order": "_",
+   "panels": 0,
+   "frames": 0,
+   "renderers": 1,
+   "rendererMb": 87.5,
+   "totalMb": 265.6,
+   "runs": [
+    {
+     "totalMb": 265.7,
+     "rendererMb": 87.5,
+     "renderers": 1,
+     "frames": 0
+    },
+    {
+     "totalMb": 265.6,
+     "rendererMb": 87.4,
+     "renderers": 1,
+     "frames": 0
+    },
+    {
+     "totalMb": 265.7,
+     "rendererMb": 87.5,
+     "renderers": 1,
+     "frames": 0
+    },
+    {
+     "totalMb": 265.6,
+     "rendererMb": 87.5,
+     "renderers": 1,
+     "frames": 0
+    },
+    {
+     "totalMb": 235.2,
+     "rendererMb": 76.1,
+     "renderers": 1,
+     "frames": 0
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "A",
+   "panels": 1,
+   "frames": 1,
+   "renderers": 1,
+   "rendererMb": 109.3,
+   "totalMb": 293,
+   "runs": [
+    {
+     "totalMb": 249.1,
+     "rendererMb": 89.5,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 293.5,
+     "rendererMb": 109.9,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 293.3,
+     "rendererMb": 109.5,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 293,
+     "rendererMb": 109.3,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 261.1,
+     "rendererMb": 95.8,
+     "renderers": 1,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "A",
+   "panels": 1,
+   "frames": 1,
+   "renderers": 1,
+   "rendererMb": 110.2,
+   "totalMb": 293.9,
+   "runs": [
+    {
+     "totalMb": 260.8,
+     "rendererMb": 94.8,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 293.9,
+     "rendererMb": 110.2,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 293.9,
+     "rendererMb": 110.2,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 294,
+     "rendererMb": 110.1,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 293.3,
+     "rendererMb": 110.2,
+     "renderers": 1,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "AA",
+   "panels": 2,
+   "frames": 2,
+   "renderers": 1,
+   "rendererMb": 115.6,
+   "totalMb": 300,
+   "runs": [
+    {
+     "totalMb": 300.7,
+     "rendererMb": 116,
+     "renderers": 1,
+     "frames": 2
+    },
+    {
+     "totalMb": 299.9,
+     "rendererMb": 115.3,
+     "renderers": 1,
+     "frames": 2
+    },
+    {
+     "totalMb": 299.3,
+     "rendererMb": 114.9,
+     "renderers": 1,
+     "frames": 2
+    },
+    {
+     "totalMb": 300,
+     "rendererMb": 115.6,
+     "renderers": 1,
+     "frames": 2
+    },
+    {
+     "totalMb": 300.5,
+     "rendererMb": 115.7,
+     "renderers": 1,
+     "frames": 2
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "AA",
+   "panels": 2,
+   "frames": 1,
+   "renderers": 1,
+   "rendererMb": 111.9,
+   "totalMb": 297.5,
+   "runs": [
+    {
+     "totalMb": 297.7,
+     "rendererMb": 112.3,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 256.3,
+     "rendererMb": 92.6,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 297.2,
+     "rendererMb": 111.6,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 297.5,
+     "rendererMb": 111.9,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 298.5,
+     "rendererMb": 112.4,
+     "renderers": 1,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "AAAAA",
+   "panels": 5,
+   "frames": 5,
+   "renderers": 1,
+   "rendererMb": 126,
+   "totalMb": 312,
+   "runs": [
+    {
+     "totalMb": 269.9,
+     "rendererMb": 102.3,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 314,
+     "rendererMb": 126.5,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 314.1,
+     "rendererMb": 126.7,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 273.1,
+     "rendererMb": 105.1,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 312,
+     "rendererMb": 126,
+     "renderers": 1,
+     "frames": 5
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "AAAAA",
+   "panels": 5,
+   "frames": 1,
+   "renderers": 1,
+   "rendererMb": 116.5,
+   "totalMb": 304.8,
+   "runs": [
+    {
+     "totalMb": 306.1,
+     "rendererMb": 116.6,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 304.8,
+     "rendererMb": 116.5,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 304.1,
+     "rendererMb": 115.6,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 304.6,
+     "rendererMb": 115.8,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 306,
+     "rendererMb": 116.7,
+     "renderers": 1,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "AAAAAAAAAA",
+   "panels": 10,
+   "frames": 10,
+   "renderers": 1,
+   "rendererMb": 146.5,
+   "totalMb": 337.3,
+   "runs": [
+    {
+     "totalMb": 337.3,
+     "rendererMb": 145.7,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 338.5,
+     "rendererMb": 147.5,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 336.6,
+     "rendererMb": 146.3,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 336.8,
+     "rendererMb": 146.5,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 337.3,
+     "rendererMb": 146.7,
+     "renderers": 1,
+     "frames": 10
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "AAAAAAAAAA",
+   "panels": 10,
+   "frames": 1,
+   "renderers": 1,
+   "rendererMb": 123.5,
+   "totalMb": 317.7,
+   "runs": [
+    {
+     "totalMb": 317.5,
+     "rendererMb": 123.4,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 317.7,
+     "rendererMb": 123.7,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 313.7,
+     "rendererMb": 121.3,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 317.7,
+     "rendererMb": 123.5,
+     "renderers": 1,
+     "frames": 1
+    },
+    {
+     "totalMb": 318,
+     "rendererMb": 123.9,
+     "renderers": 1,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "ABCDE",
+   "panels": 5,
+   "frames": 5,
+   "renderers": 1,
+   "rendererMb": 125.9,
+   "totalMb": 312.1,
+   "runs": [
+    {
+     "totalMb": 283.3,
+     "rendererMb": 112.7,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 313.3,
+     "rendererMb": 126.7,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 312.1,
+     "rendererMb": 125.9,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 296.7,
+     "rendererMb": 122.9,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 315.2,
+     "rendererMb": 128.1,
+     "renderers": 1,
+     "frames": 5
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "ABCDE",
+   "panels": 5,
+   "frames": 5,
+   "renderers": 1,
+   "rendererMb": 128.6,
+   "totalMb": 316.8,
+   "runs": [
+    {
+     "totalMb": 278.8,
+     "rendererMb": 107,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 318.2,
+     "rendererMb": 129.6,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 316.8,
+     "rendererMb": 128.8,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 278,
+     "rendererMb": 107.1,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 317.3,
+     "rendererMb": 128.6,
+     "renderers": 1,
+     "frames": 5
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "ABCDEABCDE",
+   "panels": 10,
+   "frames": 10,
+   "renderers": 1,
+   "rendererMb": 146.8,
+   "totalMb": 337.2,
+   "runs": [
+    {
+     "totalMb": 337.2,
+     "rendererMb": 146.8,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 332.2,
+     "rendererMb": 146.3,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 339,
+     "rendererMb": 147.9,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 337.3,
+     "rendererMb": 146.9,
+     "renderers": 1,
+     "frames": 10
+    },
+    {
+     "totalMb": 337,
+     "rendererMb": 146.5,
+     "renderers": 1,
+     "frames": 10
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "ABCDEABCDE",
+   "panels": 10,
+   "frames": 5,
+   "renderers": 1,
+   "rendererMb": 141.8,
+   "totalMb": 343,
+   "runs": [
+    {
+     "totalMb": 343,
+     "rendererMb": 141.8,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 350.8,
+     "rendererMb": 145.5,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 342,
+     "rendererMb": 141.3,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 292.8,
+     "rendererMb": 114,
+     "renderers": 1,
+     "frames": 5
+    },
+    {
+     "totalMb": 343.1,
+     "rendererMb": 142.2,
+     "renderers": 1,
+     "frames": 5
+    }
+   ]
+  }
+ ],
+ "memoryFull": [
+  {
+   "mode": "none",
+   "order": "_",
+   "panels": 0,
+   "frames": 0,
+   "renderers": 3,
+   "rendererMb": 402.3,
+   "totalMb": 910.3,
+   "runs": [
+    {
+     "totalMb": 914.6,
+     "rendererMb": 404.8,
+     "renderers": 3,
+     "frames": 0
+    },
+    {
+     "totalMb": 910.3,
+     "rendererMb": 402.3,
+     "renderers": 3,
+     "frames": 0
+    },
+    {
+     "totalMb": 924.4,
+     "rendererMb": 406.6,
+     "renderers": 3,
+     "frames": 0
+    },
+    {
+     "totalMb": 769.7,
+     "rendererMb": 332,
+     "renderers": 3,
+     "frames": 0
+    },
+    {
+     "totalMb": 763.3,
+     "rendererMb": 328.8,
+     "renderers": 3,
+     "frames": 0
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "A",
+   "panels": 1,
+   "frames": 1,
+   "renderers": 4,
+   "rendererMb": 553.5,
+   "totalMb": 1068.9,
+   "runs": [
+    {
+     "totalMb": 1068.9,
+     "rendererMb": 553.5,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1071.4,
+     "rendererMb": 554.2,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1069.2,
+     "rendererMb": 553.9,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 901.9,
+     "rendererMb": 461.6,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 902.6,
+     "rendererMb": 463.1,
+     "renderers": 4,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "A",
+   "panels": 1,
+   "frames": 1,
+   "renderers": 4,
+   "rendererMb": 543,
+   "totalMb": 1026.6,
+   "runs": [
+    {
+     "totalMb": 1067.8,
+     "rendererMb": 552.7,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1070.1,
+     "rendererMb": 552.9,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1026.6,
+     "rendererMb": 543,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 902.5,
+     "rendererMb": 462.1,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 905.8,
+     "rendererMb": 464.4,
+     "renderers": 4,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "AA",
+   "panels": 2,
+   "frames": 2,
+   "renderers": 4,
+   "rendererMb": 557.8,
+   "totalMb": 1076.7,
+   "runs": [
+    {
+     "totalMb": 1078.1,
+     "rendererMb": 558.7,
+     "renderers": 4,
+     "frames": 2
+    },
+    {
+     "totalMb": 1076.7,
+     "rendererMb": 558,
+     "renderers": 4,
+     "frames": 2
+    },
+    {
+     "totalMb": 1078.8,
+     "rendererMb": 557.8,
+     "renderers": 4,
+     "frames": 2
+    },
+    {
+     "totalMb": 900,
+     "rendererMb": 461.4,
+     "renderers": 4,
+     "frames": 2
+    },
+    {
+     "totalMb": 907.5,
+     "rendererMb": 465.3,
+     "renderers": 4,
+     "frames": 2
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "AA",
+   "panels": 2,
+   "frames": 1,
+   "renderers": 4,
+   "rendererMb": 554.2,
+   "totalMb": 1067.8,
+   "runs": [
+    {
+     "totalMb": 1071.4,
+     "rendererMb": 554.2,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1067.8,
+     "rendererMb": 555.4,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1079.8,
+     "rendererMb": 555.8,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 908.5,
+     "rendererMb": 469.5,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 909.2,
+     "rendererMb": 467.7,
+     "renderers": 4,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "AAAAA",
+   "panels": 5,
+   "frames": 5,
+   "renderers": 4,
+   "rendererMb": 476.9,
+   "totalMb": 921.3,
+   "runs": [
+    {
+     "totalMb": 1089.8,
+     "rendererMb": 569.1,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 1095.7,
+     "rendererMb": 571.8,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 910,
+     "rendererMb": 471.8,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 909,
+     "rendererMb": 466.3,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 921.3,
+     "rendererMb": 476.9,
+     "renderers": 4,
+     "frames": 5
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "AAAAA",
+   "panels": 5,
+   "frames": 1,
+   "renderers": 4,
+   "rendererMb": 477.3,
+   "totalMb": 921.7,
+   "runs": [
+    {
+     "totalMb": 1075.3,
+     "rendererMb": 554.3,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1083.4,
+     "rendererMb": 559.2,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 921.7,
+     "rendererMb": 477.3,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 908.7,
+     "rendererMb": 464.4,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 902.6,
+     "rendererMb": 462.6,
+     "renderers": 4,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "AAAAAAAAAA",
+   "panels": 10,
+   "frames": 10,
+   "renderers": 4,
+   "rendererMb": 491,
+   "totalMb": 935.5,
+   "runs": [
+    {
+     "totalMb": 1116.3,
+     "rendererMb": 592.2,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 1120.1,
+     "rendererMb": 593.9,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 935,
+     "rendererMb": 491,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 933,
+     "rendererMb": 486.7,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 935.5,
+     "rendererMb": 489.9,
+     "renderers": 4,
+     "frames": 10
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "AAAAAAAAAA",
+   "panels": 10,
+   "frames": 1,
+   "renderers": 4,
+   "rendererMb": 556.9,
+   "totalMb": 1074.8,
+   "runs": [
+    {
+     "totalMb": 1076,
+     "rendererMb": 558.2,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1074.8,
+     "rendererMb": 558.3,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 907.8,
+     "rendererMb": 468.1,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 1076.9,
+     "rendererMb": 556.9,
+     "renderers": 4,
+     "frames": 1
+    },
+    {
+     "totalMb": 908,
+     "rendererMb": 464.8,
+     "renderers": 4,
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "ABCDE",
+   "panels": 5,
+   "frames": 5,
+   "renderers": 4,
+   "rendererMb": 478.7,
+   "totalMb": 923.8,
+   "runs": [
+    {
+     "totalMb": 1090.3,
+     "rendererMb": 570,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 1092.9,
+     "rendererMb": 572.9,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 923.8,
+     "rendererMb": 478.7,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 899.6,
+     "rendererMb": 464.6,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 916.1,
+     "rendererMb": 472.5,
+     "renderers": 4,
+     "frames": 5
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "ABCDE",
+   "panels": 5,
+   "frames": 5,
+   "renderers": 4,
+   "rendererMb": 525.9,
+   "totalMb": 984.8,
+   "runs": [
+    {
+     "totalMb": 1091.3,
+     "rendererMb": 570.7,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 1093.1,
+     "rendererMb": 571.1,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 919.8,
+     "rendererMb": 475.2,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 984.8,
+     "rendererMb": 525.9,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 870.3,
+     "rendererMb": 458.7,
+     "renderers": 4,
+     "frames": 5
+    }
+   ]
+  },
+  {
+   "mode": "panel",
+   "order": "ABCDEABCDE",
+   "panels": 10,
+   "frames": 10,
+   "renderers": 4,
+   "rendererMb": 485.5,
+   "totalMb": 928.5,
+   "runs": [
+    {
+     "totalMb": 1121.3,
+     "rendererMb": 593.8,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 923.8,
+     "rendererMb": 478.8,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 933.5,
+     "rendererMb": 489.1,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 928.5,
+     "rendererMb": 485.5,
+     "renderers": 4,
+     "frames": 10
+    },
+    {
+     "totalMb": 902.2,
+     "rendererMb": 469.4,
+     "renderers": 4,
+     "frames": 10
+    }
+   ]
+  },
+  {
+   "mode": "platform",
+   "order": "ABCDEABCDE",
+   "panels": 10,
+   "frames": 5,
+   "renderers": 4,
+   "rendererMb": 482.5,
+   "totalMb": 927.3,
+   "runs": [
+    {
+     "totalMb": 1099.1,
+     "rendererMb": 575.8,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 1098.4,
+     "rendererMb": 575.7,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 927.3,
+     "rendererMb": 481.6,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 925.2,
+     "rendererMb": 480.2,
+     "renderers": 4,
+     "frames": 5
+    },
+    {
+     "totalMb": 927.2,
+     "rendererMb": 482.5,
+     "renderers": 4,
+     "frames": 5
+    }
+   ]
+  }
+ ]
+}
