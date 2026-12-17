@@ -123,7 +123,6 @@ test.describe('a hostile module cannot get out of its frame', () => {
       ['orebank', 'module-hostile', { x: 0, y: 0, w: 4, h: 8 }],
       ['orebank', 'module-probe', { x: 4, y: 0, w: 4, h: 8 }],
       ['stampmill', 'module-hostile', { x: 8, y: 0, w: 4, h: 8 }],
-      ['orebank', 'records-per-second', { x: 0, y: 8, w: 4, h: 3 }],
     ].map(([platform_id, panel_key, position]) => ({ platform_id, panel_key, position })));
     const written = await request.put(`/api/layouts/${layoutId}`, { data: current });
     expect(written.ok()).toBeTruthy();
@@ -427,7 +426,7 @@ test.describe('a hostile module cannot get out of its frame', () => {
 
     // ...which fills the page's cap over HTTP/1.1, so a third module's stream
     // is refused, while its whole requests and the shell's own stream carry
-    // on: a panel the shell draws keeps moving.
+    // on.
     const probe = await frameOf(page, 'orebank', 'module-probe');
     const id = await probe.evaluate(() => window.probeStreams.open('every_ms=1000', { credit: 4096 }));
     await expect
@@ -435,9 +434,7 @@ test.describe('a hostile module cannot get out of its frame', () => {
       .toBe('too_many');
     const counted = await probe.evaluate(() => window.probeStreams.counts('never-opened'));
     expect(counted).toBeNull();
-    const stat = byKey(page, 'orebank', 'records-per-second');
-    const before = await stat.textContent();
-    await expect.poll(async () => stat.textContent(), { timeout: 15_000 }).not.toBe(before);
+    await expect(page.locator('.bar .link')).toHaveText('live');
   });
 
   test('a module that throws is its own problem', async ({ page }) => {

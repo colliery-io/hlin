@@ -14,6 +14,16 @@ All notable changes to this project will be documented in this file.
   be shown. A platform built on `hlin-widget-support` drops `fallback` from
   its `Widget` and `Widget<S>` becomes `Widget`; one that follows the time
   range sets `over_time: true`, which declares `time_range`.
+- **The reference platform offers module panels and module pages only**
+  (HLIN-T-0131, HLIN-A-0017). `hlin-sample-platform` drops its 13 data
+  panels, the `api/hlin/*` data routes, the data generator, the timed change
+  driver, the Overview link with no module and `--restrict-health-to`.
+  `module-probe` and `module-silent` lose their data form. Its contract is
+  3.0.0. `{name}-clusters` stays, for `module-context`. The event stream
+  announces `annotations` after a note is pinned. `--breaking` drops
+  `module-only`; `angreal demo walkthrough` asserts the violation through
+  `/api/platforms` and the shell log, and `angreal demo compose` builds a
+  surface of module panels.
 - `colliery-io-aurora` 0.5.0 → 0.6.1 in the two front ends and the checklist
   and feed modules. Aurora's graph view is styled in `HLIN_CSS` now.
 - The API reference is rendered by plissken 0.2.0: private items are left

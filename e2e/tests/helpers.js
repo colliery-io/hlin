@@ -137,13 +137,10 @@ async function dragBy(page, handle, dx, dy) {
 }
 
 /**
- * Whether a panel drew anything, without knowing which pack drew it.
+ * Whether a panel drew anything, without knowing what drew it.
  *
- * The obvious assertion is a class name, and it is the wrong one: it ties the
- * suite to one design system and fails when the pack is swapped, which is
- * exactly the thing Hlin is built to allow. What is actually being claimed is
- * that the panel is not an empty box, so this asks whether there is content
- * below the heading, whatever a pack chose to put there.
+ * What is claimed is that the panel is not an empty box, so this asks whether
+ * there is content below the heading: a module's frame, or anything else.
  */
 async function drewSomething(panel) {
   return panel.evaluate((node) => {
@@ -154,7 +151,7 @@ async function drewSomething(panel) {
     }
     return body.some(
       (child) =>
-        child.querySelector('svg, table, img, canvas, pre') !== null ||
+        child.querySelector('iframe, svg, table, img, canvas, pre') !== null ||
         (child.textContent || '').trim().length > 0,
     );
   });

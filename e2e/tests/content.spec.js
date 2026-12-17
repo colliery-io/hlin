@@ -48,7 +48,7 @@ test.describe('shell components on a surface', () => {
       request,
       inner,
       asPanels([
-        { platform_id: 'orebank', panel_key: 'queue-depth', position: { x: 0, y: 0, w: 12, h: 3 } },
+        { platform_id: 'orebank', panel_key: 'module-probe', position: { x: 0, y: 0, w: 12, h: 6 } },
       ]),
     );
 
@@ -78,9 +78,9 @@ test.describe('shell components on a surface', () => {
     await expect(bar.locator('button.mode:not(.sign-out)')).toHaveCount(0);
     await expect(bar.locator('.tagline')).toHaveText('Outer');
 
-    // Another surface, with its own panel drawn from its own stream.
+    // Another surface, with its own module panel.
     const nested = item(page, 'nested');
-    await expect(nested.locator('section.panel[data-panel="orebank/queue-depth"]')).toHaveAttribute(
+    await expect(nested.locator('section.panel[data-panel="orebank/module-probe"]')).toHaveAttribute(
       'data-state',
       'ready',
       { timeout: 60_000 },

@@ -328,8 +328,9 @@ test.describe('the frame budget, a frame that stays', () => {
         'module-only',
         { x: 0, y: 9 + index, w: 12, h: 1 },
       ]),
-      // Room between, taken by a panel with no module.
-      ['records-per-second', { x: 0, y: 20, w: 12, h: 3 }],
+      // Room between, taken by a panel with no frame: one the platform does
+      // not offer, which says so in place.
+      ['not-offered', { x: 0, y: 20, w: 12, h: 3 }],
       ['module-only', { x: 0, y: 23, w: 12, h: 6 }],
     ]);
   });

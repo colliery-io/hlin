@@ -533,9 +533,9 @@ watching its panels degrade while the other keeps working is the difference
 between a shell that composes and a page that breaks.
 
 `angreal demo walkthrough` is that argument, made without a person watching. It
-composes a surface from both platforms, changes the time range, kills one
-platform, brings it back having dropped a panel without a major version bump,
-and puts it right again, asserting the shell's behaviour at each step. It exits
+composes a surface of module panels from both platforms, kills one platform,
+brings it back having dropped a module panel without a major version bump, and
+puts it right again, asserting what the shell knows at each step. It exits
 non-zero and names the first thing that did not hold.
 
 `angreal demo status` says what is running; `angreal demo down` stops it. Logs

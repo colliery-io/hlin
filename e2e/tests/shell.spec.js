@@ -39,9 +39,8 @@ test.describe('the shell at /', () => {
     await expect(rail).toBeVisible();
     await expect(rail.locator('.selector-group-label').first()).toHaveText('Surfaces');
     await expect(rail.locator(`a.selector-page[data-address="/s/${home.id}"]`)).toHaveText(home.title);
-    // The platforms' pages, a group each, and only those a module draws.
+    // The platforms' pages, a group each.
     await expect(rail.locator('a.selector-page[data-address="/page/orebank/module-page"]')).toBeVisible();
-    await expect(rail.locator('a.selector-page[data-address="/page/orebank/overview"]')).toHaveCount(0);
 
     // `main` shows the home surface, which is current in the rail.
     await expect(rail.locator('a.selector-page[aria-current="page"]')).toHaveAttribute(
