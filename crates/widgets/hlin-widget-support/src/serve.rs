@@ -60,8 +60,7 @@ pub struct Common {
     ///
     /// Read once, at start. Without it the widget reads the build it was
     /// compiled with, or the one in this repository; without any, it still
-    /// runs, and the shell draws its fallback, or says the panel cannot be
-    /// shown.
+    /// runs, and the shell says the panel cannot be shown.
     #[arg(long)]
     pub module_dir: Option<PathBuf>,
 
@@ -80,7 +79,7 @@ struct Cli {
 /// The whole `main` of a widget with no UI of its own yet: parse [`Common`],
 /// then [`serve`] its module from `widget.built`.
 pub async fn run<S: Send + 'static>(
-    widget: Widget<S>,
+    widget: Widget,
     state: S,
     api: Router<Platform<S>>,
 ) -> anyhow::Result<()> {
@@ -99,7 +98,7 @@ pub async fn run<S: Send + 'static>(
 /// })
 /// ```
 pub async fn run_with<S: Send + 'static>(
-    widget: Widget<S>,
+    widget: Widget,
     state: S,
     api: Router<Platform<S>>,
     builds: Builds,
@@ -115,7 +114,7 @@ pub async fn run_with<S: Send + 'static>(
 /// at `widget.built`.
 pub async fn serve<S: Send + 'static>(
     common: Common,
-    widget: Widget<S>,
+    widget: Widget,
     state: S,
     api: Router<Platform<S>>,
     builds: Option<Builds>,
@@ -155,7 +154,7 @@ pub async fn serve<S: Send + 'static>(
         None => {
             tracing::warn!(
                 dir = module_dist.dir,
-                "no module built, so the shell will draw the fallback if there is one; \
+                "no module built, so the shell cannot show the panel; \
                  `trunk build` in the widget's module/ builds it"
             );
             ModuleFiles::none()

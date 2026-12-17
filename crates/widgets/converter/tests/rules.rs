@@ -12,24 +12,6 @@ fn the_manifest_is_one_the_shell_accepts_whole() {
 }
 
 #[test]
-fn it_declares_no_fallback_and_says_why() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind, None);
-    assert_eq!(panel.envelope, None);
-    assert_eq!(panel.data, None);
-    assert!(panel.ui.is_some(), "it is a module and nothing else");
-    assert!(!panel.pushed);
-    assert!(
-        panel
-            .description
-            .as_deref()
-            .is_some_and(|words| words.contains("no fallback")),
-        "the panel picker says why there is no fallback"
-    );
-}
-
-#[test]
 fn neither_its_module_nor_its_own_ui_makes_requests() {
     // The rule is the components', which both mount, so it is checked in
     // their words: no fetch, streamed or not, and none of the widget kit's
@@ -67,13 +49,5 @@ async fn it_serves_nothing_of_its_own_but_what_every_widget_serves() {
     let alice = person("u-alice", "Alice");
 
     assert_eq!(converter.get(&alice, "/api/health").await.status, 200);
-    assert_eq!(
-        converter
-            .get(&alice, &format!("/api/panels/{PANEL}"))
-            .await
-            .status,
-        404,
-        "no fallback, so no fallback data"
-    );
     assert_eq!(converter.get(&alice, "/api/convert").await.status, 404);
 }

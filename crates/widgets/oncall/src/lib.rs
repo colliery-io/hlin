@@ -8,15 +8,14 @@
 //! Not shared, and nothing to announce: with no writes there is never a
 //! change to tell anybody of. The week moves on by itself, which the module
 //! shows the next time it asks (a remount, or the shell's context
-//! changing) and the fallback by asking again hourly.
+//! changing).
 //!
 //! | Method | Path | What |
 //! |---|---|---|
 //! | `GET` | `/api/oncall` | This week: who, the next few, and the roster |
 //! | `GET` | `/api/oncall/{week}` | Any week, as `2026-W39` |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the next few weeks as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -32,10 +31,8 @@ use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use chrono::{Datelike, Duration, NaiveDate, Utc, Weekday};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Claims, Fallback, Platform, Refusal, Viewer, Widget, display_name};
+use hlin_widget_support::{Claims, Platform, Refusal, Viewer, Widget, display_name};
 use serde::Serialize;
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "oncall";
@@ -165,7 +162,7 @@ impl Rota {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Rota> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "On call",
@@ -173,49 +170,8 @@ pub fn widget() -> Widget<Rota> {
         title: "On call",
         description: "Who is on call this week, and who is next",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            // Changes once a week, by the calendar; hourly notices a Monday
-            // soon enough.
-            refresh_ms: Some(3_600_000),
-            data: |rota, claims| {
-                let today = Utc::now().date_naive();
-                Envelope::Records(as_table(&rota.week(claims, monday(today), today)))
-            },
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// This week and the next few, for the shell to draw where the module is not.
-fn as_table(week: &Week) -> Records {
-    let column = |key: &str, label: &str| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type: ColumnType::String,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("week", "Week"),
-            column("from", "From"),
-            column("name", "On call"),
-        ],
-        rows: std::iter::once(&week.turn)
-            .chain(&week.next)
-            .map(|turn| {
-                let row = json!({
-                    "week": turn.week,
-                    "from": turn.starts.format("%a %-d %b").to_string(),
-                    "name": turn.name,
-                });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: Some(Utc::now()),
-        extra: Default::default(),
     }
 }
 

@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use chrono::Utc;
 use hlin_widget_deploys::{Deploys, Line, PANEL, RECENT, api, line, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 
@@ -61,16 +60,6 @@ async fn until_nobody_is_reading(log: &Deploys) {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_recent_lines_as_a_table_asked_for_again_every_few_seconds() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
-    assert_eq!(panel.refresh_ms, Some(5_000));
-    assert!(!panel.pushed, "nobody writes to the log");
 }
 
 #[test]
@@ -174,25 +163,6 @@ async fn nobody_may_write_to_the_log() {
         .write(&alice, "POST", "/api/deploys/log", None)
         .await;
     assert_eq!(refused.status, 405);
-}
-
-#[tokio::test]
-async fn the_fallback_is_the_recent_lines_newest_first() {
-    let (running, log) = deploys().await;
-    let Envelope::Records(table) = running.fallback(&person("u-alice", "Alice")).await else {
-        panic!("the log's fallback is records");
-    };
-    assert_eq!(table.rows.len(), RECENT as usize);
-    let texts: Vec<_> = table.rows.iter().map(|row| row["text"].clone()).collect();
-    let newest = log.latest(Utc::now());
-    // Allow for lines falling due between the two readings.
-    let expected = |latest: u64| -> Vec<serde_json::Value> {
-        (latest + 1 - RECENT..=latest)
-            .rev()
-            .map(|seq| log.line(seq).text.into())
-            .collect()
-    };
-    assert!((0..20).any(|back| texts == expected(newest - back)));
 }
 
 // -- Its own UI's `/api/`, over the same handler -----------------------------

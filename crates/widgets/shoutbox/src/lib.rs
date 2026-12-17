@@ -9,8 +9,7 @@
 //! | `POST` | `/api/shouts` | `{ "text": "..." }`: say something |
 //! | `DELETE` | `/api/shouts/{id}` | Take back something you said |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the latest shouts as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -29,12 +28,8 @@ use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get};
 use chrono::{DateTime, Utc};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "shoutbox";
@@ -159,7 +154,7 @@ impl Shoutbox {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Shoutbox> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Shoutbox",
@@ -167,47 +162,8 @@ pub fn widget() -> Widget<Shoutbox> {
         title: "Shoutbox",
         description: "A tiny chat for everybody on the surface",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |shoutbox, _| Envelope::Records(as_table(shoutbox)),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The latest shouts, newest first, for the shell to draw where the module
-/// is not.
-fn as_table(shoutbox: &Shoutbox) -> Records {
-    let column = |key: &str, label: &str, value_type| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("at", "When", ColumnType::Timestamp),
-            column("name", "Who", ColumnType::String),
-            column("text", "Said", ColumnType::String),
-        ],
-        rows: shoutbox
-            .shouts
-            .iter()
-            .rev()
-            .map(|shout| {
-                let row = json!({
-                    "at": shout.at.to_rfc3339(),
-                    "name": shout.name,
-                    "text": shout.text,
-                });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

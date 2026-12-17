@@ -4,7 +4,6 @@
 use hlin_widget_sparkline::{
     Asked, LONGEST_DAYS, METRICS, PANEL, POINTS, Sparklines, api, step_for, widget,
 };
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -32,11 +31,10 @@ fn the_manifest_is_one_the_shell_accepts_whole() {
 }
 
 #[test]
-fn it_declares_the_time_range_and_falls_back_to_a_timeseries() {
+fn it_declares_the_time_range_and_nothing_for_the_shell_to_draw() {
     let document = widget().manifest(PANEL);
     let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("timeseries"));
-    assert_eq!(panel.envelope.as_deref(), Some("series.v1"));
+    assert_eq!(panel.data, None);
     assert_eq!(
         panel
             .params
@@ -175,7 +173,7 @@ async fn the_module_asks_for_the_range_in_milliseconds() {
 }
 
 #[tokio::test]
-async fn choosing_is_announced_and_the_fallback_follows_it() {
+async fn choosing_is_announced() {
     let sparkline = sparkline().await;
     let alice = person("u-alice", "Alice");
     let mut events = sparkline.listen(&alice).await;
@@ -189,35 +187,6 @@ async fn choosing_is_announced_and_the_fallback_follows_it() {
         .await;
     assert_eq!(chosen.body, json!("errors"));
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-
-    let Envelope::Series(series) = sparkline.fallback(&alice).await else {
-        panic!("the sparkline's fallback is a series");
-    };
-    assert_eq!(series.unit.as_deref(), Some("%"));
-    assert_eq!(series.series[0].name, "Error rate");
-    assert_eq!(
-        series.series[0].points.len(),
-        1441,
-        "a day, a point a minute"
-    );
-}
-
-#[tokio::test]
-async fn the_fallback_is_cut_to_the_range_the_shell_asks_for() {
-    let sparkline = sparkline().await;
-    let alice = person("u-alice", "Alice");
-    let to = chrono::Utc::now();
-    let from = to - chrono::Duration::minutes(15);
-    let query = format!(
-        "from={}&to={}&step=60",
-        from.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
-        to.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
-    );
-    let Envelope::Series(series) = sparkline.fallback_asking(&alice, &query).await else {
-        panic!("the sparkline's fallback is a series");
-    };
-    let points = series.series[0].points.len();
-    assert!((14..=16).contains(&points), "{points} points in 15 minutes");
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

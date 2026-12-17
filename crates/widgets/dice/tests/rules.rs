@@ -1,7 +1,6 @@
 //! The dice, called the way the shell calls them.
 
 use hlin_widget_dice::{DICE, Dice, KEPT, PANEL, api, notation, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -13,14 +12,6 @@ async fn dice(seed: u64) -> Running {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_rolls_as_a_table_and_the_table_is_shared() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(panel.pushed, "everybody sees every roll");
 }
 
 #[test]
@@ -163,7 +154,7 @@ async fn a_retried_roll_is_the_same_roll() {
 }
 
 #[tokio::test]
-async fn a_roll_is_announced_and_the_fallback_lists_it() {
+async fn a_roll_is_announced() {
     let dice = dice(5).await;
     let alice = person("u-alice", "Alice");
     let mut events = dice.listen(&alice).await;
@@ -175,14 +166,8 @@ async fn a_roll_is_announced_and_the_fallback_lists_it() {
             Some(json!({ "sides": 8, "count": 2 })),
         )
         .await;
+    assert_eq!(rolled.status, 201, "{}", rolled.body);
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-
-    let Envelope::Records(table) = dice.fallback(&alice).await else {
-        panic!("the dice's fallback is a table");
-    };
-    assert_eq!(table.rows[0]["who"], "Alice");
-    assert_eq!(table.rows[0]["total"], rolled.body["total"]);
-    assert!(table.rows[0]["roll"].as_str().unwrap().starts_with("2d8 ("));
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

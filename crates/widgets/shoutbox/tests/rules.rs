@@ -1,7 +1,6 @@
 //! The shoutbox, called the way the shell calls it.
 
 use hlin_widget_shoutbox::{KEPT, LONGEST, PANEL, Shoutbox, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
@@ -22,15 +21,6 @@ fn texts(room: &Value) -> Vec<String> {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_latest_shouts_as_a_pushed_table() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
-    assert!(panel.pushed, "one person's shout is everybody's news");
 }
 
 #[tokio::test]
@@ -179,24 +169,6 @@ async fn a_shout_is_announced_on_the_event_stream() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_the_latest_shouts_newest_first() {
-    let shoutbox = shoutbox().await;
-    let alice = person("u-alice", "Alice");
-    for text in ["first", "second"] {
-        shoutbox
-            .write(&alice, "POST", "/api/shouts", Some(json!({ "text": text })))
-            .await;
-    }
-
-    let Envelope::Records(table) = shoutbox.fallback(&alice).await else {
-        panic!("the shoutbox's fallback is a table");
-    };
-    assert_eq!(table.rows.len(), 2);
-    assert_eq!(table.rows[0]["text"], "second");
-    assert_eq!(table.rows[0]["name"], "Alice");
 }
 
 // -- Its own UI's `/api/` and Hlin's `/hlin/api/`, over the same handlers ----

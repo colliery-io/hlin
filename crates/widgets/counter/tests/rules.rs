@@ -1,7 +1,6 @@
 //! The counter, called the way the shell calls it.
 
 use hlin_widget_counter::{Counter, PANEL, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use serde_json::json;
 
@@ -12,15 +11,6 @@ async fn counter() -> Running {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_number_as_a_stat() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("stat"));
-    assert_eq!(panel.envelope.as_deref(), Some("scalar.v1"));
-    assert!(panel.pushed, "one person's bump is everyone's number");
 }
 
 #[tokio::test]
@@ -118,24 +108,4 @@ async fn a_bump_is_announced_on_the_event_stream() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_says_the_number_and_who_moved_it() {
-    let counter = counter().await;
-    let alice = person("u-alice", "Alice");
-    counter
-        .write(
-            &alice,
-            "POST",
-            "/api/counter/bump",
-            Some(json!({ "by": 1 })),
-        )
-        .await;
-
-    let Envelope::Scalar(stat) = counter.fallback(&alice).await else {
-        panic!("the counter's fallback is a scalar");
-    };
-    assert_eq!(stat.value, 1);
-    assert_eq!(stat.label.as_deref(), Some("Last bumped by Alice"));
 }

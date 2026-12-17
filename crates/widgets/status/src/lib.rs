@@ -12,8 +12,7 @@
 //! | `GET` | `/api/status` | Your service: its light, since when, the last hour, the last day |
 //! | `PUT` | `/api/status/service` | `{ "service": id }`: watch another |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the light as a `status`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -29,9 +28,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
-use chrono::{DateTime, Utc};
-use hlin_widget_support::envelope::{Envelope, Health, Status};
-use hlin_widget_support::{Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
 
 /// The panel key, which is also the platform's default id.
@@ -172,7 +169,7 @@ impl Lights {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Lights> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Status",
@@ -180,28 +177,7 @@ pub fn widget() -> Widget<Lights> {
         title: "Service status",
         description: "One service's health, as a light",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "status",
-            envelope: "status.v1",
-            // The light changes on the five minutes without anybody writing.
-            refresh_ms: Some(30_000),
-            data: |lights, claims| {
-                let reading = lights.reading(&claims.sub, now());
-                Envelope::Status(Status {
-                    status: match reading.light {
-                        Light::Ok => Health::Ok,
-                        Light::Degraded => Health::Degraded,
-                        Light::Down => Health::Down,
-                    },
-                    label: Some(reading.name.to_string()),
-                    detail: Some(format!("Up {}% of the last day", reading.uptime)),
-                    since: DateTime::<Utc>::from_timestamp_millis(reading.since_ms),
-                    items: vec![],
-                    as_of: None,
-                    extra: Default::default(),
-                })
-            },
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }

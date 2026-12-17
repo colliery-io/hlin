@@ -3,7 +3,6 @@
 
 use hlin_widget_picker::{PANEL, Picker, REMEMBERED, api, widget};
 use hlin_widget_support::Claims;
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
@@ -39,14 +38,6 @@ fn names(team: &Value) -> Vec<String> {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_latest_picks_as_a_pushed_table() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(panel.pushed);
 }
 
 #[test]
@@ -204,20 +195,6 @@ async fn a_pick_is_announced_on_the_event_stream() {
     picker.write(&alice, "POST", "/api/picker/pick", None).await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_the_latest_picks() {
-    let picker = picker().await;
-    let alice = person("u-alice", "Alice");
-    picker.write(&alice, "POST", "/api/picker/pick", None).await;
-
-    let Envelope::Records(table) = picker.fallback(&alice).await else {
-        panic!("the picker's fallback is a table");
-    };
-    assert_eq!(table.rows.len(), 1);
-    assert_eq!(table.rows[0]["name"], "Alice");
-    assert_eq!(table.rows[0]["by"], "Alice");
 }
 
 // -- Its own UI's `/api/` and Hlin's `/hlin/api/`, over the same handlers ----

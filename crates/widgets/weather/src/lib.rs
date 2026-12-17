@@ -16,8 +16,7 @@
 //! | `PUT` | `/api/weather/home` | `{ "city": id }` |
 //! | `PUT` | `/api/weather/units` | `{ "units": "c" }` or `{ "units": "f" }` |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: every city's weather now, as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -34,10 +33,8 @@ use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use chrono::{DateTime, Datelike, Duration, Timelike, Utc};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "weather";
@@ -384,7 +381,7 @@ impl Weather {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Weather> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Weather",
@@ -392,16 +389,7 @@ pub fn widget() -> Widget<Weather> {
         title: "Weather",
         description: "Made-up weather for a few cities, the same for everybody each hour",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            // The weather moves on by the hour without anybody writing, so
-            // the shell has to ask again; every ten minutes is plenty.
-            refresh_ms: Some(600_000),
-            data: |weather, claims| {
-                Envelope::Records(as_table(&weather.outlook(claims, Utc::now())))
-            },
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }
@@ -415,46 +403,6 @@ pub fn sky_word(sky: Sky) -> &'static str {
         Sky::Snow => "Snow",
         Sky::Fog => "Fog",
         Sky::Windy => "Windy",
-    }
-}
-
-/// Every city now, home first, for the shell to draw where the module is not.
-fn as_table(outlook: &Outlook) -> Records {
-    let column = |key: &str, label: &str, value_type, unit: Option<&str>| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: unit.map(str::to_string),
-        extra: Default::default(),
-    };
-    let unit = match outlook.units {
-        Units::C => "°C",
-        Units::F => "°F",
-    };
-    let home = std::iter::once((
-        outlook.home.name,
-        outlook.home.temperature,
-        outlook.home.sky,
-    ));
-    let others = outlook
-        .others
-        .iter()
-        .map(|brief| (brief.name, brief.temperature, brief.sky));
-    Records {
-        columns: vec![
-            column("city", "City", ColumnType::String, None),
-            column("sky", "Sky", ColumnType::String, None),
-            column("temperature", "Now", ColumnType::Number, Some(unit)),
-        ],
-        rows: home
-            .chain(others)
-            .map(|(name, temperature, sky)| {
-                let row = json!({ "city": name, "sky": sky_word(sky), "temperature": temperature });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: Some(Utc::now()),
-        extra: Default::default(),
     }
 }
 
