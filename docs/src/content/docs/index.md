@@ -24,6 +24,7 @@ hlin --help
 | `hlin` | The shell binary: discovery, registry, aggregation, layouts, store |
 | `hlin-manifest` | The contract crate: manifest schema, panel declarations, lifecycle, envelopes |
 | `hlin-view` | The view registry: kinds, the kind/envelope acceptance matrix, rendering |
+| `hlin-platform` | The server side of a platform, on axum: the manifest, the module files, the token check, idempotency and the event stream |
 
 ## Development
 

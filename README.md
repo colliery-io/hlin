@@ -123,6 +123,8 @@ crates/
   hlin-view             view registry: kinds, the acceptance matrix, and DesignPack
   hlin-stream           the wire types the shell and the browser share
   hlin-identity         minting, publishing and verifying the forwarded identity
+  hlin-platform         the server side of a platform: manifest, module files,
+                        token check, idempotency, event stream (axum)
   hlin-ui               the composition machinery, generic over its design pack
   hlin-pack-demo        a design pack, implementing the rendering interface
   hlin-sample-platform  the reference platform a real one is copied from
