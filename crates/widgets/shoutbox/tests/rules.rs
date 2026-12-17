@@ -1,8 +1,9 @@
 //! The shoutbox, called the way the shell calls it.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_shoutbox::{KEPT, LONGEST, PANEL, Shoutbox, api, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
 
 async fn shoutbox() -> Running {

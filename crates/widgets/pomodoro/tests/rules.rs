@@ -2,10 +2,11 @@
 //! moments the test chooses (nobody waits twenty-five minutes for a test).
 
 use chrono::{DateTime, Duration, TimeZone, Utc};
+use hlin_platform::Claims;
+use hlin_platform::ModuleFiles;
 use hlin_widget_pomodoro::{BREAK, FOCUS, PANEL, Phase, Timers, api, widget};
-use hlin_widget_support::Claims;
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
 
 async fn pomodoro() -> Running {

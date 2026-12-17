@@ -25,7 +25,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_platform::{Claims, Platform, Refusal, Reply, Viewer, Write};
+use hlin_widget_support::Widget;
 use serde::{Deserialize, Serialize};
 
 /// The panel key, which is also the platform's default id.

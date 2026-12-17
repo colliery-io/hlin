@@ -76,11 +76,6 @@ impl Widget {
         format!("{ASSETS}{}/index.html", self.panel)
     }
 
-    /// Where the module's files are served from.
-    pub fn module_dir(&self) -> String {
-        format!("{ASSETS}{}/", self.panel)
-    }
-
     /// The manifest for this widget, served as the platform called `id`.
     pub fn manifest(&self, id: &str) -> Manifest {
         Manifest {
@@ -129,30 +124,13 @@ impl Widget {
     }
 
     /// Why the shell would refuse or partly ignore this widget's manifest, if
-    /// it would.
+    /// it would ([`hlin_platform::defects`]).
     ///
     /// A reference that is wrong is worse than none, so [`crate::serve()`]
     /// refuses to start a widget this says anything about, and every widget's
     /// tests call it.
     pub fn defects(&self, id: &str) -> Option<String> {
-        let document = self.manifest(id);
-        let checked = hlin_manifest::validate(&document, id);
-        if let Some(defect) = &checked.document {
-            return Some(format!("the manifest is malformed: {defect}"));
-        }
-        if !checked.rejected().is_empty() {
-            return Some(format!("the shell rejects {:?}", checked.rejected()));
-        }
-        if !checked.unusable_routes.is_empty() {
-            return Some(format!("unusable routes: {:?}", checked.unusable_routes));
-        }
-        if let Some(events) = &checked.unusable_events {
-            return Some(format!("unusable events: {events:?}"));
-        }
-        if let Some(assets) = &checked.unusable_assets {
-            return Some(format!("unusable assets: {assets:?}"));
-        }
-        None
+        hlin_platform::defects(&self.manifest(id))
     }
 }
 

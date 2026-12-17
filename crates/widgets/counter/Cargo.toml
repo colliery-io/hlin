@@ -23,6 +23,7 @@ name = "hlin_widget_counter"
 path = "src/lib.rs"
 
 [dependencies]
+hlin-platform = { workspace = true }
 hlin-widget-support = { workspace = true }
 axum = { workspace = true }
 tokio = { workspace = true }

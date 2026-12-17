@@ -1,9 +1,10 @@
 //! Today's meetings, called the way the shell calls them.
 
 use chrono::{DateTime, NaiveDate, Utc};
+use hlin_platform::ModuleFiles;
 use hlin_widget_meetings::{Meetings, PANEL, api, day, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
 
 /// Ten past noon on a Friday: the stand-up is over, the afternoon is not.
