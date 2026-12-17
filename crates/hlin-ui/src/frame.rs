@@ -34,9 +34,9 @@ use hlin_bridge::{
     ShellMessage, Suspend, Target, Theme, TimeRange, Viewer, Visibility,
 };
 use hlin_stream::layout::ModuleLimits;
+use hlin_stream::panel::{Cause, PanelState};
 use hlin_stream::streamed::{Decoder, Ended, Frame, STREAM_HEADER};
 use hlin_stream::{ChangeOrigin, ChangedFrame};
-use hlin_view::{Cause, PanelState};
 use leptos::prelude::*;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{JsCast, JsValue};
@@ -87,7 +87,7 @@ pub enum Asked {
         /// The panel instance whose module asked.
         instance: String,
         /// What it asked for.
-        intent: hlin_view::Intent,
+        intent: hlin_stream::panel::Intent,
     },
     /// `navigate`: open a panel or a page.
     Navigate {
@@ -1503,7 +1503,7 @@ fn on_message(event: web_sys::MessageEvent) {
             if declared {
                 ask(Asked::Intent {
                     instance,
-                    intent: hlin_view::Intent::Select { param: id, values },
+                    intent: hlin_stream::panel::Intent::Select { param: id, values },
                 });
             } else {
                 leptos::logging::warn!(
@@ -1608,7 +1608,7 @@ fn handle(host: &mut Host, envelope: Envelope<ModuleMessage>, at: f64, room: Str
         ModuleMessage::SetParam(set) => Then::SetParam(set.id, set.values),
         ModuleMessage::SetRange(range) => Then::Ask(Asked::Intent {
             instance: host.mount.instance.clone(),
-            intent: hlin_view::Intent::Range {
+            intent: hlin_stream::panel::Intent::Range {
                 from_millis: range.from_millis,
                 to_millis: range.to_millis,
             },
