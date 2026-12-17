@@ -735,7 +735,7 @@ you can see the same surface drawn two ways without a rebuild:
 ```bash
 angreal ui build --which frontend-gallery
 ./target/debug/hlin serve --config demo/hlin-gallery.toml
-# then /s/{layout}?pack=aurora  and  /s/{layout}?pack=demo
+# then /s/{layout}?theme=aurora  and  /s/{layout}?theme=default
 ```
 
 That one is a demonstration rather than a deployment pattern. Both design

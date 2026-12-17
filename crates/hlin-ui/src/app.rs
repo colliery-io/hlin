@@ -2115,11 +2115,13 @@ pub fn SurfaceView() -> impl IntoView {
                             if !catalog_known.get() || content.with(Option::is_none) {
                                 return None;
                             }
-                            Some(if entry.with(Option::is_some) {
-                                Missing::NoModule
-                            } else {
-                                Missing::NotOffered
-                            })
+                            // A module panel with no id yet waits for the
+                            // shell to write it: it is not missing anything.
+                            match entry.with(|entry| entry.as_ref().map(|entry| entry.ui.is_some())) {
+                                Some(true) => None,
+                                Some(false) => Some(Missing::NoModule),
+                                None => Some(Missing::NotOffered),
+                            }
                         });
 
                         // One word for the markup: the module's state, from
