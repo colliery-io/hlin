@@ -6,7 +6,6 @@ use hlin_widget_oncall::{
     AHEAD, PANEL, ROSTER, Rota, api, epoch, monday, on_call, parse_week, week_name, widget,
 };
 use hlin_widget_support::Claims;
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
@@ -41,14 +40,6 @@ fn claims(name: &str) -> Claims {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_a_table_that_is_asked_for_again_and_not_pushed() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(!panel.pushed, "nobody writes to the rota");
 }
 
 #[test]
@@ -169,20 +160,6 @@ async fn this_week_and_any_other_through_the_shell() {
         nonsense.body,
         json!({ "message": "There is no such week; weeks are written like 2026-W39" })
     );
-}
-
-#[tokio::test]
-async fn the_fallback_is_this_week_and_the_next_few() {
-    let rota = rota().await;
-    let alice = person("u-alice", "Alice");
-
-    let Envelope::Records(table) = rota.fallback(&alice).await else {
-        panic!("the rota's fallback is a table");
-    };
-    assert_eq!(table.rows.len(), 1 + AHEAD);
-    let this_week = monday(Utc::now().date_naive());
-    assert_eq!(table.rows[0]["week"], week_name(this_week));
-    assert_eq!(table.rows[0]["name"], on_call(&roster(), this_week));
 }
 
 // -- Its own UI's `/api/` and Hlin's `/hlin/api/`, over the same handlers ----

@@ -10,8 +10,7 @@
 //! | `POST` | `/api/cards/{id}/move` | `{ "by": -1 }` up, `{ "by": 1 }` down |
 //! | `DELETE` | `/api/cards/{id}` | Take a card off: done, or not wanted |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the column as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -26,12 +25,8 @@ use axum::Router;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
-use hlin_widget_support::envelope::{Column as TableColumn, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "kanban";
@@ -209,7 +204,7 @@ impl Column {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Column> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Kanban",
@@ -217,42 +212,8 @@ pub fn widget() -> Widget<Column> {
         title: "This week",
         description: "One column of cards the team works through",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |column, claims| Envelope::Records(as_table(&column.board(claims))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The column as a table, for the shell to draw where the module is not.
-fn as_table(board: &Board) -> Records {
-    let column = |key: &str, label: &str, value_type| TableColumn {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("position", "#", ColumnType::Number),
-            column("card", &board.title, ColumnType::String),
-            column("by", "Added by", ColumnType::String),
-        ],
-        rows: board
-            .cards
-            .iter()
-            .enumerate()
-            .map(|(index, card)| {
-                let row = json!({ "position": index + 1, "card": card.text, "by": card.by });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

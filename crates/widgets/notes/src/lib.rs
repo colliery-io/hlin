@@ -14,8 +14,7 @@
 //! | `GET` | `/api/note` | The note, its revision, and who wrote it last |
 //! | `PUT` | `/api/note` | `{ "text": "...", "revision": n }`: replace it |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the note as a one-row `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -31,12 +30,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "notes";
@@ -100,7 +95,7 @@ impl Note {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Note> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Notes",
@@ -108,31 +103,8 @@ pub fn widget() -> Widget<Note> {
         title: "Sticky note",
         description: "One note the whole team shares",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |note, _| Envelope::Records(as_table(note)),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The note as a one-row table, for the shell to draw where the module is not.
-fn as_table(note: &Note) -> Records {
-    let column = |key: &str, label: &str| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type: ColumnType::String,
-        unit: None,
-        extra: Default::default(),
-    };
-    let row = json!({ "note": note.text, "by": note.by.clone().unwrap_or_default() });
-    Records {
-        columns: vec![column("note", "Note"), column("by", "Last edited by")],
-        rows: vec![row.as_object().expect("an object").clone()],
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

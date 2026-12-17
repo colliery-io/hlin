@@ -17,8 +17,8 @@
 //!   `cargo check` and `cargo test` of the workspace would need Trunk and
 //!   twenty finished builds first. Read at start, a checkout builds and tests
 //!   without Trunk, and a widget started with no module built still serves its
-//!   manifest; the shell finds the entry missing and draws the fallback, which
-//!   is what the fallback is for. A container turns on the widget's `embed`
+//!   manifest; the shell finds the entry missing and says the panel cannot be
+//!   shown. A container turns on the widget's `embed`
 //!   feature after building both, and ships one file ([`crate::Dist`]).
 //!   Either way the files are held in memory and looked up by exact name, so
 //!   no path a caller sends ever reaches the filesystem.
@@ -58,7 +58,8 @@ struct File {
 }
 
 impl ModuleFiles {
-    /// No module at all: every asset is 404, and the shell draws the fallback.
+    /// No module at all: every asset is 404, and the shell says the panel
+    /// cannot be shown.
     pub fn none() -> Self {
         Self::default()
     }

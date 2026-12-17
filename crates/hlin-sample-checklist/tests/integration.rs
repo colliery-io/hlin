@@ -258,7 +258,7 @@ fn the_manifest_round_trips_through_the_contract_crate() {
 }
 
 #[test]
-fn the_items_panel_is_drawn_by_the_platforms_module_with_the_table_as_its_fallback() {
+fn the_items_panel_is_drawn_by_the_platforms_module_and_nothing_else() {
     let document = manifest::build(PLATFORM);
     let panel = document.panel(changes::ITEMS).expect("the panel");
 
@@ -270,9 +270,11 @@ fn the_items_panel_is_drawn_by_the_platforms_module_with_the_table_as_its_fallba
         hlin_manifest::path::falls_under(module::ASSETS, &ui.entry),
         "the shell serves only what is under the assets prefix"
     );
-    // The fallback stays: the shell draws this wherever the module cannot load.
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(panel.data.is_some());
+    // HLIN-A-0017: the shell draws no platform data, so there is nothing to
+    // fall back to.
+    assert_eq!(panel.kind, None);
+    assert_eq!(panel.envelope, None);
+    assert_eq!(panel.data, None);
 }
 
 #[tokio::test]
@@ -323,12 +325,10 @@ async fn the_modules_files_are_served_to_anyone_and_nothing_else_under_the_prefi
 }
 
 #[test]
-fn the_items_panel_is_a_pushed_table_with_a_list_picker() {
+fn the_items_panel_is_pushed_with_a_list_picker() {
     let document = manifest::build(PLATFORM);
     let panel = document.panel(changes::ITEMS).expect("the panel");
 
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
     assert!(panel.pushed, "a list changes when somebody changes it");
     assert!(document.events.is_some(), "pushed needs a stream");
 
@@ -888,36 +888,14 @@ async fn the_event_stream_is_behind_identity() {
     assert_eq!(answer.status, StatusCode::UNAUTHORIZED);
 }
 
-// -- The shell-drawn panel ------------------------------------------------------
+// -- What the shell reads -------------------------------------------------------
 
 #[tokio::test]
-async fn the_panel_data_is_the_envelope_it_promised() {
+async fn there_is_no_data_for_the_shell_to_draw() {
+    // HLIN-A-0017: only the list picker's choices are read by the shell.
     let platform = Platform::new();
     let answer = platform.get(&bob(), "/api/hlin/items?list=team").await;
-    assert_eq!(answer.status, StatusCode::OK);
-
-    let bytes = serde_json::to_vec(&answer.body).expect("serialises");
-    let Envelope::Records(records) = parse_envelope(&bytes, "records.v1").expect("records.v1")
-    else {
-        panic!("records");
-    };
-    assert_eq!(records.rows.len(), 3);
-    assert_eq!(records.rows[1]["done"], true);
-}
-
-#[tokio::test]
-async fn the_panel_with_nothing_chosen_shows_the_viewers_first_list() {
-    let platform = Platform::new();
-    let answer = platform.get(&carol(), "/api/hlin/items").await;
-    assert_eq!(answer.status, StatusCode::OK);
-    assert_eq!(answer.body["rows"][0]["text"], "Renew the domain");
-}
-
-#[tokio::test]
-async fn the_panel_refuses_a_list_the_viewer_is_not_on() {
-    let platform = Platform::new();
-    let answer = platform.get(&carol(), "/api/hlin/items?list=team").await;
-    assert_eq!(answer.status, StatusCode::FORBIDDEN);
+    assert_eq!(answer.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

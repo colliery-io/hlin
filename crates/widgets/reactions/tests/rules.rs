@@ -1,7 +1,6 @@
 //! The reactions, called the way the shell calls them.
 
 use hlin_widget_reactions::{EMOJI, MOST_EACH, NAMES_SHOWN, PANEL, Reactions, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
@@ -22,14 +21,6 @@ fn find<'a>(board: &'a Value, id: &str) -> &'a Value {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_counts_as_a_pushed_table() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(panel.pushed);
 }
 
 #[tokio::test]
@@ -165,22 +156,6 @@ async fn a_reaction_is_announced_on_the_event_stream() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_every_emoji_and_its_count() {
-    let reactions = reactions().await;
-    let alice = person("u-alice", "Alice");
-    reactions
-        .write(&alice, "PUT", "/api/reactions/thumbs-up", None)
-        .await;
-
-    let Envelope::Records(table) = reactions.fallback(&alice).await else {
-        panic!("the reactions' fallback is a table");
-    };
-    assert_eq!(table.rows.len(), EMOJI.len());
-    assert_eq!(table.rows[0]["reaction"], "👍 Thumbs up");
-    assert_eq!(table.rows[0]["count"], 1);
 }
 
 // -- Its own UI's `/api/` and Hlin's `/hlin/api/`, over the same handlers ----

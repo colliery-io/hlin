@@ -36,8 +36,6 @@ pub struct Running {
     pub origin: String,
     /// The platform id tokens are minted for.
     pub id: String,
-    /// Where the fallback's data is, and which envelope it promises.
-    fallback: Option<(String, String)>,
     issuer: Issuer,
     client: reqwest::Client,
 }
@@ -62,7 +60,7 @@ pub fn person(sub: &str, name: &str) -> Principal {
 /// Run `widget` from `state`, with no module built, as the platform named
 /// after its panel.
 pub async fn start<S: Send + 'static>(
-    widget: Widget<S>,
+    widget: Widget,
     state: S,
     api: Router<Platform<S>>,
 ) -> Running {
@@ -71,7 +69,7 @@ pub async fn start<S: Send + 'static>(
 
 /// [`start`], serving these module files.
 pub async fn start_with<S: Send + 'static>(
-    widget: Widget<S>,
+    widget: Widget,
     state: S,
     api: Router<Platform<S>>,
     module: ModuleFiles,
@@ -82,7 +80,7 @@ pub async fn start_with<S: Send + 'static>(
 /// [`start_with`], with the origin laid out as `layout` says: a UI of its own,
 /// a local user for its own `/api/`, another base for Hlin's surface.
 pub async fn start_site<S: Send + 'static>(
-    widget: Widget<S>,
+    widget: Widget,
     state: S,
     api: Router<Platform<S>>,
     module: ModuleFiles,
@@ -90,12 +88,6 @@ pub async fn start_site<S: Send + 'static>(
 ) -> Running {
     let issuer = Issuer::generate("hlin");
     let id = widget.panel.to_string();
-    let fallback = widget.fallback.as_ref().map(|fallback| {
-        (
-            format!("/{}", widget.fallback_data()),
-            fallback.envelope.to_string(),
-        )
-    });
     let verifier = Arc::new(Verifier::with_keys("hlin", issuer.jwks()));
     let platform = Platform::new(id.clone(), widget, state, verifier, module);
 
@@ -113,7 +105,6 @@ pub async fn start_site<S: Send + 'static>(
         base,
         origin,
         id,
-        fallback,
         issuer,
         client: reqwest::Client::new(),
     }
@@ -229,35 +220,6 @@ impl Running {
             body,
             replayed,
         }
-    }
-
-    /// The fallback's data as `who` would see it, read the way the shell
-    /// reads it: an envelope that must be the one the manifest promised.
-    pub async fn fallback(&self, who: &Principal) -> hlin_manifest::Envelope {
-        self.fallback_asking(who, "").await
-    }
-
-    /// [`Running::fallback`], with this query on the request, as the shell
-    /// adds `from`, `to` and `step` for a panel that declares `time_range`.
-    pub async fn fallback_asking(&self, who: &Principal, query: &str) -> hlin_manifest::Envelope {
-        let (path, promised) = self.fallback.as_ref().expect("this widget has a fallback");
-        let token = self.read_token(who);
-        let query = if query.is_empty() {
-            String::new()
-        } else {
-            format!("?{query}")
-        };
-        let response = self
-            .client
-            .get(format!("{}{}{}", self.base, path, query))
-            .header(hlin_identity::IDENTITY_HEADER, token)
-            .send()
-            .await
-            .expect("the widget answers");
-        assert_eq!(response.status(), 200, "the fallback answers");
-        let bytes = response.bytes().await.expect("a body");
-        hlin_manifest::parse_envelope(&bytes, promised)
-            .unwrap_or_else(|defect| panic!("the shell would refuse this fallback: {defect}"))
     }
 
     /// Open the event stream as `who`, and wait until the widget is holding

@@ -2,9 +2,9 @@
 //! range.
 //!
 //! The one widget of the twenty that follows the surface's time picker. Its
-//! fallback is a series, so its panel declares `time_range`
-//! (`hlin_widget_support::Fallback`): the shell shows the picker, sends the
-//! range to the module in `context`, and the module asks for that range.
+//! panel declares `time_range` (`over_time` on `hlin_widget_support::Widget`):
+//! the shell shows the picker, sends the range to the module in `context`, and
+//! the module asks for that range.
 //!
 //! Not shared. The metric is made up, and the same for everybody: a function
 //! of the minute, a daily swell, a faster ripple and some jitter, so the demo
@@ -17,9 +17,7 @@
 //! | `GET` | `/api/sparkline?from_ms=&to_ms=` | Your metric over the range, in epoch milliseconds |
 //! | `PUT` | `/api/sparkline/metric` | `{ "metric": id }`: watch another |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: your metric over the last day at one point a minute, as a
-//! `timeseries`, which the support crate cuts to the range the shell asks for.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -38,8 +36,7 @@ use axum::extract::rejection::QueryRejection;
 use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
-use hlin_widget_support::envelope::{Envelope, Line, Point, Series};
-use hlin_widget_support::{Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
 
 /// The panel key, which is also the platform's default id.
@@ -249,7 +246,7 @@ pub fn step_for(span: i64) -> i64 {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Sparklines> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Sparkline",
@@ -257,28 +254,7 @@ pub fn widget() -> Widget<Sparklines> {
         title: "Sparkline",
         description: "A made-up metric over the surface's time range",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "timeseries",
-            envelope: "series.v1",
-            refresh_ms: Some(60_000),
-            data: |sparklines, claims| {
-                let metric = sparklines.watching(&claims.sub);
-                let to = now().div_euclid(MINUTE) * MINUTE;
-                Envelope::Series(Series {
-                    series: vec![Line {
-                        name: metric.label.to_string(),
-                        points: (0..=1440)
-                            .map(|minutes_ago| to - (1440 - minutes_ago) * MINUTE)
-                            .map(|at| Point(at, Some(metric.at(at))))
-                            .collect(),
-                        extra: Default::default(),
-                    }],
-                    unit: Some(metric.unit.to_string()),
-                    as_of: None,
-                    extra: Default::default(),
-                })
-            },
-        }),
+        over_time: true,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }

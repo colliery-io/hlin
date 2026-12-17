@@ -2,7 +2,6 @@
 //! shell calls it.
 
 use hlin_widget_quote::{PANEL, QUOTES, Quotes, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -14,14 +13,6 @@ async fn quote() -> Running {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_a_table_and_the_quote_is_nobody_elses() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(!panel.pushed);
 }
 
 #[test]
@@ -97,11 +88,9 @@ async fn pin_and_unpin_through_the_shell() {
     let unpinned = quote.write(&alice, "DELETE", "/api/quote/pin", None).await;
     assert_eq!(unpinned.body["pinned"], false);
 
-    let Envelope::Records(table) = quote.fallback(&alice).await else {
-        panic!("the quote's fallback is a table");
-    };
-    assert_eq!(table.rows[0]["quote"], unpinned.body["text"]);
-    assert_eq!(table.rows[0]["by"], unpinned.body["by"]);
+    let now = quote.get(&alice, "/api/quote").await.body;
+    assert_eq!(now["text"], unpinned.body["text"]);
+    assert_eq!(now["by"], unpinned.body["by"]);
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

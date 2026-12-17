@@ -2,7 +2,6 @@
 //! chosen by the test rather than the clock.
 
 use chrono::{DateTime, TimeZone, Utc};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{Claims, Widget};
 use hlin_widget_support::{ModuleFiles, Site};
@@ -37,16 +36,8 @@ fn at(month: u32, day: u32, hour: u32, minute: u32) -> DateTime<Utc> {
 
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
-    let described: Widget<Weather> = widget();
+    let described: Widget = widget();
     assert_eq!(described.defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_a_table_that_is_asked_for_again() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(!panel.pushed, "one person's units are nobody else's news");
 }
 
 #[test]
@@ -225,26 +216,6 @@ async fn a_choice_is_announced_on_the_event_stream() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_lists_every_city_home_first() {
-    let weather = weather().await;
-    let alice = person("u-alice", "Alice");
-    weather
-        .write(
-            &alice,
-            "PUT",
-            "/api/weather/home",
-            Some(json!({ "city": "lima" })),
-        )
-        .await;
-
-    let Envelope::Records(table) = weather.fallback(&alice).await else {
-        panic!("the weather's fallback is a table");
-    };
-    assert_eq!(table.rows.len(), CITIES.len());
-    assert_eq!(table.rows[0]["city"], "Lima");
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

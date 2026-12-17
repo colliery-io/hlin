@@ -1,7 +1,6 @@
 //! The column, called the way the shell calls it.
 
 use hlin_widget_kanban::{Column, LONGEST, MOST, PANEL, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
@@ -33,14 +32,6 @@ fn id(board: &Value, text: &str) -> u64 {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_a_table_and_the_column_is_shared() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(panel.pushed, "one column, everybody works it");
 }
 
 #[tokio::test]
@@ -209,11 +200,11 @@ async fn only_whoever_added_a_card_takes_it_off() {
 }
 
 #[tokio::test]
-async fn a_change_is_announced_and_the_fallback_is_the_column() {
+async fn a_change_is_announced() {
     let kanban = testing::start(widget(), Column::seed(), api()).await;
     let alice = person("u-alice", "Alice");
     let mut events = kanban.listen(&alice).await;
-    kanban
+    let added = kanban
         .write(
             &alice,
             "POST",
@@ -221,15 +212,8 @@ async fn a_change_is_announced_and_the_fallback_is_the_column() {
             Some(json!({ "text": "Ship" })),
         )
         .await;
+    assert!(added.status < 300, "{}", added.body);
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-
-    let Envelope::Records(table) = kanban.fallback(&alice).await else {
-        panic!("the column's fallback is a table");
-    };
-    assert_eq!(table.columns[1].label, "This week");
-    assert_eq!(table.rows.len(), 4);
-    assert_eq!(table.rows[3]["card"], "Ship");
-    assert_eq!(table.rows[3]["position"], 4);
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

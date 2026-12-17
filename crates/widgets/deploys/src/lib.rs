@@ -26,9 +26,7 @@
 //! |---|---|---|
 //! | `GET` | `/api/deploys/log` | The log, as newline-delimited JSON, as it happens. `?after=n` starts after line `n` |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the recent lines as a `table`, which the shell refetches
-//! every few seconds where the module cannot stream.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -48,15 +46,13 @@ use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use chrono::{DateTime, Utc};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Fallback, Platform, Viewer, Widget};
+use hlin_widget_support::{Platform, Viewer, Widget};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "deploys";
 
-/// How many lines a new reader is sent at once, and the fallback shows.
+/// How many lines a new reader is sent at once.
 pub const RECENT: u64 = 12;
 
 /// How often a line is due, unless the widget is told otherwise.
@@ -202,7 +198,7 @@ pub struct Asked {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Deploys> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Deploys",
@@ -210,51 +206,8 @@ pub fn widget() -> Widget<Deploys> {
         title: "Deploys",
         description: "The deploy log, as it happens",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            // New lines arrive without anybody writing, so the shell has to
-            // ask again. Not every second: the stream is for that.
-            refresh_ms: Some(5_000),
-            data: |deploys, _| Envelope::Records(as_table(deploys, Utc::now())),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The recent lines as a table, for the shell to draw where the module is not.
-fn as_table(deploys: &Deploys, now: DateTime<Utc>) -> Records {
-    let column = |key: &str, label: &str, value_type| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    let first = deploys.first_for(None, now);
-    Records {
-        columns: vec![
-            column("at", "When", ColumnType::Timestamp),
-            column("service", "Service", ColumnType::String),
-            column("version", "Version", ColumnType::String),
-            column("text", "What", ColumnType::String),
-        ],
-        // Newest first, as a person reads a log that is not moving.
-        rows: (first..=deploys.latest(now))
-            .rev()
-            .map(|seq| {
-                let line = deploys.line(seq);
-                let row = json!({
-                    "at": line.at.to_rfc3339(),
-                    "service": line.service,
-                    "version": line.version,
-                    "text": line.text,
-                });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: Some(now),
-        extra: Default::default(),
     }
 }
 

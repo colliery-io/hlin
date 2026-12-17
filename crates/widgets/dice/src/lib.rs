@@ -12,8 +12,7 @@
 //! | `GET` | `/api/dice` | The recent rolls, newest first, and the dice there are |
 //! | `POST` | `/api/dice/roll` | `{ "sides": 20, "count": 1 }`: roll |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the recent rolls as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -28,12 +27,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "dice";
@@ -180,7 +175,7 @@ impl SplitMix {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Dice> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Dice",
@@ -188,12 +183,7 @@ pub fn widget() -> Widget<Dice> {
         title: "Dice",
         description: "Roll dice where everybody can see",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |dice, _| Envelope::Records(as_table(&dice.table())),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }
@@ -204,39 +194,6 @@ pub fn notation(sides: u32, count: usize) -> String {
         format!("d{sides}")
     } else {
         format!("{count}d{sides}")
-    }
-}
-
-/// The recent rolls as a table, for the shell to draw where the module is not.
-fn as_table(table: &Table) -> Records {
-    let column = |key: &str, label: &str, value_type| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("who", "Who", ColumnType::String),
-            column("roll", "Roll", ColumnType::String),
-            column("total", "Total", ColumnType::Number),
-        ],
-        rows: table
-            .rolls
-            .iter()
-            .map(|roll| {
-                let faces: Vec<String> = roll.faces.iter().map(u32::to_string).collect();
-                let row = json!({
-                    "who": roll.name,
-                    "roll": format!("{} ({})", notation(roll.sides, roll.faces.len()), faces.join(", ")),
-                    "total": roll.total,
-                });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

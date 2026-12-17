@@ -13,16 +13,16 @@
 use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use chrono::Utc;
 use hlin_identity::extract::{FromRef, HlinIdentity, HlinRequestIdentity, IdentityState};
-use hlin_manifest::envelope::{Choice, Column, ColumnType, Envelope, Options, Records};
+use hlin_manifest::envelope::{Choice, Envelope, Options};
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::changes::{self, Changes};
 use crate::idempotency::{Answer, Idempotency, REMEMBERED, Recall};
@@ -94,8 +94,8 @@ impl App {
     }
 
     /// Serve this built module under the `assets` prefix. Without one, the
-    /// module's files are 404 and the shell draws the `items` panel as its
-    /// `table` fallback.
+    /// module's files are 404 and the shell says the `items` panel cannot be
+    /// shown.
     pub fn with_module(mut self, module: ModuleFiles) -> Self {
         self.module = module;
         self
@@ -131,7 +131,6 @@ pub fn router(app: App) -> Router {
         .route("/api/lists/{list}/items", get(items).post(add))
         .route("/api/lists/{list}/items/{item}", patch(edit).delete(delete))
         .route("/api/lists/{list}/items/{item}/toggle", post(toggle))
-        .route("/api/hlin/items", get(panel_items))
         .route("/api/hlin/lists", get(panel_lists))
         .route("/api/events", get(events))
         .route(
@@ -429,64 +428,7 @@ fn refusal(refused: &Refused) -> Response {
     )
 }
 
-// -- The shell-drawn panel ---------------------------------------------------
-
-#[derive(Deserialize, Default)]
-struct PanelParams {
-    list: Option<String>,
-}
-
-/// `records.v1`: one list's items, for the shell to draw as a table.
-///
-/// With no list chosen, the viewer's first list, as the parameter vocabulary
-/// asks: a panel just placed on a surface has selected nothing, and a list is
-/// a better first sight than an error. With a list chosen that the viewer is
-/// not on, the same refusal the module would get, which the shell shows as
-/// `forbidden`.
-async fn panel_items(
-    State(app): State<App>,
-    HlinIdentity(claims): HlinIdentity,
-    Query(params): Query<PanelParams>,
-) -> Response {
-    let caller = Caller::from_claims(&claims);
-    let store = app.store.lock().expect("the store lock is not poisoned");
-
-    let items: Vec<Item> = match params.list.as_deref() {
-        Some(list) => match store.lists.read(&caller, list) {
-            Ok(found) => found.items.clone(),
-            Err(refused) => return refusal(&refused),
-        },
-        None => store
-            .lists
-            .belonging_to(&caller)
-            .first()
-            .map(|list| list.items.clone())
-            .unwrap_or_default(),
-    };
-
-    let rows = items
-        .into_iter()
-        .map(|item| {
-            let mut row = Map::new();
-            row.insert("id".to_string(), Value::String(item.id));
-            row.insert("done".to_string(), Value::Bool(item.done));
-            row.insert("text".to_string(), Value::String(item.text));
-            row.insert("author".to_string(), Value::String(item.author));
-            row
-        })
-        .collect();
-
-    envelope(Envelope::Records(Records {
-        columns: vec![
-            column("done", "Done", ColumnType::Boolean),
-            column("text", "Item", ColumnType::String),
-            column("author", "Added by", ColumnType::String),
-        ],
-        rows,
-        as_of: Some(Utc::now()),
-        extra: Default::default(),
-    }))
-}
+// -- The choices of the `list` parameter -------------------------------------
 
 /// `options.v1`: the lists the viewer belongs to.
 async fn panel_lists(State(app): State<App>, HlinIdentity(claims): HlinIdentity) -> Response {
@@ -509,16 +451,6 @@ async fn panel_lists(State(app): State<App>, HlinIdentity(claims): HlinIdentity)
         as_of: Some(Utc::now()),
         extra: Default::default(),
     }))
-}
-
-fn column(key: &str, label: &str, value_type: ColumnType) -> Column {
-    Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    }
 }
 
 fn envelope(document: Envelope) -> Response {

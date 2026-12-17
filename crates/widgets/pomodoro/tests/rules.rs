@@ -4,7 +4,6 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use hlin_widget_pomodoro::{BREAK, FOCUS, PANEL, Phase, Timers, api, widget};
 use hlin_widget_support::Claims;
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -39,15 +38,6 @@ fn minutes(n: i64) -> Duration {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_minutes_left_as_a_stat_nobody_else_is_told_of() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("stat"));
-    assert_eq!(panel.envelope.as_deref(), Some("scalar.v1"));
-    assert!(!panel.pushed, "a timer is its owner's");
 }
 
 #[test]
@@ -247,32 +237,6 @@ async fn a_start_is_announced_on_the_event_stream() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_says_the_minutes_left() {
-    let pomodoro = pomodoro().await;
-    let alice = person("u-alice", "Alice");
-
-    let Envelope::Scalar(idle) = pomodoro.fallback(&alice).await else {
-        panic!("the timer's fallback is a scalar");
-    };
-    assert_eq!(idle.value, serde_json::Value::Null);
-    assert_eq!(idle.label.as_deref(), Some("Not running"));
-
-    pomodoro
-        .write(
-            &alice,
-            "POST",
-            "/api/pomodoro/start",
-            Some(json!({ "phase": "break" })),
-        )
-        .await;
-    let Envelope::Scalar(resting) = pomodoro.fallback(&alice).await else {
-        panic!("the timer's fallback is a scalar");
-    };
-    assert_eq!(resting.value, 5);
-    assert_eq!(resting.label.as_deref(), Some("Break"));
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

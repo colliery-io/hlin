@@ -5,7 +5,7 @@
 //! state. They take [`Viewer`] to read and [`Write`] to change anything, and
 //! answer through [`Platform::read`] and [`Platform::write`]. [`crate::site()`] adds
 //! the routes no widget should have to write: the manifest, health, the event
-//! stream, the fallback's data and the module's files.
+//! stream and the module's files.
 //!
 //! What [`Platform::write`] does for every write, in order, so no widget can
 //! forget one:
@@ -29,15 +29,13 @@
 use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
-use axum::extract::{FromRef, FromRequest, FromRequestParts, Path, Query, Request, State};
+use axum::extract::{FromRef, FromRequest, FromRequestParts, Path, Request, State};
 use axum::http::{HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use chrono::{DateTime, Utc};
 use hlin_identity::extract::{HlinRequestIdentity, IdentityState};
 use hlin_identity::{Claims, Verifier};
-use hlin_manifest::envelope::Envelope;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -108,7 +106,7 @@ impl<S> Clone for Platform<S> {
 
 struct Inner<S> {
     id: String,
-    widget: Widget<S>,
+    widget: Widget,
     identity: IdentityState,
     /// The widget's state and the keys acted on, behind one lock, so checking
     /// a key and acting on it cannot interleave with the same key arriving
@@ -135,7 +133,7 @@ impl<S: Send + 'static> Platform<S> {
     /// trusting tokens `verifier` accepts, and serving `module`.
     pub fn new(
         id: impl Into<String>,
-        widget: Widget<S>,
+        widget: Widget,
         state: S,
         verifier: Arc<Verifier>,
         module: ModuleFiles,
@@ -169,7 +167,7 @@ impl<S: Send + 'static> Platform<S> {
     }
 
     /// The widget this is.
-    pub fn widget(&self) -> &Widget<S> {
+    pub fn widget(&self) -> &Widget {
         &self.inner.widget
     }
 
@@ -244,7 +242,6 @@ impl<S: Send + 'static> Platform<S> {
 /// | `GET` | `/.well-known/hlin.json` | The manifest, to anyone |
 /// | `GET` | `/api/health` | Health, to anyone |
 /// | `GET` | `/api/events` | `changed` after every write, to a signed-in viewer |
-/// | `GET` | `/api/panels/{panel}` | The fallback's envelope, where there is a fallback |
 /// | `GET` | `/ui/{panel}/{file}` | The module's files, to anyone: the shell fetches them as itself |
 ///
 /// Anything else under the base is 404 ([`crate::site()`]).
@@ -253,15 +250,10 @@ pub(crate) fn hlin_routes<S: Send + 'static>(
     api: Router<Platform<S>>,
 ) -> Router<Platform<S>> {
     let widget = platform.widget();
-    let mut router = api
-        .route("/.well-known/hlin.json", get(manifest::<S>))
+    api.route("/.well-known/hlin.json", get(manifest::<S>))
         .route("/api/health", get(health))
         .route("/api/events", get(events::<S>))
-        .route(&format!("{}{{file}}", widget.module_dir()), get(asset::<S>));
-    if widget.fallback.is_some() {
-        router = router.route(&format!("/{}", widget.fallback_data()), get(fallback::<S>));
-    }
-    router
+        .route(&format!("{}{{file}}", widget.module_dir()), get(asset::<S>))
 }
 
 /// What the widget's own UI calls, at the root of its origin: the same `api`,
@@ -289,43 +281,6 @@ async fn asset<S: Send + 'static>(
     headers: axum::http::HeaderMap,
 ) -> Response {
     platform.inner.module.serve(&name, &headers)
-}
-
-/// The fallback's data, as the person asking would see it.
-///
-/// A series is cut to the time range the shell asked for, where it asked for
-/// one (`from` and `to`, [[HLIN-S-0002]]); `step` is a hint, and not taken.
-async fn fallback<S: Send + 'static>(
-    State(platform): State<Platform<S>>,
-    Viewer(claims): Viewer,
-    Query(range): Query<Range>,
-) -> Response {
-    let Some(fallback) = platform.widget().fallback.as_ref() else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let mut envelope = platform.read(|state| (fallback.data)(state, &claims));
-    if let Envelope::Series(series) = &mut envelope {
-        for line in &mut series.series {
-            line.points.retain(|point| range.holds(point.at()));
-        }
-    }
-    Json(serde_json::to_value(envelope).expect("an envelope serialises")).into_response()
-}
-
-/// The time range on a fallback's request, where the panel declares one.
-#[derive(Debug, Default, serde::Deserialize)]
-struct Range {
-    from: Option<DateTime<Utc>>,
-    to: Option<DateTime<Utc>>,
-}
-
-impl Range {
-    /// Whether an instant, in epoch milliseconds, is inside: from inclusive,
-    /// to exclusive, as the bridge's `TimeRange` is.
-    fn holds(&self, at: i64) -> bool {
-        self.from.is_none_or(|from| at >= from.timestamp_millis())
-            && self.to.is_none_or(|to| at < to.timestamp_millis())
-    }
 }
 
 /// `changed` for the panel, whenever anything changes.

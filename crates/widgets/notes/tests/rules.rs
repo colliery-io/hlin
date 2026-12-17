@@ -1,7 +1,6 @@
 //! The note, called the way the shell calls it.
 
 use hlin_widget_notes::{LONGEST, Note, PANEL, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -13,15 +12,6 @@ async fn notes() -> Running {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_note_as_a_table_and_the_note_is_shared() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
-    assert!(panel.pushed, "one person's edit is everyone's note");
 }
 
 #[tokio::test]
@@ -154,12 +144,11 @@ async fn an_edit_is_the_whole_text_and_its_revision() {
 }
 
 #[tokio::test]
-async fn an_edit_is_announced_and_the_fallback_shows_it() {
+async fn an_edit_is_announced() {
     let notes = notes().await;
     let alice = person("u-alice", "Alice");
     let mut events = notes.listen(&alice).await;
-
-    notes
+    let edited = notes
         .write(
             &alice,
             "PUT",
@@ -167,13 +156,8 @@ async fn an_edit_is_announced_and_the_fallback_shows_it() {
             Some(json!({ "text": "Ship it", "revision": 0 })),
         )
         .await;
+    assert_eq!(edited.status, 200, "{}", edited.body);
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-
-    let Envelope::Records(table) = notes.fallback(&alice).await else {
-        panic!("the note's fallback is a table");
-    };
-    assert_eq!(table.rows[0]["note"], "Ship it");
-    assert_eq!(table.rows[0]["by"], "Alice");
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

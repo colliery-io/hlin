@@ -18,7 +18,7 @@
 //! and in CI, to test a server that does not care what the module says. Read
 //! at start, a checkout builds and tests without Trunk, and a platform started
 //! with no module built still serves its manifest; the shell finds the entry
-//! missing and draws the `table` fallback, which is what the fallback is for.
+//! missing and says the panel cannot be shown.
 //! `angreal demo up --with collab` builds the module before starting this.
 //!
 //! Held in memory once read, and looked up by exact name, so no path a caller
@@ -72,7 +72,8 @@ struct File {
 }
 
 impl ModuleFiles {
-    /// No module at all: every asset is 404, and the shell draws the fallback.
+    /// No module at all: every asset is 404, and the shell says the panel
+    /// cannot be shown.
     pub fn none() -> Self {
         Self::default()
     }

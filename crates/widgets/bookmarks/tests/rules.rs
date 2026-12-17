@@ -1,7 +1,6 @@
 //! The bookmarks, called the way the shell calls them.
 
 use hlin_widget_bookmarks::{Bookmarks, LONGEST_TITLE, MOST, PANEL, api, host, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
@@ -26,14 +25,6 @@ fn titles(shelf: &Value) -> Vec<String> {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_links_as_a_pushed_table() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert!(panel.pushed);
 }
 
 #[test]
@@ -221,19 +212,6 @@ async fn an_added_link_is_announced_on_the_event_stream() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_the_links_newest_first() {
-    let bookmarks = bookmarks().await;
-    let alice = person("u-alice", "Alice");
-
-    let Envelope::Records(table) = bookmarks.fallback(&alice).await else {
-        panic!("the bookmarks' fallback is a table");
-    };
-    assert_eq!(table.rows.len(), 3);
-    assert_eq!(table.rows[0]["title"], "The Leptos book");
-    assert_eq!(table.rows[0]["added_by"], "The team");
 }
 
 // -- Its own UI's `/api/` and Hlin's `/hlin/api/`, over the same handlers ----

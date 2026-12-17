@@ -16,8 +16,7 @@
 //! | `GET` | `/api/meetings` | Today's meetings, with your answers |
 //! | `PUT` | `/api/meetings/{id}/answer` | `{ "answer": "going" \| "maybe" \| "declined" }` |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: today's meetings and your answers, as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -34,10 +33,8 @@ use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "meetings";
@@ -78,16 +75,6 @@ pub enum Answer {
     Maybe,
     /// You will not.
     Declined,
-}
-
-impl Answer {
-    fn words(self) -> &'static str {
-        match self {
-            Self::Going => "Going",
-            Self::Maybe => "Maybe",
-            Self::Declined => "Declined",
-        }
-    }
 }
 
 /// One meeting, as the person asking sees it.
@@ -215,7 +202,7 @@ impl Meetings {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Meetings> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Meetings",
@@ -223,49 +210,8 @@ pub fn widget() -> Widget<Meetings> {
         title: "Today's meetings",
         description: "What is on today, and whether you are going",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            // Nothing is written when a meeting starts or ends, but the day
-            // moves on; once a minute is enough for a list of meetings.
-            refresh_ms: Some(60_000),
-            data: |meetings, claims| Envelope::Records(as_table(meetings, claims)),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// Today's meetings as a table, for the shell to draw where the module is not.
-fn as_table(meetings: &Meetings, claims: &Claims) -> Records {
-    let column = |key: &str, label: &str, value_type| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("starts", "When", ColumnType::Timestamp),
-            column("title", "What", ColumnType::String),
-            column("room", "Where", ColumnType::String),
-            column("answer", "You", ColumnType::String),
-        ],
-        rows: meetings
-            .today(claims)
-            .into_iter()
-            .map(|meeting| {
-                let row = json!({
-                    "starts": meeting.starts.to_rfc3339(),
-                    "title": meeting.title,
-                    "room": meeting.room,
-                    "answer": meeting.answer.map_or("", Answer::words),
-                });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: Some(meetings.now()),
-        extra: Default::default(),
     }
 }
 

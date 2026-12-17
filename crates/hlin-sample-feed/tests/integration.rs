@@ -10,7 +10,7 @@
 //! and Mo, at example.com but muted by this feed's own configuration.
 
 use hlin_identity::{BoundRequest, Issuer, Principal, Verifier};
-use hlin_manifest::{parse_envelope, validate};
+use hlin_manifest::validate;
 use hlin_sample_feed::module::{self, ModuleFiles};
 use hlin_sample_feed::posts::{Author, Post};
 use hlin_sample_feed::rules::Rules;
@@ -218,12 +218,10 @@ fn modules_may_read_and_write_under_api_and_nothing_else() {
 }
 
 #[test]
-fn the_posts_panel_is_a_pushed_table_the_shell_can_draw_without_a_module() {
+fn the_posts_panel_is_pushed() {
     let document = manifest::build(PLATFORM);
     let panel = document.panel(manifest::POSTS_PANEL).expect("declared");
 
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
     assert!(
         panel.pushed,
         "the feed announces every change, so it says so"
@@ -232,7 +230,7 @@ fn the_posts_panel_is_a_pushed_table_the_shell_can_draw_without_a_module() {
 }
 
 #[test]
-fn the_posts_panel_is_drawn_by_the_feeds_module_with_the_table_as_its_fallback() {
+fn the_posts_panel_is_drawn_by_the_feeds_module_and_nothing_else() {
     let document = manifest::build(PLATFORM);
     let panel = document.panel(manifest::POSTS_PANEL).expect("declared");
 
@@ -244,7 +242,10 @@ fn the_posts_panel_is_drawn_by_the_feeds_module_with_the_table_as_its_fallback()
         hlin_manifest::path::falls_under(module::ASSETS, &ui.entry),
         "the shell serves only what is under the assets prefix"
     );
-    assert!(panel.data.is_some(), "the table fallback stays");
+    // HLIN-A-0017: the shell draws no platform data.
+    assert_eq!(panel.kind, None);
+    assert_eq!(panel.envelope, None);
+    assert_eq!(panel.data, None);
 }
 
 #[tokio::test]
@@ -719,38 +720,6 @@ async fn a_refused_write_is_decided_again_when_retried() {
         )
         .await;
     assert_eq!(second.status, StatusCode::CREATED);
-}
-
-// -- The fallback panel ---------------------------------------------------
-
-#[tokio::test]
-async fn the_panel_endpoint_returns_the_envelope_it_declared_newest_first() {
-    let feed = feed().await;
-    feed.call(
-        Who::Bob,
-        "POST",
-        "/api/posts",
-        Some(json!({ "body": "latest" })),
-    )
-    .await;
-
-    let answer = feed
-        .call(
-            Who::Carol,
-            "GET",
-            &format!("/{}", manifest::POSTS_DATA),
-            None,
-        )
-        .await;
-    assert_eq!(answer.status, StatusCode::OK);
-
-    let bytes = serde_json::to_vec(&answer.body).unwrap();
-    parse_envelope(&bytes, "records.v1").expect("the declared envelope");
-
-    let rows = answer.body["rows"].as_array().unwrap();
-    assert_eq!(rows.len(), 4);
-    assert_eq!(rows[0]["post"], "latest");
-    assert_eq!(rows[0]["author"], "Bob");
 }
 
 // -- The event stream -----------------------------------------------------

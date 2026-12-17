@@ -2,7 +2,6 @@
 //! the shell calls it.
 
 use hlin_widget_stopwatch::{MOST_LAPS, PANEL, Stopwatches, api, reading, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -14,15 +13,6 @@ async fn stopwatch() -> Running {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_a_stat_and_the_stopwatch_is_nobody_elses() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("stat"));
-    assert!(!panel.pushed, "starting yours is news to nobody else");
-    assert_eq!(panel.refresh_ms, Some(5_000), "it moves without a write");
 }
 
 #[test]
@@ -134,11 +124,10 @@ async fn a_write_is_announced_so_the_owners_other_browser_follows() {
         .await;
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
 
-    let Envelope::Scalar(stat) = stopwatch.fallback(&alice).await else {
-        panic!("the stopwatch's fallback is a scalar");
-    };
-    assert_eq!(stat.label.as_deref(), Some("Running"));
-    assert!(stat.value.as_str().unwrap().starts_with("0:0"));
+    assert_eq!(
+        stopwatch.get(&alice, "/api/stopwatch").await.body["running"],
+        true
+    );
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------
