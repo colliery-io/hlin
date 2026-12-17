@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file.
   be shown. A platform built on `hlin-widget-support` drops `fallback` from
   its `Widget` and `Widget<S>` becomes `Widget`; one that follows the time
   range sets `over_time: true`, which declares `time_range`.
+- `PanelState`, `Cause` and `Intent` are defined in `hlin_stream::panel`
+  (HLIN-T-0123). `hlin-view` re-exports them, so `hlin_view::PanelState`
+  still works. `hlin-stream` no longer depends on `hlin-view`; `hlin-view`
+  depends on `hlin-stream`.
 - `colliery-io-aurora` 0.5.0 → 0.6.1 in the two front ends and the checklist
   and feed modules. Aurora's graph view is styled in `HLIN_CSS` now.
 - The API reference is rendered by plissken 0.2.0: private items are left

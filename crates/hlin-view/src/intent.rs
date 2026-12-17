@@ -31,39 +31,10 @@ use hlin_manifest::envelope::Choice;
 use std::fmt;
 use std::sync::Arc;
 
-/// Something a person did to a component, in terms the shell can act on.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Intent {
-    /// Set a parameter on the panel this came from.
-    ///
-    /// The same change the panel's own control makes, so it goes to the same
-    /// place: the instance's selections, which are stored with the layout and
-    /// sent to the platform as query parameters. An empty `values` clears the
-    /// choice and gives the platform its default back.
-    ///
-    /// `param` is the control's id — the key a platform declared, such as
-    /// `cluster` — and not the vocabulary word `select`.
-    Select {
-        /// Which parameter.
-        param: String,
-        /// What it should now be.
-        values: Vec<String>,
-    },
-
-    /// Set the time range for the whole surface.
-    ///
-    /// Surface-wide rather than panel-local because that is what a time range
-    /// is here: one picker drives every panel, so a chart brushed to an hour
-    /// moves everything beside it. Milliseconds since the epoch, which is what
-    /// `series.v1` points already carry, so a component reading a brush off its
-    /// own axis has nothing to convert.
-    Range {
-        /// Start, inclusive.
-        from_millis: i64,
-        /// End, inclusive.
-        to_millis: i64,
-    },
-}
+/// Something a person did, in terms the shell can act on.
+///
+/// Moved to `hlin-stream` (HLIN-T-0123), and re-exported here.
+pub use hlin_stream::panel::Intent;
 
 /// Where a component sends what a person did.
 ///
