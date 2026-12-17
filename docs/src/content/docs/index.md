@@ -23,7 +23,6 @@ hlin --help
 |---|---|
 | `hlin` | The shell binary: discovery, registry, aggregation, layouts, store |
 | `hlin-manifest` | The contract crate: manifest schema, panel declarations, lifecycle, envelopes |
-| `hlin-view` | The view registry: kinds, the kind/envelope acceptance matrix, rendering |
 
 ## Development
 

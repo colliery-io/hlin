@@ -143,7 +143,7 @@ def e2e_install():
 
         ## When to use
         - After `angreal demo up`
-        - After changing anything in crates/hlin-ui or the design pack
+        - After changing anything in crates/hlin-ui or a theme
 
         Creates and deletes layouts of its own through the API; it does not
         touch a surface anybody else composed.

@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Duration, Utc};
 use hlin_manifest::Envelope;
-use hlin_view::{Cause, PanelState};
+use hlin_stream::panel::{Cause, PanelState};
 
 use hlin_stream::{Frame, PanelFrame, SurfaceFrame, TimeRange};
 
