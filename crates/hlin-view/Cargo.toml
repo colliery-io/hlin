@@ -13,6 +13,7 @@ categories = ["web-programming", "gui"]
 
 [dependencies]
 hlin-manifest = { path = "../hlin-manifest", version = "0.1.1", default-features = false }
+hlin-stream = { path = "../hlin-stream", version = "0.1.1" }
 serde = { workspace = true }
 thiserror = { workspace = true }
 

@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use hlin_bridge::{ALLOWED_RESPONSE_HEADERS, Refusal, SUPPORTED_BRIDGE_MAJORS};
-use hlin_view::{Cause, PanelState};
+use hlin_stream::panel::{Cause, PanelState};
 
 /// How often `init` is resent while a module has not said `ready`.
 ///
