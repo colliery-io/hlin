@@ -2,15 +2,14 @@
 //
 // The pages are the sample platform's navigation entries: one whose module is
 // a hand-written page of plain JavaScript (crates/hlin-sample-platform/ui/page)
-// that shows what it was told, and one whose module never says `ready`. Its
-// `Overview` entry has no module, and is only a link.
+// that shows what it was told, and one whose module never says `ready`.
 //
 // What is claimed: an entry with a module is in the shell's navigation and
 // opens in the same kind of sandboxed frame as a panel's, with `init.page`
 // set, on an address of the shell's own that survives a reload; a module's
 // `navigate` opens one too; a page whose module fails has nothing drawn in its
-// place and says it is unavailable; and an entry without a module is still not
-// something the shell opens.
+// place and says it is unavailable; and a page the platform does not offer is
+// not something the shell opens.
 //
 // Pack-agnostic: every assertion is on the shell's own markup or inside the
 // page's frame, so it runs whichever demo flavour is up.
@@ -48,8 +47,7 @@ test.describe("a platform's page inside the shell", () => {
     const entries = Object.fromEntries(
       (offered?.navigation ?? []).map((entry) => [entry.path, entry.ui?.entry ?? null]),
     );
-    expect(entries, 'the sample platform offers two pages and a plain link').toEqual({
-      overview: null,
+    expect(entries, 'the sample platform offers two pages, each a module').toEqual({
       'module-page': '/ui/page/index.html',
       'silent-page': '/ui/silent/index.html',
     });
@@ -67,7 +65,7 @@ test.describe("a platform's page inside the shell", () => {
     await discardLayout(request, layoutId);
   });
 
-  test('only an entry with a module is in the navigation', async ({ page }) => {
+  test('the pages a platform offers are in the navigation', async ({ page }) => {
     await openShell(page);
     await expect(link(page, 'module-page')).toHaveText('Module page');
     await expect(link(page, 'module-page')).toHaveAttribute('href', `/?main=${ADDRESS}`);
@@ -189,7 +187,7 @@ test.describe("a platform's page inside the shell", () => {
     await expect(shown.locator('iframe')).toHaveCount(1);
   });
 
-  test('an entry without a module is still not something the shell opens', async ({ page }) => {
+  test('a page the platform does not offer is not something the shell opens', async ({ page }) => {
     const warnings = [];
     page.on('console', (message) => warnings.push(message.text()));
     await openSurface(page, layoutId);

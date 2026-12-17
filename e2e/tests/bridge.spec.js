@@ -416,6 +416,7 @@ test.describe('the frame budget, a frame that stays', () => {
 test.describe('changes relayed to a platform’s modules', () => {
   let mine;
   let theirs;
+  let pinned;
 
   test.beforeAll(async ({ request }) => {
     mine = await layoutOf(request, 'Relay, mine', [
@@ -425,11 +426,16 @@ test.describe('changes relayed to a platform’s modules', () => {
     theirs = await layoutOf(request, 'Relay, theirs', [
       ['module-probe', { x: 0, y: 0, w: 6, h: 6 }],
     ]);
+    pinned = await layoutOf(request, 'Relay, platform', [
+      ['module-probe', { x: 0, y: 0, w: 6, h: 6 }],
+      ['annotations', { x: 6, y: 0, w: 6, h: 8 }],
+    ]);
   });
 
   test.afterAll(async ({ request }) => {
     await discardLayout(request, mine);
     await discardLayout(request, theirs);
+    await discardLayout(request, pinned);
   });
 
   test('a module’s change reaches the same platform’s module in another browser, which refetches', async ({
@@ -472,11 +478,18 @@ test.describe('changes relayed to a platform’s modules', () => {
   });
 
   test('a platform’s own event stream reaches its modules as a change', async ({ page }) => {
-    await openSurface(page, theirs);
+    await openSurface(page, pinned);
     const reader = byKey(page, 'module-probe');
+    const notes = byKey(page, 'annotations');
     await expect(reader).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
-    // The sample platform moves a pushed panel every few seconds.
-    await expect(inside(reader).locator('#changes')).toHaveAttribute('data-platform', /.+/, {
+    await expect(notes).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
+
+    // A note pinned is the platform's one write. It says `changed` for
+    // `annotations` on its event stream, and the shell relays that to every
+    // module of the platform: the probe hears it from the platform.
+    await inside(notes).locator('#note').fill(`relayed ${Date.now()}`);
+    await inside(notes).locator('#pin').click();
+    await expect(inside(reader).locator('#changes')).toHaveAttribute('data-platform', 'annotations', {
       timeout: 30_000,
     });
   });

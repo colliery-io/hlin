@@ -310,6 +310,9 @@ def _walk():
 
     step(4, f"{SUBJECT} comes back having dropped {DROPPED} without a major bump")
 
+    # The registry keeps the last violation, so one from an earlier run must
+    # not count: only one recorded from here on does.
+    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
     check(start_subject(breaking=True), f"{SUBJECT} should restart with --breaking")
 
     check(
@@ -330,7 +333,14 @@ def _walk():
 
     # And in a place an operator can still find it tomorrow. A log line is a
     # signal only for somebody who happens to be watching when it fires.
-    recorded = (platform(SUBJECT) or {}).get("last_violation")
+    # Waited for, because the log line can be written a moment before the
+    # registry's view is.
+    def fresh():
+        found = (platform(SUBJECT) or {}).get("last_violation")
+        return found if found and found.get("at", "")[:19] >= since else None
+
+    wait_until(fresh, seconds=30)
+    recorded = fresh()
     check(
         recorded,
         "the violation should be readable from /api/platforms, not only from the log",
