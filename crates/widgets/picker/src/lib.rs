@@ -17,8 +17,7 @@
 //! | `POST` | `/api/picker/pick` | Pick someone |
 //! | `PUT` | `/api/picker/me` | `{ "in": false }` to sit out, `{ "in": true }` to come back |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the latest picks as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -37,12 +36,8 @@ use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use chrono::Utc;
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "picker";
@@ -205,7 +200,7 @@ impl Picker {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Picker> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Picker",
@@ -213,37 +208,8 @@ pub fn widget() -> Widget<Picker> {
         title: "Picker",
         description: "Pick someone at random from the people here",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |picker, claims| Envelope::Records(as_table(&picker.team(claims))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The latest picks, for the shell to draw where the module is not.
-fn as_table(team: &Team) -> Records {
-    let column = |key: &str, label: &str| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type: ColumnType::String,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![column("name", "Picked"), column("by", "By")],
-        rows: team
-            .picks
-            .iter()
-            .map(|pick| {
-                let row = json!({ "name": pick.name, "by": pick.by });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

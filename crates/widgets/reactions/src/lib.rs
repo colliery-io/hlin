@@ -11,8 +11,7 @@
 //! | `PUT` | `/api/reactions/{emoji}` | React with it |
 //! | `DELETE` | `/api/reactions/{emoji}` | Take your reaction back |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the counts as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -29,12 +28,8 @@ use axum::Router;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::Serialize;
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "reactions";
@@ -163,7 +158,7 @@ impl Reactions {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Reactions> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Reactions",
@@ -171,43 +166,8 @@ pub fn widget() -> Widget<Reactions> {
         title: "Reactions",
         description: "Emoji counters everybody shares",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |reactions, claims| Envelope::Records(as_table(&reactions.board(claims))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The counts as a table, for the shell to draw where the module is not.
-fn as_table(board: &Board) -> Records {
-    let column = |key: &str, label: &str, value_type| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("reaction", "Reaction", ColumnType::String),
-            column("count", "People", ColumnType::Number),
-        ],
-        rows: board
-            .reactions
-            .iter()
-            .map(|reaction| {
-                let row = json!({
-                    "reaction": format!("{} {}", reaction.emoji, reaction.label),
-                    "count": reaction.count,
-                });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

@@ -35,8 +35,7 @@
 //! - **Its own UI** ([`module`]): the `posts` panel is drawn by the feed's own
 //!   Leptos module (in `module/` beside this crate), served under the
 //!   manifest's `assets` prefix and hosted by the shell in a sandboxed frame.
-//! - **A fallback panel.** The same panel also declares a shell-drawn `table`,
-//!   so the feed still shows something wherever its module cannot be loaded.
+//!   The shell draws nothing else of the feed's (HLIN-A-0017).
 //!
 //! [`hlin-sample-platform`]: https://docs.rs/hlin-sample-platform
 

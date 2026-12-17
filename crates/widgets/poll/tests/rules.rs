@@ -1,7 +1,6 @@
 //! The poll, called the way the shell calls it.
 
 use hlin_widget_poll::{PANEL, Poll, api, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use serde_json::json;
 
@@ -21,15 +20,6 @@ fn votes(tally: &serde_json::Value) -> Vec<u64> {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_the_tally_as_a_pushed_table() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
-    assert!(panel.pushed);
 }
 
 #[tokio::test]
@@ -151,24 +141,4 @@ async fn a_vote_is_announced_on_the_event_stream() {
     .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_the_tally_the_shell_can_draw() {
-    let poll = poll().await;
-    let alice = person("u-alice", "Alice");
-    poll.write(
-        &alice,
-        "POST",
-        "/api/poll/vote",
-        Some(json!({ "option": "reykjavik" })),
-    )
-    .await;
-
-    let Envelope::Records(table) = poll.fallback(&alice).await else {
-        panic!("the poll's fallback is a table");
-    };
-    assert_eq!(table.rows.len(), 3);
-    assert_eq!(table.rows[2]["option"], "Reykjavík");
-    assert_eq!(table.rows[2]["votes"], 1);
 }

@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The widgets, the checklist and the feed declare no fallback**
+  (HLIN-T-0122, HLIN-A-0017). Their panels are their modules: no `kind`,
+  `envelope` or `data`, and no route that serves an envelope for the shell to
+  draw. The checklist keeps `api/hlin/lists`, the `options.v1` its list
+  picker reads. Where a module cannot load, the shell says the panel cannot
+  be shown. A platform built on `hlin-widget-support` drops `fallback` from
+  its `Widget` and `Widget<S>` becomes `Widget`; one that follows the time
+  range sets `over_time: true`, which declares `time_range`.
 - `PanelState`, `Cause` and `Intent` are defined in `hlin_stream::panel`
   (HLIN-T-0123). `hlin-view` re-exports them, so `hlin_view::PanelState`
   still works. `hlin-stream` no longer depends on `hlin-view`; `hlin-view`

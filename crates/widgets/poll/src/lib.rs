@@ -10,8 +10,7 @@
 //! | `POST` | `/api/poll/vote` | `{ "option": id }`: vote, or change your vote |
 //! | `DELETE` | `/api/poll/vote` | Take your vote back |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the tally as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -26,10 +25,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "poll";
@@ -148,7 +145,7 @@ impl Poll {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Poll> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Poll",
@@ -156,40 +153,8 @@ pub fn widget() -> Widget<Poll> {
         title: "Poll",
         description: "One question, and everybody's votes",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |poll, claims| Envelope::Records(as_table(&poll.tally(claims))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The tally as a table, for the shell to draw where the module is not.
-fn as_table(tally: &Tally) -> Records {
-    let column = |key: &str, label: &str, value_type| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("option", &tally.question, ColumnType::String),
-            column("votes", "Votes", ColumnType::Number),
-        ],
-        rows: tally
-            .options
-            .iter()
-            .map(|counted| {
-                let row = json!({ "option": counted.label, "votes": counted.votes });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

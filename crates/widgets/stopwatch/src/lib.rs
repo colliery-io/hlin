@@ -18,8 +18,7 @@
 //! | `POST` | `/api/stopwatch/lap` | Mark a lap |
 //! | `POST` | `/api/stopwatch/reset` | Back to zero |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the elapsed time as a `stat`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -35,10 +34,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use hlin_widget_support::envelope::{Envelope, Scalar};
-use hlin_widget_support::{Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::Serialize;
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "stopwatch";
@@ -196,7 +193,7 @@ pub fn reading(ms: u64) -> String {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Stopwatches> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Stopwatch",
@@ -204,24 +201,7 @@ pub fn widget() -> Widget<Stopwatches> {
         title: "Stopwatch",
         description: "Your own stopwatch, which keeps running while you look elsewhere",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "stat",
-            envelope: "scalar.v1",
-            // A running stopwatch moves on without anybody writing; every five
-            // seconds is enough for a view that cannot be clicked anyway.
-            refresh_ms: Some(5_000),
-            data: |watches, claims| {
-                let face = watches.face(&claims.sub, now());
-                Envelope::Scalar(Scalar {
-                    value: json!(reading(face.elapsed_ms)),
-                    unit: None,
-                    label: Some(if face.running { "Running" } else { "Stopped" }.to_string()),
-                    previous: None,
-                    as_of: None,
-                    extra: Default::default(),
-                })
-            },
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }

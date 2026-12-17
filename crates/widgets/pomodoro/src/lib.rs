@@ -18,8 +18,7 @@
 //! | `POST` | `/api/pomodoro/resume` | Carry on a paused one |
 //! | `DELETE` | `/api/pomodoro` | Stop, and do not count it |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the minutes left, as a `stat`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -38,8 +37,7 @@ use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use chrono::{DateTime, Duration, Utc};
-use hlin_widget_support::envelope::{Envelope, Scalar};
-use hlin_widget_support::{Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
 
 /// The panel key, which is also the platform's default id.
@@ -221,7 +219,7 @@ impl Timers {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Timers> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Pomodoro",
@@ -229,40 +227,8 @@ pub fn widget() -> Widget<Timers> {
         title: "Focus timer",
         description: "Twenty-five minutes of focus, five of break",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "stat",
-            envelope: "scalar.v1",
-            // Counts down without anybody writing, so the shell has to ask
-            // again; a minute is what the stat shows.
-            refresh_ms: Some(60_000),
-            data: |timers, claims| Envelope::Scalar(as_stat(&timers.view(claims, Utc::now()))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// Minutes left, rounded up, as a stat; nothing when idle.
-fn as_stat(view: &View) -> Scalar {
-    let minutes = (view.left_ms + 59_999) / 60_000;
-    let label = match (view.phase, view.paused, view.left_ms) {
-        (None, _, _) => "Not running".to_string(),
-        (Some(_), _, 0) => "Time is up".to_string(),
-        (Some(Phase::Focus), false, _) => "Focus".to_string(),
-        (Some(Phase::Break), false, _) => "Break".to_string(),
-        (Some(Phase::Focus), true, _) => "Focus, paused".to_string(),
-        (Some(Phase::Break), true, _) => "Break, paused".to_string(),
-    };
-    Scalar {
-        value: if view.phase.is_some() {
-            minutes.into()
-        } else {
-            serde_json::Value::Null
-        },
-        unit: Some("min".to_string()),
-        label: Some(label),
-        previous: None,
-        as_of: Some(Utc::now()),
-        extra: Default::default(),
     }
 }
 

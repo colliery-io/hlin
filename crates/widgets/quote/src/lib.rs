@@ -12,8 +12,7 @@
 //! | `PUT` | `/api/quote/pin` | Keep this one |
 //! | `DELETE` | `/api/quote/pin` | Let it rotate again |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the quote as a one-row `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -29,10 +28,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::Serialize;
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "quote";
@@ -172,7 +169,7 @@ impl Quotes {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Quotes> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Quote",
@@ -180,35 +177,8 @@ pub fn widget() -> Widget<Quotes> {
         title: "Quote of the hour",
         description: "A quote, moving on every hour",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            // It moves on, on the hour, without anybody writing.
-            refresh_ms: Some(300_000),
-            data: |quotes, claims| {
-                Envelope::Records(as_table(&quotes.shown(&claims.sub, hour_now())))
-            },
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The quote as a one-row table, for the shell to draw where the module is
-/// not.
-fn as_table(shown: &Shown) -> Records {
-    let column = |key: &str, label: &str| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type: ColumnType::String,
-        unit: None,
-        extra: Default::default(),
-    };
-    let row = json!({ "quote": shown.text, "by": shown.by });
-    Records {
-        columns: vec![column("quote", "Quote"), column("by", "Who")],
-        rows: vec![row.as_object().expect("an object").clone()],
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

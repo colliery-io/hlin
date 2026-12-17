@@ -28,9 +28,6 @@ pub const VERSION: &str = "1.1.0";
 /// Where a module's reads and writes may go.
 pub const API_PREFIX: &str = "/api/";
 
-/// The panel's data endpoint.
-pub const ITEMS_DATA: &str = "api/hlin/items";
-
 /// The options endpoint for the `list` selection.
 pub const LISTS_OPTIONS: &str = "api/hlin/lists";
 
@@ -67,9 +64,8 @@ pub fn build(name: &str) -> Manifest {
 /// draws whatever options it is given, and the data endpoint still refuses a
 /// list somebody names by hand.
 ///
-/// Drawn by the platform's own module where the shell can host it, and by the
-/// shell as a table where it cannot: the module fails to load, stops
-/// answering, or the shell has no module host at all.
+/// Drawn by the platform's own module, and by nothing else: the shell draws no
+/// platform data (HLIN-A-0017).
 ///
 /// Pushed, because a list changes when somebody changes it and at no other
 /// time, which is exactly the data a stream is for.
@@ -86,14 +82,14 @@ fn items() -> Panel {
         key: ITEMS.to_string(),
         title: "To do".to_string(),
         description: Some("A shared list; pick which".to_string()),
-        kind: Some("table".to_string()),
+        kind: None,
         ui: Some(ModuleUi {
             entry: crate::module::ITEMS_ENTRY.to_string(),
             bridge: 1,
             extra: Default::default(),
         }),
-        envelope: Some("records.v1".to_string()),
-        data: Some(ITEMS_DATA.to_string()),
+        envelope: None,
+        data: None,
         params: vec![ParamDecl {
             param: "select".to_string(),
             config: select,

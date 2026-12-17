@@ -2,7 +2,6 @@
 //! the shell calls it.
 
 use hlin_widget_status::{Light, Lights, PANEL, SERVICES, STRIP, WINDOW, api, light, widget};
-use hlin_widget_support::envelope::{Envelope, Health};
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -18,16 +17,6 @@ async fn status() -> Running {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_a_status_asked_for_again_as_the_light_moves_on() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("status"));
-    assert_eq!(panel.envelope.as_deref(), Some("status.v1"));
-    assert_eq!(panel.refresh_ms, Some(30_000));
-    assert!(!panel.pushed);
 }
 
 #[test]
@@ -93,7 +82,7 @@ fn which_service_is_each_persons_own() {
 }
 
 #[tokio::test]
-async fn choosing_is_announced_and_the_fallback_is_that_services_light() {
+async fn choosing_is_announced() {
     let status = status().await;
     let alice = person("u-alice", "Alice");
     let mut events = status.listen(&alice).await;
@@ -108,17 +97,6 @@ async fn choosing_is_announced_and_the_fallback_is_that_services_light() {
     assert_eq!(chosen.status, 200, "{}", chosen.body);
     assert_eq!(chosen.body["service"], "queue");
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-
-    let Envelope::Status(light) = status.fallback(&alice).await else {
-        panic!("the light's fallback is a status");
-    };
-    assert_eq!(light.label.as_deref(), Some("Job queue"));
-    assert!(matches!(
-        light.status,
-        Health::Ok | Health::Degraded | Health::Down
-    ));
-    assert!(light.detail.unwrap().starts_with("Up "));
-    assert!(light.since.is_some());
 }
 
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------

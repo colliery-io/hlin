@@ -9,8 +9,7 @@
 //! | `POST` | `/api/bookmarks` | `{ "url": "https://...", "title": "..." }`, the title optional |
 //! | `DELETE` | `/api/bookmarks/{id}` | Remove one |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the links as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -27,12 +26,8 @@ use axum::Router;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get};
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "bookmarks";
@@ -224,7 +219,7 @@ impl Bookmarks {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Bookmarks> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Bookmarks",
@@ -232,42 +227,8 @@ pub fn widget() -> Widget<Bookmarks> {
         title: "Bookmarks",
         description: "The team's links, shared",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |bookmarks, claims| Envelope::Records(as_table(&bookmarks.shelf(claims))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
-    }
-}
-
-/// The links as a table, for the shell to draw where the module is not.
-fn as_table(shelf: &Shelf) -> Records {
-    let column = |key: &str, label: &str| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type: ColumnType::String,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("title", "Title"),
-            column("url", "Link"),
-            column("added_by", "Added by"),
-        ],
-        rows: shelf
-            .links
-            .iter()
-            .map(|link| {
-                let row =
-                    json!({ "title": link.title, "url": link.url, "added_by": link.added_by });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: None,
-        extra: Default::default(),
     }
 }
 

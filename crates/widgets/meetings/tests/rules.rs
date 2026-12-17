@@ -2,7 +2,6 @@
 
 use chrono::{DateTime, NaiveDate, Utc};
 use hlin_widget_meetings::{Meetings, PANEL, api, day, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
@@ -32,15 +31,6 @@ fn answer(id: &str) -> String {
 #[test]
 fn the_manifest_is_one_the_shell_accepts_whole() {
     assert_eq!(widget().defects(PANEL), None);
-}
-
-#[test]
-fn the_fallback_is_todays_meetings_as_a_table() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.envelope.as_deref(), Some("records.v1"));
-    assert!(!panel.pushed, "nobody else's answers are news to you");
 }
 
 #[test]
@@ -181,30 +171,6 @@ async fn an_answer_is_announced_on_the_event_stream() {
         )
         .await;
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_todays_meetings_with_your_answers() {
-    let meetings = meetings().await;
-    let alice = person("u-alice", "Alice");
-    let id = later();
-    meetings
-        .write(
-            &alice,
-            "PUT",
-            &answer(&id),
-            Some(json!({ "answer": "going" })),
-        )
-        .await;
-
-    let Envelope::Records(table) = meetings.fallback(&alice).await else {
-        panic!("the meetings' fallback is records");
-    };
-    let today = day(noon().date_naive());
-    assert_eq!(table.rows.len(), today.len());
-    let at = today.iter().position(|meeting| meeting.id == id).unwrap();
-    assert_eq!(table.rows[at]["answer"], "Going");
-    assert_eq!(table.rows[0]["title"], "Stand-up");
 }
 
 // -- Its own UI's `/api/` and Hlin's `/hlin/api/`, over the same handlers ----

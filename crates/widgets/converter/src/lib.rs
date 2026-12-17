@@ -8,13 +8,6 @@
 //! all from `hlin_widget_support::router`). It has no routes of its own and
 //! no state.
 //!
-//! **No fallback**, and on purpose. A shell-drawn fallback is data the
-//! platform serves in an envelope, for the shell to draw when the module
-//! cannot load. A converter has no data: its answer is whatever the person
-//! types, worked out as they type it, and a `stat` or `table` of nothing would
-//! be a panel pretending to work. Where the module cannot load, the shell
-//! says the panel cannot be shown, which is the truth.
-//!
 //! Not shared: nothing is kept, so there is nothing to share. The module keeps
 //! what the person typed across being scrolled away and back through the
 //! bridge's `suspend` and `restored` state, which stays in the page.
@@ -26,17 +19,15 @@ use hlin_widget_support::{Platform, Widget};
 pub const PANEL: &str = "converter";
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<()> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Converter",
         icon: "calculator",
         title: "Unit converter",
-        description: "Converts units in your browser; nothing is sent anywhere, so there is \
-                      no fallback: without its module there is nothing to show",
+        description: "Converts units in your browser; nothing is sent anywhere",
         shared: false,
-        // See the crate docs: a converter has no data for the shell to draw.
-        fallback: None,
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }

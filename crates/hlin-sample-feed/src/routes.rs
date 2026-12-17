@@ -8,7 +8,6 @@
 //! | `POST` | `/api/posts` | Write a post: `{ "body" }` |
 //! | `PUT` | `/api/posts/{id}` | Change what a post says: `{ "body" }` |
 //! | `DELETE` | `/api/posts/{id}` | Take a post down |
-//! | `GET` | `/api/panels/posts` | The posts as `records.v1`, for the shell's table |
 //! | `GET` | `/api/events` | `changed` whenever a post does |
 //! | `GET` | `/ui/posts/{file}` | The module's files, to anyone: the shell fetches them as itself |
 //!
@@ -122,7 +121,6 @@ pub fn router(config: Config) -> Router {
         .route("/api/health", get(health))
         .route("/api/posts", get(list).post(create))
         .route("/api/posts/{id}", axum::routing::put(edit).delete(delete))
-        .route("/api/panels/posts", get(panel))
         .route("/api/events", get(events))
         .route(
             &format!("{}{{file}}", crate::module::POSTS_DIR),
@@ -152,17 +150,6 @@ async fn list(State(app): State<App>, HlinRequestIdentity(_): HlinRequestIdentit
         .posts
         .newest_first();
     Json(json!({ "posts": posts })).into_response()
-}
-
-/// The posts as a table, for the shell to draw where the module is not.
-async fn panel(State(app): State<App>, HlinRequestIdentity(_): HlinRequestIdentity) -> Response {
-    let envelope = app
-        .feed
-        .lock()
-        .expect("the feed is not poisoned")
-        .posts
-        .as_records();
-    Json(serde_json::to_value(envelope).expect("an envelope serialises")).into_response()
 }
 
 async fn create(

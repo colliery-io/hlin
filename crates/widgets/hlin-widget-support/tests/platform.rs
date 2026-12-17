@@ -14,16 +14,13 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use hlin_widget_support::envelope::{ColumnType, Envelope, Line, Point, Records, Series};
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{
-    Fallback, ModuleFiles, Platform, Refusal, Reply, Site, Viewer, Widget, Write,
-};
+use hlin_widget_support::{ModuleFiles, Platform, Refusal, Reply, Site, Viewer, Widget, Write};
 use serde_json::json;
 
 type Words = Vec<String>;
 
-fn widget() -> Widget<Words> {
+fn widget() -> Widget {
     Widget {
         panel: "words",
         name: "Words",
@@ -31,32 +28,7 @@ fn widget() -> Widget<Words> {
         title: "Words",
         description: "Words anyone may add",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            refresh_ms: None,
-            data: |words, _| {
-                Envelope::Records(Records {
-                    columns: vec![hlin_widget_support::envelope::Column {
-                        key: "word".to_string(),
-                        label: "Word".to_string(),
-                        value_type: ColumnType::String,
-                        unit: None,
-                        extra: Default::default(),
-                    }],
-                    rows: words
-                        .iter()
-                        .map(|word| {
-                            let mut row = serde_json::Map::new();
-                            row.insert("word".to_string(), json!(word));
-                            row
-                        })
-                        .collect(),
-                    as_of: None,
-                    extra: Default::default(),
-                })
-            },
-        }),
+        over_time: false,
         built: "/nowhere",
     }
 }
@@ -90,6 +62,14 @@ fn the_toy_widget_is_a_manifest_the_shell_accepts() {
 }
 
 #[tokio::test]
+async fn nothing_is_served_for_the_shell_to_draw() {
+    // HLIN-A-0017: a panel is its module, so there is no data route for it.
+    let words = words().await;
+    let alice = person("u-alice", "Alice");
+    assert_eq!(words.get(&alice, "/api/panels/words").await.status, 404);
+}
+
+#[tokio::test]
 async fn the_manifest_and_health_are_served_to_anyone() {
     let words = words().await;
     let manifest = words
@@ -110,7 +90,7 @@ async fn the_manifest_and_health_are_served_to_anyone() {
 #[tokio::test]
 async fn reads_and_the_event_stream_need_a_token() {
     let words = words().await;
-    for path in ["/api/words", "/api/events", "/api/panels/words"] {
+    for path in ["/api/words", "/api/events"] {
         let answer = words.send("GET", path, None, None, None).await;
         assert_eq!(answer.status, 401, "{path}");
     }
@@ -286,20 +266,6 @@ async fn a_write_that_happened_is_announced_and_a_refusal_is_not() {
 }
 
 #[tokio::test]
-async fn the_fallback_is_the_envelope_the_manifest_promised() {
-    let words = words().await;
-    let alice = person("u-alice", "Alice");
-    words
-        .write(&alice, "POST", "/api/words/add", Some(json!("one")))
-        .await;
-
-    let Envelope::Records(table) = words.fallback(&alice).await else {
-        panic!("a records envelope");
-    };
-    assert_eq!(table.rows.len(), 1);
-}
-
-#[tokio::test]
 async fn the_modules_files_are_served_to_anyone_and_nothing_else_is() {
     let files = ModuleFiles::from_files([
         ("index.html".to_string(), b"<!doctype html>".to_vec()),
@@ -319,80 +285,6 @@ async fn the_modules_files_are_served_to_anyone_and_nothing_else_is() {
         let answer = words.send("GET", missing, None, None, None).await;
         assert_eq!(answer.status, 404, "{missing}");
     }
-}
-
-/// A widget whose fallback is a series: one point a minute, from the epoch.
-fn ticks() -> Widget<Vec<i64>> {
-    Widget {
-        panel: "ticks",
-        name: "Ticks",
-        icon: "chart",
-        title: "Ticks",
-        description: "A point a minute",
-        shared: false,
-        fallback: Some(Fallback {
-            kind: "timeseries",
-            envelope: "series.v1",
-            refresh_ms: None,
-            data: |minutes, _| {
-                Envelope::Series(Series {
-                    series: vec![Line {
-                        name: "ticks".to_string(),
-                        points: minutes
-                            .iter()
-                            .map(|minute| Point(minute * 60_000, Some(*minute as f64)))
-                            .collect(),
-                        extra: Default::default(),
-                    }],
-                    unit: None,
-                    as_of: None,
-                    extra: Default::default(),
-                })
-            },
-        }),
-        built: "/nowhere",
-    }
-}
-
-#[tokio::test]
-async fn a_series_fallback_follows_the_time_range_and_is_cut_to_it() {
-    let document = ticks().manifest("ticks");
-    let params: Vec<_> = document.panel("ticks").unwrap().params.clone();
-    assert_eq!(
-        params.iter().map(|p| p.param.as_str()).collect::<Vec<_>>(),
-        ["time_range"],
-        "a series is over the surface's time range"
-    );
-    assert_eq!(ticks().defects("ticks"), None);
-    let words = widget().manifest("words");
-    assert!(
-        words.panel("words").unwrap().params.is_empty(),
-        "a table is not"
-    );
-
-    let ticks = testing::start(ticks(), (0..10).collect(), Router::new()).await;
-    let alice = person("u-alice", "Alice");
-    let minutes = |envelope: Envelope| match envelope {
-        Envelope::Series(series) => series.series[0]
-            .points
-            .iter()
-            .map(|point| point.at() / 60_000)
-            .collect::<Vec<_>>(),
-        other => panic!("a series, not {other:?}"),
-    };
-
-    assert_eq!(
-        minutes(ticks.fallback(&alice).await),
-        (0..10).collect::<Vec<_>>()
-    );
-    // From inclusive, to exclusive; `step` is only a hint.
-    let asked = ticks
-        .fallback_asking(
-            &alice,
-            "from=1970-01-01T00:03:00Z&to=1970-01-01T00:06:00Z&step=60",
-        )
-        .await;
-    assert_eq!(minutes(asked), [3, 4, 5]);
 }
 
 // -- The origin: the widget's own UI at the root, Hlin under /hlin ----------

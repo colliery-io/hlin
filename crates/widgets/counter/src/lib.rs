@@ -10,8 +10,7 @@
 //! | `GET` | `/api/counter` | The number, and who moved it last |
 //! | `POST` | `/api/counter/bump` | `{ "by": 1 }` or `{ "by": -1 }` |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: the number as a `stat`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules, which are this widget's and nobody else's:
 //!
@@ -23,10 +22,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use hlin_widget_support::envelope::{Envelope, Scalar};
-use hlin_widget_support::{
-    Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write, display_name,
-};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write, display_name};
 use serde::{Deserialize, Serialize};
 
 /// The panel key, which is also the platform's default id.
@@ -78,7 +74,7 @@ impl Counter {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Counter> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Counter",
@@ -86,24 +82,7 @@ pub fn widget() -> Widget<Counter> {
         title: "Counter",
         description: "A number anyone can bump",
         shared: true,
-        fallback: Some(Fallback {
-            kind: "stat",
-            envelope: "scalar.v1",
-            refresh_ms: None,
-            data: |counter, _| {
-                Envelope::Scalar(Scalar {
-                    value: counter.value.into(),
-                    unit: None,
-                    label: counter
-                        .last
-                        .as_ref()
-                        .map(|last| format!("Last bumped by {}", last.name)),
-                    previous: None,
-                    as_of: None,
-                    extra: Default::default(),
-                })
-            },
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }

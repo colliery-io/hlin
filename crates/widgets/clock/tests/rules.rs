@@ -2,7 +2,6 @@
 
 use chrono::{TimeZone, Utc};
 use hlin_widget_clock::{Clock, Clocks, PANEL, api, reading, widget};
-use hlin_widget_support::envelope::Envelope;
 use hlin_widget_support::testing::{self, Running, person};
 use serde_json::json;
 
@@ -29,8 +28,6 @@ fn the_panel_is_not_pushed_because_nobody_else_is_told() {
     let document = widget().manifest(PANEL);
     let panel = document.panel(PANEL).unwrap();
     assert!(!panel.pushed);
-    assert_eq!(panel.kind.as_deref(), Some("table"));
-    assert_eq!(panel.refresh_ms, Some(30_000));
 }
 
 #[test]
@@ -218,17 +215,4 @@ async fn a_change_is_still_announced_for_the_same_persons_other_browsers() {
         .await;
 
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
-}
-
-#[tokio::test]
-async fn the_fallback_is_this_persons_clocks_as_a_table() {
-    let clocks = clocks().await;
-    let alice = person("u-alice", "Alice");
-
-    let Envelope::Records(table) = clocks.fallback(&alice).await else {
-        panic!("the clock's fallback is a table");
-    };
-    assert_eq!(table.rows.len(), 3);
-    assert_eq!(table.rows[0]["city"], "London");
-    assert!(table.as_of.is_some());
 }

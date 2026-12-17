@@ -16,9 +16,10 @@
 //! 2. **Serve a manifest** ([`Widget::manifest`]) at `/.well-known/hlin.json`,
 //!    to anyone, declaring the panel's `ui`, the `assets` prefix its files are
 //!    under, the `routes` its module may call through the shell, and its
-//!    `events` stream. A shell-drawn fallback (`kind`, `envelope`, `data`)
-//!    where the panel has a natural one. Checked with `hlin-manifest` before
-//!    the platform will start ([`Widget::defects`]).
+//!    `events` stream, and `time_range` where the panel follows the surface's
+//!    time range. Nothing for the shell to draw: a panel is its module
+//!    (HLIN-A-0017). Checked with `hlin-manifest` before the platform will
+//!    start ([`Widget::defects`]).
 //! 3. **Serve the module's files** ([`ModuleFiles`]) under `assets`, to anyone:
 //!    the shell fetches them as itself. Trunk's hashed names
 //!    `public, max-age=31536000, immutable`, `index.html` and `boot.js`
@@ -141,8 +142,8 @@
 //!    `src/main.rs` and `tests/rules.rs`; the `<title>` in both
 //!    `index.html`s.
 //! 2. **The rules and state**, in `src/lib.rs`: the state type, its seed, the
-//!    [`Widget`] description (`panel = "<name>"`, whether it is `shared`, a
-//!    [`Fallback`] or `None` and why), and `api()`, the widget's routes under
+//!    [`Widget`] description (`panel = "<name>"`, whether it is `shared`,
+//!    whether it is `over_time`), and `api()`, the widget's routes under
 //!    `/api/`, reading with [`Platform::read`] and writing with
 //!    [`Platform::write`]. Keep the rules as plain functions on the state, so
 //!    the tests can read them in one place.
@@ -164,7 +165,7 @@
 //! Every widget follows the rules in HLIN-T-0080: `src/` is the server and
 //! the components the Leptos UI, both small; it uses this crate for
 //! scaffolding and keeps its own rules and state; it declares `ui`, `assets`,
-//! `routes` and `events`, and a fallback where one is natural; it is themed
+//! `routes` and `events`, and nothing for the shell to draw; it is themed
 //! only through `--hlin-*`; it announces `changed` after a write (the module
 //! does, through the shell) and on its stream (this crate does, on every
 //! write); and it has server tests for its rules.
@@ -182,14 +183,13 @@ pub mod widget;
 pub use dist::{Builds, Dist};
 pub use files::ModuleFiles;
 pub use hlin_identity::Claims;
-pub use hlin_manifest::envelope;
 pub use platform::{Platform, Refusal, Reply, Viewer, Write};
 /// For [`dist!`]: what a widget's `embed` feature compiles its builds in with.
 #[cfg(feature = "embed")]
 pub use rust_embed;
 pub use serve::{Common, run, run_with, serve};
 pub use site::{HLIN_BASE, Site, router, site};
-pub use widget::{Fallback, Widget};
+pub use widget::Widget;
 
 /// What a person is called, for showing to other people: their name, or
 /// failing that their email, or failing both their id.

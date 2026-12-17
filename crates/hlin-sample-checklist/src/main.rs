@@ -40,7 +40,7 @@ struct Cli {
     /// Where the built module is: Trunk's output for `module/`.
     ///
     /// Read once, at start. Without it the platform still runs, and the shell
-    /// draws the `items` panel as its table fallback.
+    /// says the `items` panel cannot be shown.
     #[arg(long, default_value = hlin_sample_checklist::module::BUILT)]
     module_dir: std::path::PathBuf,
 }

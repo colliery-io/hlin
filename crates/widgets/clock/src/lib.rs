@@ -15,8 +15,7 @@
 //! | `POST` | `/api/clocks` | `{ "city": id }`: add a clock |
 //! | `DELETE` | `/api/clocks/{city}` | Remove one |
 //!
-//! Plus what every widget serves (`hlin_widget_support::router`), including
-//! the fallback: your cities and their times, as a `table`.
+//! Plus what every widget serves (`hlin_widget_support::router`).
 //!
 //! The rules:
 //!
@@ -34,10 +33,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get};
 use chrono::{DateTime, Offset, Utc};
 use chrono_tz::Tz;
-use hlin_widget_support::envelope::{Column, ColumnType, Envelope, Records};
-use hlin_widget_support::{Claims, Fallback, Platform, Refusal, Reply, Viewer, Widget, Write};
+use hlin_widget_support::{Claims, Platform, Refusal, Reply, Viewer, Widget, Write};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "clock";
@@ -179,7 +176,7 @@ impl Clocks {
 }
 
 /// What the shell is told about this widget.
-pub fn widget() -> Widget<Clocks> {
+pub fn widget() -> Widget {
     Widget {
         panel: PANEL,
         name: "Clocks",
@@ -187,14 +184,7 @@ pub fn widget() -> Widget<Clocks> {
         title: "World clocks",
         description: "The time where your colleagues are",
         shared: false,
-        fallback: Some(Fallback {
-            kind: "table",
-            envelope: "records.v1",
-            // The times move on without anybody writing, so the shell has to
-            // ask again; twice a minute keeps a minute hand honest.
-            refresh_ms: Some(30_000),
-            data: |clocks, claims| Envelope::Records(as_table(&clocks.board(claims, Utc::now()))),
-        }),
+        over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }
 }
@@ -208,36 +198,6 @@ pub fn reading(clock: &Clock, now: DateTime<Utc>) -> (String, String) {
         local.format("%H:%M").to_string(),
         format!("{sign}{:02}:{:02}", offset.abs() / 60, offset.abs() % 60),
     )
-}
-
-/// The clocks as a table, for the shell to draw where the module is not.
-fn as_table(board: &Board) -> Records {
-    let now = Utc::now();
-    let column = |key: &str, label: &str| Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type: ColumnType::String,
-        unit: None,
-        extra: Default::default(),
-    };
-    Records {
-        columns: vec![
-            column("city", "City"),
-            column("time", "Time"),
-            column("offset", "UTC"),
-        ],
-        rows: board
-            .cities
-            .iter()
-            .map(|clock| {
-                let (time, offset) = reading(clock, now);
-                let row = json!({ "city": clock.name, "time": time, "offset": offset });
-                row.as_object().expect("an object").clone()
-            })
-            .collect(),
-        as_of: Some(now),
-        extra: Default::default(),
-    }
 }
 
 /// This widget's own routes.
