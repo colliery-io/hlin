@@ -179,8 +179,6 @@ impl Posts {
         self.posts.remove(index);
         Ok(())
     }
-
-
 }
 
 /// A few posts, so the feed is not empty the first time anybody looks.
