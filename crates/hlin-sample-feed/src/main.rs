@@ -50,7 +50,7 @@ struct Cli {
     /// Where the built module is: Trunk's output for `module/`.
     ///
     /// Read once, at start. Without it the feed still runs, and the shell
-    /// draws the `posts` panel as its table fallback.
+    /// says the `posts` panel cannot be shown.
     #[arg(long, default_value = hlin_sample_feed::module::BUILT)]
     module_dir: std::path::PathBuf,
 }

@@ -7,9 +7,7 @@
 
 use chrono::{DateTime, Utc};
 use hlin_identity::Claims;
-use hlin_manifest::envelope::{Column, ColumnType, Envelope, Records};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 
 use crate::rules::{Forbidden, Rules};
 
@@ -182,51 +180,7 @@ impl Posts {
         Ok(())
     }
 
-    /// The posts as the shell draws them when the module cannot be loaded.
-    ///
-    /// `records.v1`, newest first. Only what a table needs: the module has the
-    /// richer JSON, and this is the fallback.
-    pub fn as_records(&self) -> Envelope {
-        let rows = self
-            .newest_first()
-            .into_iter()
-            .map(|post| {
-                let mut row = Map::new();
-                row.insert("author".to_string(), Value::String(post.author.name));
-                row.insert("post".to_string(), Value::String(post.body));
-                row.insert(
-                    "posted".to_string(),
-                    Value::String(post.posted_at.to_rfc3339()),
-                );
-                if let Some(edited) = post.edited_at {
-                    row.insert("edited".to_string(), Value::String(edited.to_rfc3339()));
-                }
-                row
-            })
-            .collect();
 
-        Envelope::Records(Records {
-            columns: vec![
-                column("author", "Author", ColumnType::String),
-                column("post", "Post", ColumnType::String),
-                column("posted", "Posted", ColumnType::Timestamp),
-                column("edited", "Edited", ColumnType::Timestamp),
-            ],
-            rows,
-            as_of: Some(Utc::now()),
-            extra: Default::default(),
-        })
-    }
-}
-
-fn column(key: &str, label: &str, value_type: ColumnType) -> Column {
-    Column {
-        key: key.to_string(),
-        label: label.to_string(),
-        value_type,
-        unit: None,
-        extra: Default::default(),
-    }
 }
 
 /// A few posts, so the feed is not empty the first time anybody looks.

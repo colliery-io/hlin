@@ -22,10 +22,9 @@
 //! - **Its own UI** ([`module`]): the `items` panel is drawn by the
 //!   platform's own Leptos module (in `module/` beside this crate), served
 //!   under the manifest's `assets` prefix and hosted by the shell in a
-//!   sandboxed frame.
-//! - **A fallback anyone can draw** ([`manifest`]): the same panel also
-//!   declares a plain `records.v1` table with a `select` of the viewer's
-//!   lists, so the list shows even where the module cannot load.
+//!   sandboxed frame. The panel declares a `select` of the viewer's lists
+//!   ([`manifest`]), whose choices are an `options.v1` the shell reads. The
+//!   shell draws nothing else of the platform's (HLIN-A-0017).
 //!
 //! State lives in memory. A restart empties it back to the seeded lists.
 
