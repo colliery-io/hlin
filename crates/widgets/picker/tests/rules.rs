@@ -1,10 +1,11 @@
 //! The picker, called the way the shell calls it, and its draw with dice the
 //! test chooses.
 
+use hlin_platform::Claims;
+use hlin_platform::ModuleFiles;
 use hlin_widget_picker::{PANEL, Picker, REMEMBERED, api, widget};
-use hlin_widget_support::Claims;
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
 
 async fn picker() -> Running {

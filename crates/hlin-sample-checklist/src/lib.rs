@@ -15,8 +15,9 @@
 //!   not match, so a read token cannot be replayed as a change.
 //! - **Refusals are the platform's own words**: a 403 with `{"message": ...}`
 //!   written for the person who clicked, which their module shows unchanged.
-//! - **A retried write is applied once** ([`idempotency`]), by remembering the
-//!   answer to each recent `Idempotency-Key`.
+//! - **A retried write is applied once**, by remembering the answer to each
+//!   recent `Idempotency-Key` with the memory of `hlin-platform`
+//!   ([`hlin_platform::idempotency`]).
 //! - **Every change is announced** ([`changes`]) on an event stream, naming
 //!   the panel and the list, so any shell watching refetches only that list.
 //! - **Its own UI** ([`module`]): the `items` panel is drawn by the
@@ -29,7 +30,6 @@
 //! State lives in memory. A restart empties it back to the seeded lists.
 
 pub mod changes;
-pub mod idempotency;
 pub mod lists;
 pub mod manifest;
 pub mod module;

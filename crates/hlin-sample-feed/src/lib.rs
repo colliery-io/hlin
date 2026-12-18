@@ -28,8 +28,8 @@
 //!   from `hlin-identity`, [`hlin_identity::extract::HlinRequestIdentity`].
 //! - **`Idempotency-Key` is honoured.** The shell never retries a write, but a
 //!   person may, and the module sends the same key when they do. A write the
-//!   platform already made is answered again rather than made twice. See
-//!   [`idempotency`].
+//!   platform already made is answered again rather than made twice, with the
+//!   memory of `hlin-platform` ([`hlin_platform::idempotency`]).
 //! - **An event stream that announces every change**, so another person's
 //!   screen updates without polling for it.
 //! - **Its own UI** ([`module`]): the `posts` panel is drawn by the feed's own
@@ -39,7 +39,6 @@
 //!
 //! [`hlin-sample-platform`]: https://docs.rs/hlin-sample-platform
 
-pub mod idempotency;
 pub mod manifest;
 pub mod module;
 pub mod posts;

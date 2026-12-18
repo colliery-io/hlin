@@ -1,39 +1,23 @@
-//! What a platform needs to host a module, in one place.
+//! What the twenty widget platforms share, on top of `hlin-platform`.
 //!
 //! [[HLIN-I-0012]] puts twenty small platforms on one surface, each its own
-//! crate, process and module. Each keeps its own rules and state; everything a
-//! real platform would also need just to be hosted by Hlin lives here, once,
-//! the way `hlin-identity` is shared today. Read top to bottom, this crate is
-//! the answer to "what does my platform have to do so the shell can host its
-//! module?":
+//! crate, process and module. What each platform must do so that the shell
+//! can host it is in `hlin-platform`, the public crate (HLIN-T-0129): the
+//! base path, the manifest, the module files, the token check, idempotency,
+//! the event stream and refusals in words. Each widget uses it for its
+//! handlers (`Platform`, `Viewer`, `Write`, `Reply`, `Refusal`).
 //!
-//! 1. **Serve Hlin's surface under one base path** ([`site()`]), `/hlin`
-//!    unless configured, nested *before* the UI's catch-all fallback, with a
-//!    404 fallback of its own: an unknown path under it is a 404, never the
-//!    UI's `index.html`, which a shell asking for a module file would try to
-//!    run. The shell's `base_url` for the platform ends in it
-//!    (`https://widget.comp.net/hlin`), and every path below is under it.
-//! 2. **Serve a manifest** ([`Widget::manifest`]) at `/.well-known/hlin.json`,
-//!    to anyone, declaring the panel's `ui`, the `assets` prefix its files are
-//!    under, the `routes` its module may call through the shell, and its
-//!    `events` stream, and `time_range` where the panel follows the surface's
-//!    time range. Nothing for the shell to draw: a panel is its module
-//!    (HLIN-A-0017). Checked with `hlin-manifest` before the platform will
-//!    start ([`Widget::defects`]).
-//! 3. **Serve the module's files** ([`ModuleFiles`]) under `assets`, to anyone:
-//!    the shell fetches them as itself. Trunk's hashed names
-//!    `public, max-age=31536000, immutable`, `index.html` and `boot.js`
-//!    `no-cache`, every file an `ETag` and `304` for a match.
-//! 4. **Know who is asking** from the shell's signed token, on every request
-//!    ([`Viewer`] for reads), and on a write a token **bound to that method
-//!    and path** ([`Write`]), so a read token lifted from a log cannot be spent
-//!    on a write.
-//! 5. **Honour `Idempotency-Key`** ([`Platform::write`]): the shell never
-//!    retries a write, but a person may, and the module resends the same key.
-//! 6. **Announce every change on an event stream** (`api/events`), so another
-//!    browser's module refetches without polling.
-//! 7. **Refuse in words for a person** ([`Refusal`]): `{ "message" }`, which
-//!    the shell passes to the module unchanged.
+//! This crate keeps what only the demo widgets need:
+//!
+//! - **[`Widget`]**: a widget described in a few lines, and the manifest of
+//!   one panel built from it.
+//! - **[`site()`]**: the origin of a widget, laid out as a real platform's is:
+//!   Hlin's surface under its base, the widget's own UI at the root, and its
+//!   own `/api/` as the `--local-user`.
+//! - **[`run`], [`run_with`], [`serve()`]**: `main` in one call, with the flags
+//!   that every widget takes ([`Common`]).
+//! - **[`dist!`]**: the two Trunk builds, from a folder or embedded.
+//! - **`testing`**: calls to a widget as the shell makes them, for its tests.
 //!
 //! What it does not do is decide anything. Who may do what is each widget's,
 //! decided from the token's claims and its own state, in its own code: the
@@ -144,9 +128,10 @@
 //! 2. **The rules and state**, in `src/lib.rs`: the state type, its seed, the
 //!    [`Widget`] description (`panel = "<name>"`, whether it is `shared`,
 //!    whether it is `over_time`), and `api()`, the widget's routes under
-//!    `/api/`, reading with [`Platform::read`] and writing with
-//!    [`Platform::write`]. Keep the rules as plain functions on the state, so
-//!    the tests can read them in one place.
+//!    `/api/`, reading with `hlin_platform::Platform::read` and writing with
+//!    `hlin_platform::Platform::write`. Keep the rules as plain functions on
+//!    the state, so the tests can read them in one place. A widget's
+//!    `Cargo.toml` names `hlin-platform` beside this crate.
 //! 3. **The components**, in `components/src/lib.rs`: what the widget fetches
 //!    (`widget.load`), draws, and writes (`widget.send`). Style it in
 //!    `components/style.css` with the `--hlin-*` tokens only ([[HLIN-S-0007]],
@@ -171,9 +156,6 @@
 //! write); and it has server tests for its rules.
 
 pub mod dist;
-pub mod files;
-pub mod idempotency;
-pub mod platform;
 pub mod serve;
 pub mod site;
 #[cfg(feature = "testing")]
@@ -181,22 +163,9 @@ pub mod testing;
 pub mod widget;
 
 pub use dist::{Builds, Dist};
-pub use files::ModuleFiles;
-pub use hlin_identity::Claims;
-pub use platform::{Platform, Refusal, Reply, Viewer, Write};
 /// For [`dist!`]: what a widget's `embed` feature compiles its builds in with.
 #[cfg(feature = "embed")]
 pub use rust_embed;
 pub use serve::{Common, run, run_with, serve};
 pub use site::{HLIN_BASE, Site, router, site};
 pub use widget::Widget;
-
-/// What a person is called, for showing to other people: their name, or
-/// failing that their email, or failing both their id.
-pub fn display_name(claims: &Claims) -> String {
-    claims
-        .name
-        .clone()
-        .or_else(|| claims.email.clone())
-        .unwrap_or_else(|| claims.sub.clone())
-}

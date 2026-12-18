@@ -1,8 +1,9 @@
 //! The note, called the way the shell calls it.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_notes::{LONGEST, Note, PANEL, api, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
 
 async fn notes() -> Running {

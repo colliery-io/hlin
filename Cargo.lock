@@ -1537,6 +1537,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "hlin-platform"
+version = "0.1.1"
+dependencies = [
+ "anyhow",
+ "async-stream",
+ "axum",
+ "futures",
+ "hlin-identity",
+ "hlin-manifest",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tokio",
+]
+
+[[package]]
 name = "hlin-sample-checklist"
 version = "0.1.1"
 dependencies = [
@@ -1547,10 +1564,10 @@ dependencies = [
  "clap",
  "hlin-identity",
  "hlin-manifest",
+ "hlin-platform",
  "http-body-util",
  "serde",
  "serde_json",
- "sha2 0.11.0",
  "tokio",
  "tower",
  "tracing",
@@ -1583,10 +1600,10 @@ dependencies = [
  "futures",
  "hlin-identity",
  "hlin-manifest",
+ "hlin-platform",
  "reqwest",
  "serde",
  "serde_json",
- "sha2 0.11.0",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -1677,6 +1694,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -1717,6 +1735,7 @@ dependencies = [
  "axum",
  "chrono",
  "chrono-tz",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -1756,6 +1775,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "tokio",
 ]
@@ -1790,6 +1810,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -1830,6 +1851,7 @@ dependencies = [
  "async-stream",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "reqwest",
  "serde",
@@ -1871,6 +1893,7 @@ dependencies = [
  "anyhow",
  "axum",
  "getrandom 0.3.4",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -1909,6 +1932,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -1948,6 +1972,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2000,6 +2025,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2039,6 +2065,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2079,6 +2106,7 @@ dependencies = [
  "axum",
  "chrono",
  "getrandom 0.3.4",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2117,6 +2145,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2156,6 +2185,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2195,6 +2225,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2233,6 +2264,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2272,6 +2304,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2312,6 +2345,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2351,6 +2385,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2390,6 +2425,7 @@ version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",
@@ -2428,19 +2464,17 @@ name = "hlin-widget-support"
 version = "0.1.1"
 dependencies = [
  "anyhow",
- "async-stream",
  "axum",
- "chrono",
  "clap",
  "futures",
  "hlin-identity",
  "hlin-manifest",
+ "hlin-platform",
  "hlin-widget-support",
  "reqwest",
  "rust-embed",
  "serde",
  "serde_json",
- "sha2 0.11.0",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -2467,6 +2501,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "hlin-platform",
  "hlin-widget-support",
  "serde",
  "serde_json",

@@ -32,7 +32,7 @@ fn the_panel_is_not_pushed_because_nobody_else_is_told() {
 
 #[test]
 fn offsets_follow_daylight_saving() {
-    let alice = hlin_widget_support::Claims {
+    let alice = hlin_platform::Claims {
         iss: "hlin".to_string(),
         sub: "u-alice".to_string(),
         aud: PANEL.to_string(),

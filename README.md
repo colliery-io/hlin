@@ -122,6 +122,8 @@ crates/
   hlin-manifest         contract crate: schema, panel entries, lifecycle, envelopes
   hlin-stream           the wire types the shell and the browser share
   hlin-identity         minting, publishing and verifying the forwarded identity
+  hlin-platform         the server side of a platform: manifest, module files,
+                        token check, idempotency, event stream (axum)
   hlin-ui               the shell's page: composition, module frames, placeholders
   hlin-sample-platform  the reference platform a real one is copied from
   hlin-bridge           the messages between the shell's page and a module

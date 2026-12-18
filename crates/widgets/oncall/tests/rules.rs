@@ -2,12 +2,13 @@
 //! weeks the test chooses.
 
 use chrono::{NaiveDate, Utc};
+use hlin_platform::Claims;
+use hlin_platform::ModuleFiles;
 use hlin_widget_oncall::{
     AHEAD, PANEL, ROSTER, Rota, api, epoch, monday, on_call, parse_week, week_name, widget,
 };
-use hlin_widget_support::Claims;
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
 
 async fn rota() -> Running {

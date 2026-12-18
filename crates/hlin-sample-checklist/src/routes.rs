@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri};
+use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
@@ -25,20 +25,16 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::changes::{self, Changes};
-use crate::idempotency::{Answer, Idempotency, REMEMBERED, Recall};
 use crate::lists::{Caller, Item, List, Lists, Refused};
-use crate::module::ModuleFiles;
+use hlin_platform::ModuleFiles;
+use hlin_platform::idempotency::{self, Answer, Fingerprint, Remembered, Seen};
 
 /// The header a write's retry key arrives in.
-pub const IDEMPOTENCY_KEY: &str = "idempotency-key";
+pub use hlin_platform::idempotency::IDEMPOTENCY_KEY;
 
 /// Set on an answer given from memory rather than by doing the write, so
 /// whoever is debugging a retry can see which one they got.
-pub const REPLAYED: &str = "idempotent-replayed";
-
-/// The longest idempotency key accepted. Keys are opaque, but unbounded ones
-/// would make the memory's bound a bound on count and not on size.
-const MAX_KEY: usize = 255;
+pub use hlin_platform::idempotency::REPLAYED;
 
 /// Everything a request handler can reach.
 ///
@@ -62,7 +58,7 @@ pub struct App {
 #[derive(Debug)]
 struct Store {
     lists: Lists,
-    remembered: Idempotency,
+    remembered: Remembered,
 }
 
 impl FromRef<App> for IdentityState {
@@ -86,7 +82,7 @@ impl App {
             identity,
             store: Arc::new(Mutex::new(Store {
                 lists,
-                remembered: Idempotency::new(REMEMBERED),
+                remembered: Remembered::default(),
             })),
             changes: Arc::new(Changes::new()),
             module: ModuleFiles::none(),
@@ -295,7 +291,7 @@ struct Write<'a> {
     key: Result<&'a str, Refused>,
     /// What identifies this write for its key: method, path and body. A key
     /// sent again with any of these different is a different write.
-    request: String,
+    request: Fingerprint,
 }
 
 impl<'a> Write<'a> {
@@ -309,7 +305,7 @@ impl<'a> Write<'a> {
         Self {
             caller: Caller::from_claims(claims),
             key: idempotency_key(headers),
-            request: format!("{method} {}\n{}", uri.path(), String::from_utf8_lossy(body)),
+            request: Fingerprint::new(method.as_str(), uri.path(), body),
         }
     }
 
@@ -331,19 +327,17 @@ impl<'a> Write<'a> {
         let (answer, changed) = {
             let mut store = app.store.lock().expect("the store lock is not poisoned");
 
-            match store.remembered.recall(&self.caller.id, key, &self.request) {
-                Recall::Fresh => {}
-                Recall::Replay(answer) => return respond(answer, true),
-                Recall::Reused => {
-                    return respond(
-                        Answer {
-                            status: StatusCode::UNPROCESSABLE_ENTITY.as_u16(),
-                            body: Some(message(
-                                "This idempotency key was already used for a different change.",
-                            )),
-                        },
-                        false,
-                    );
+            match store.remembered.check(&self.caller.id, key, &self.request) {
+                Seen::New => {}
+                Seen::Again(answer) => return answer.respond(true),
+                Seen::Conflict => {
+                    return Answer {
+                        status: StatusCode::UNPROCESSABLE_ENTITY.as_u16(),
+                        body: Some(message(
+                            "This idempotency key was already used for a different change.",
+                        )),
+                    }
+                    .respond(false);
                 }
             }
 
@@ -364,16 +358,18 @@ impl<'a> Write<'a> {
                 ),
             };
 
+            // Refusals too: a retry of a refused write is refused again in the
+            // same words, which is what the person saw the first time.
             store
                 .remembered
-                .remember(&self.caller.id, key, &self.request, answer.clone());
+                .remember(&self.caller.id, key, self.request, answer.clone());
             (answer, changed)
         };
 
         if let Some(list) = changed {
             app.changes.list_changed(&list);
         }
-        respond(answer, false)
+        answer.respond(false)
     }
 }
 
@@ -392,25 +388,11 @@ fn idempotency_key(headers: &HeaderMap) -> Result<&str, Refused> {
         ));
     };
     match value.to_str() {
-        Ok(key) if !key.is_empty() && key.len() <= MAX_KEY => Ok(key),
+        Ok(key) if idempotency::acceptable(key) => Ok(key),
         _ => Err(Refused::Invalid(
             "The Idempotency-Key header must be between 1 and 255 visible characters.",
         )),
     }
-}
-
-fn respond(answer: Answer, replayed: bool) -> Response {
-    let status = StatusCode::from_u16(answer.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-    let mut response = match answer.body {
-        Some(body) => (status, Json(body)).into_response(),
-        None => status.into_response(),
-    };
-    if replayed {
-        response
-            .headers_mut()
-            .insert(REPLAYED, HeaderValue::from_static("true"));
-    }
-    response
 }
 
 fn message(text: &str) -> Value {
@@ -419,13 +401,11 @@ fn message(text: &str) -> Value {
 
 /// A refusal, in the platform's own words.
 fn refusal(refused: &Refused) -> Response {
-    respond(
-        Answer {
-            status: refused.status(),
-            body: Some(message(&refused.message())),
-        },
-        false,
-    )
+    Answer {
+        status: refused.status(),
+        body: Some(message(&refused.message())),
+    }
+    .respond(false)
 }
 
 // -- The choices of the `list` parameter -------------------------------------

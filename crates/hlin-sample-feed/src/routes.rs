@@ -29,13 +29,13 @@ use hlin_identity::extract::{HlinRequestIdentity, IdentityState};
 use serde_json::json;
 use tokio::sync::broadcast;
 
-use crate::idempotency::{self, Answer, Fingerprint, Remembered, Seen};
-use crate::module::ModuleFiles;
 use crate::posts::{Draft, Post, Posts, Problem};
 use crate::rules::Rules;
+use hlin_platform::idempotency::{self, Answer, Fingerprint, Remembered, Seen};
+use hlin_platform::{ModuleFiles, Refusal};
 
 /// The header a write's idempotency key arrives in.
-pub const IDEMPOTENCY_KEY: &str = "idempotency-key";
+pub use hlin_platform::idempotency::IDEMPOTENCY_KEY;
 
 /// How this platform was started.
 pub struct Config {
@@ -253,7 +253,7 @@ fn write(
     let mut feed = app.feed.lock().expect("the feed is not poisoned");
 
     match feed.remembered.check(&claims.sub, key, &request) {
-        Seen::Again(answer) => return respond(answer, true),
+        Seen::Again(answer) => return answer.respond(true),
         Seen::Conflict => {
             return refuse(
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -271,7 +271,7 @@ fn write(
             // After the lock is released and the write is visible, so a shell
             // that refetches the moment it hears cannot read the old posts.
             let _ = app.told.send(());
-            respond(answer, false)
+            answer.respond(false)
         }
         Err(problem) => {
             drop(feed);
@@ -298,33 +298,14 @@ fn answer(status: StatusCode, post: Option<&Post>) -> Answer {
     }
 }
 
-/// An answer, first time or again.
+/// A refusal this platform decided, in its own words: `{ "message" }`.
 ///
-/// A repeat says so in `Idempotency-Replayed`, which nothing depends on but
-/// which makes a retry visible to whoever is reading the traffic.
-fn respond(answer: Answer, replayed: bool) -> Response {
-    let status = StatusCode::from_u16(answer.status).expect("a status this platform chose");
-    let mut response = match answer.body {
-        Some(body) => (status, Json(body)).into_response(),
-        None => status.into_response(),
-    };
-    if replayed {
-        response.headers_mut().insert(
-            "idempotency-replayed",
-            axum::http::HeaderValue::from_static("true"),
-        );
-    }
-    response
-}
-
-/// A refusal this platform decided, in its own words.
-///
-/// `message` rather than a code, because the module shows it to a person as
-/// it is and the shell passes it on unchanged. A 401 is not one of these: a
-/// refused credential is answered by the identity extractor, whose words are
-/// for whoever is debugging the deployment.
+/// The words are for a person, because the module shows them as they are and
+/// the shell passes them on unchanged. A 401 is not one of these: a refused
+/// credential is answered by the identity extractor, whose words are for
+/// whoever is debugging the deployment.
 fn refuse(status: StatusCode, message: &str) -> Response {
-    (status, Json(json!({ "message": message }))).into_response()
+    Refusal::new(status, message).into_response()
 }
 
 /// `changed` for the posts panel, whenever a post changes.
