@@ -138,6 +138,10 @@ examples/
   frontend-demo         hlin-ui with no theme
   frontend-aurora       hlin-ui with the Aurora theme
   frontend-gallery      both themes in one binary, chosen from the address
+
+templates/
+  panel                 a platform of one panel, for `angreal init`: a server
+                        on hlin-platform and a module drawn with Aurora
 ```
 
 The shell draws no platform data (decision HLIN-A-0017): each panel is a

@@ -22,9 +22,17 @@ struct Recorder {
     sent: Rc<RefCell<Vec<Envelope<ModuleMessage>>>>,
     themes: Rc<RefCell<Vec<Theme>>>,
     randomness: Rc<Cell<u8>>,
+    timers: Rc<RefCell<Vec<Box<dyn Fn()>>>>,
 }
 
 impl Recorder {
+    /// What the timers would do when their period passes.
+    fn tick(&self) {
+        for timer in self.timers.borrow().iter() {
+            timer();
+        }
+    }
+
     fn take(&self) -> Vec<Envelope<ModuleMessage>> {
         std::mem::take(&mut *self.sent.borrow_mut())
     }
@@ -53,6 +61,10 @@ impl Host for Recorder {
 
     fn now_millis(&self) -> u64 {
         1_790_200_000_000
+    }
+
+    fn every(&self, _: std::time::Duration, tick: Box<dyn Fn()>) {
+        self.timers.borrow_mut().push(tick);
     }
 }
 
@@ -705,5 +717,98 @@ fn the_main_thread_watch_is_compiled_into_a_debug_build_only() {
         carried,
         cfg!(debug_assertions),
         "the watch's rule should be in a debug build and nowhere in a release one"
+    );
+}
+
+// --- A simple panel (HLIN-A-0017, point 3a) -----------------------------------
+
+fn changed(panel: &str) -> ShellMessage {
+    ShellMessage::Changed(ShellChanged {
+        panel: panel.into(),
+        selections: BTreeMap::new(),
+        from: ChangeSource::Platform,
+    })
+}
+
+#[test]
+fn a_panel_fetches_again_on_a_new_context_its_own_changed_and_its_timer() {
+    let (module, host) = started();
+    let refresh = module.refresh(Some(std::time::Duration::from_secs(30)));
+    let mut last = refresh.get_untracked();
+    let mut moved = |what: &str| {
+        let now = refresh.get_untracked();
+        assert!(now > last, "{what} should make the panel fetch again");
+        last = now;
+    };
+
+    let mut context = init().context;
+    context.generation += 1;
+    module.receive(from_shell("s-2", ShellMessage::Context(context)));
+    moved("a new context");
+
+    module.receive(from_shell("s-3", changed("items")));
+    moved("a changed for the panel");
+
+    host.tick();
+    moved("the timer");
+
+    // Another panel's change is not this panel's.
+    module.receive(from_shell("s-4", changed("other")));
+    assert_eq!(refresh.get_untracked(), last);
+}
+
+#[test]
+fn a_hidden_panel_skips_its_timer_and_no_timer_is_set_without_a_period() {
+    let (module, host) = started();
+    let refresh = module.refresh(Some(std::time::Duration::from_secs(30)));
+    let before = refresh.get_untracked();
+    module.receive(from_shell(
+        "s-2",
+        ShellMessage::Visibility(Visibility { visible: false }),
+    ));
+    host.tick();
+    assert_eq!(refresh.get_untracked(), before);
+
+    let (module, host) = started();
+    let _ = module.refresh(None);
+    let _ = module.refresh(Some(std::time::Duration::ZERO));
+    assert!(host.timers.borrow().is_empty());
+}
+
+#[test]
+fn fetch_json_reads_the_answer_or_says_in_words_why_not() {
+    let (module, host) = started();
+
+    let mut asked = Box::pin(module.fetch_json::<f64>(Request::get("/api/number")));
+    assert!(poll(&mut asked).is_pending());
+    let id = host.only().id;
+    module.receive(answer(&id, platform_answer(200, b"42.5")));
+    assert_eq!(done(&mut asked), Ok(42.5));
+
+    let mut asked = Box::pin(module.fetch_json::<f64>(Request::get("/api/number")));
+    let _ = poll(&mut asked);
+    let id = host.only().id;
+    module.receive(answer(
+        &id,
+        platform_answer(403, br#"{"message":"Not yours"}"#),
+    ));
+    assert_eq!(done(&mut asked), Err("Not yours".to_string()));
+
+    let mut asked = Box::pin(module.fetch_json::<f64>(Request::get("/api/number")));
+    let _ = poll(&mut asked);
+    let id = host.only().id;
+    module.receive(answer(&id, platform_answer(200, b"not json")));
+    assert!(done(&mut asked).unwrap_err().contains("could not be read"));
+
+    let mut asked = Box::pin(module.fetch_json::<f64>(Request::get("/api/number")));
+    let _ = poll(&mut asked);
+    let id = host.only().id;
+    let mut refused = platform_answer(502, b"");
+    refused.refusal = Some(Refusal::Unreachable);
+    refused.body = None;
+    module.receive(answer(&id, refused));
+    assert_eq!(
+        done(&mut asked),
+        Err("The platform could not be reached. Try again soon.".to_string())
     );
 }

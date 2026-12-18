@@ -1,0 +1,27 @@
+{#- The name of the public platform crate. It is a proposal (HLIN-T-0129).
+    To rename it, change this one word. -#}
+{%- set platform_crate = "hlin-platform" -%}
+# {{ title }}: a platform of one panel for Hlin, made from the template
+# `templates/panel` of the repository of Hlin.
+[workspace]
+members = ["server", "module"]
+resolver = "2"
+
+[workspace.dependencies]
+# The server side of a platform. The code calls it `platform`.
+platform = { package = "{{ platform_crate }}", {% if hlin_path %}path = "{{ hlin_path }}/crates/{{ platform_crate }}"{% else %}git = "https://github.com/colliery-io/hlin"{% endif %} }
+# The SDK of a module: the bridge to the shell.
+hlin-module = { {% if hlin_path %}path = "{{ hlin_path }}/crates/hlin-module"{% else %}git = "https://github.com/colliery-io/hlin"{% endif %} }
+# The kit that the module draws with.
+colliery-io-aurora = "0.6.1"
+leptos = { version = "0.8", features = ["csr"] }
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"
+anyhow = "1"
+
+# A small module. No `strip`: wasm-bindgen reads a section that it removes,
+# and wasm-opt (see `module/index.html`) makes the module small.
+[profile.release]
+lto = true
+codegen-units = 1
