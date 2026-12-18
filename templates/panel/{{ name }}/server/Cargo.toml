@@ -1,0 +1,12 @@
+[package]
+name = "{{ name }}-server"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+platform = { workspace = true }
+axum = { workspace = true }
+tokio = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }

@@ -1,0 +1,30 @@
+name = "my-panel"
+title = "My panel"
+example = "number"
+address = "/api/data"
+unit = ""
+every_seconds = 30
+port = 8090
+hlin_path = ""
+
+[prompt]
+name = "Name of the panel and of the folder (lowercase, with dashes)"
+title = "Title of the panel"
+example = "What the panel draws: number, chart or table"
+address = "The address of the platform that the module fetches"
+unit = "The unit of the number (only for number)"
+every_seconds = "Seconds between two fetches, besides on each change"
+port = "The port of the server"
+hlin_path = "A local checkout of Hlin to build against (empty: GitHub)"
+
+[validation]
+name.not_empty = true
+name.regex_match = "^[a-z][a-z0-9-]*$"
+title.not_empty = true
+example.allowed_values = ["number", "chart", "table"]
+address.regex_match = "^/api/[A-Za-z0-9/_-]+$"
+every_seconds.type = "integer"
+every_seconds.min = 1
+port.type = "integer"
+port.min = 1024
+port.max = 65535

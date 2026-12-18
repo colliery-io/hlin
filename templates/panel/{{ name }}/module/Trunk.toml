@@ -1,0 +1,12 @@
+# Builds the module into `dist/`, which the server serves. Three differences
+# from a plain Trunk site: a relative `public_url`, the loader as a file
+# (`boot.js`) because the module CSP refuses inline scripts, and hashes in the
+# file names, so the files can be cached for ever.
+[build]
+minify = "never"
+public_url = "./"
+pattern_script = "<script type=\"module\" src=\"{base}boot.js\" data-js=\"{base}{js}\" data-wasm=\"{base}{wasm}\"></script>"
+
+[tools]
+# The binaryen release that Trunk fetches for `wasm-opt` on a release build.
+wasm_opt = "version_123"
