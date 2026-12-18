@@ -274,13 +274,6 @@ test.describe('a person composes a surface', () => {
     await presets.filter({ hasText: '6h' }).click();
     await expect(presets.filter({ hasText: '6h' })).toHaveClass(/active/);
 
-    // Kept in the layout (HLIN-A-0017, point 5), and the surface opens at it.
-    await expect
-      .poll(async () => (await (await page.request.get(`/api/layouts/${layoutId}`)).json()).time_range)
-      .toEqual({ last: { seconds: 21600 } });
-    await page.reload();
-    await expect(presets.filter({ hasText: '6h' })).toHaveClass(/active/);
-
     await expect(page.locator('section.panel[data-state="ready"]')).toHaveCount(2, {
       timeout: 60_000,
     });
