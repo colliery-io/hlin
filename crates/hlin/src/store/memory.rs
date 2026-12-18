@@ -64,7 +64,10 @@ impl Store for MemoryStore {
         let mut platforms = self.platforms();
         let carried = platforms
             .get(&snapshot.platform_id)
-            .filter(|previous| previous.contract_hash == snapshot.contract_hash)
+            .filter(|previous| {
+                previous.contract_hash == snapshot.contract_hash
+                    && previous.contract_hash_version == snapshot.contract_hash_version
+            })
             .map(|previous| previous.consecutive_observations)
             .unwrap_or(0);
 

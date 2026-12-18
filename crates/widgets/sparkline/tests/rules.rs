@@ -35,7 +35,6 @@ fn the_manifest_is_one_the_shell_accepts_whole() {
 fn it_declares_the_time_range_and_nothing_for_the_shell_to_draw() {
     let document = widget().manifest(PANEL);
     let panel = document.panel(PANEL).unwrap();
-    assert_eq!(panel.data, None);
     assert_eq!(
         panel
             .params
@@ -45,7 +44,6 @@ fn it_declares_the_time_range_and_nothing_for_the_shell_to_draw() {
         ["time_range"],
         "the shell shows its picker, and sends the module the range"
     );
-    assert!(!panel.pushed);
 }
 
 #[test]

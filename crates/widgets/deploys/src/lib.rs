@@ -206,7 +206,6 @@ pub fn widget() -> Widget {
         icon: "rocket",
         title: "Deploys",
         description: "The deploy log, as it happens",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

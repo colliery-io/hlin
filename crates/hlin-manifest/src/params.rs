@@ -1,41 +1,37 @@
 //! The shared parameter vocabulary.
 //!
-//! A panel declares the shell-level controls it responds to by naming them.
-//! The manifest never carries a parameter's type or its rendering: a parameter
-//! entry is a vocabulary name plus configuration that is itself data
-//! (specification HLIN-S-0001), and this module is the vocabulary.
+//! A panel or a page declares the shell-level controls its module responds to
+//! by naming them. The manifest never carries a parameter's type or its
+//! rendering: a parameter entry is a vocabulary name plus configuration that is
+//! itself data (specification HLIN-S-0001), and this module is the vocabulary.
 //!
-//! Parameters live here rather than in `hlin-view` because they are contract
-//! rather than rendering. What a parameter is called, what configuration it
-//! takes, and how its value is encoded onto a data request are all things a
-//! platform must agree with the shell about; how a time picker *looks* is not.
+//! The shell sends each value to the module over the bridge. It fetches no
+//! data with them (decision HLIN-A-0017).
 //!
-//! The vocabulary is deliberately small. Growing it is a shell release, and
-//! admission requires a configuration schema, a query encoding that does not
-//! collide with the reserved names, and a statement of whether the parameter's
-//! value is layout state or global shell state (HLIN-S-0002).
+//! The vocabulary is deliberately small. Growing it is a shell release.
 
 use serde_json::{Map, Value};
 
-/// Query parameter names the shell reserves for [`TIME_RANGE`].
+/// Names the shell reserves for [`TIME_RANGE`].
 ///
-/// A `select` may not claim one of these as its `id`, or the two would collide
-/// on the same data request.
+/// A `select` may not claim one of these as its `id`, or a module would read
+/// the two under one name.
 pub const RESERVED_QUERY_NAMES: [&str; 3] = ["from", "to", "step"];
 
-/// The shell's global time picker. Takes no configuration.
+/// The surface's time range. Takes no configuration.
 ///
-/// Encoded as `from=<RFC 3339>&to=<RFC 3339>&step=<integer seconds>`. The
-/// shell resolves relative expressions to absolute instants before encoding, so
-/// a platform never sees `now-1h` (HLIN-S-0002 REQ-2.2).
+/// A plain parameter (decision HLIN-A-0017, point 5): any panel or page may
+/// declare it. A surface keeps one time range, and the shell sends it to each
+/// module, as absolute instants.
 pub const TIME_RANGE: &str = "time_range";
 
 /// A panel-scoped chooser whose options come from the platform.
 ///
 /// This is how a panel is parameterised by cluster, tenant, region, or any
 /// other entity without minting a panel key per entity. Configuration: `id`
-/// (the query name), `label`, `options` (a path returning an `options.v1`
-/// envelope) and optional `multiple`.
+/// (the name the value is sent under), `label`, `options` (a path returning an
+/// `options.v1` envelope) and optional `multiple`. Panels only: a page has no
+/// place to draw it.
 pub const SELECT: &str = "select";
 
 /// Every parameter name in the vocabulary.
@@ -79,6 +75,16 @@ pub enum ParamDefect {
     /// The parameter takes no configuration, but configuration was supplied.
     UnexpectedConfig {
         /// The parameter that takes none.
+        param: String,
+    },
+    /// A page declared a parameter only a panel may have.
+    NotOnPage {
+        /// The parameter the page declared.
+        param: String,
+    },
+    /// A page declared the same parameter twice.
+    Duplicate {
+        /// The parameter.
         param: String,
     },
 }

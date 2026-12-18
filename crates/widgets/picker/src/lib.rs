@@ -208,7 +208,6 @@ pub fn widget() -> Widget {
         icon: "shuffle",
         title: "Picker",
         description: "Pick someone at random from the people here",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

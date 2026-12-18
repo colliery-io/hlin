@@ -24,13 +24,6 @@ fn the_manifest_is_one_the_shell_accepts_whole() {
 }
 
 #[test]
-fn the_panel_is_not_pushed_because_nobody_else_is_told() {
-    let document = widget().manifest(PANEL);
-    let panel = document.panel(PANEL).unwrap();
-    assert!(!panel.pushed);
-}
-
-#[test]
 fn offsets_follow_daylight_saving() {
     let alice = hlin_platform::Claims {
         iss: "hlin".to_string(),

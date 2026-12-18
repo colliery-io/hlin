@@ -153,7 +153,6 @@ pub fn widget() -> Widget {
         icon: "chart",
         title: "Poll",
         description: "One question, and everybody's votes",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

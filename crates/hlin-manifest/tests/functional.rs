@@ -11,7 +11,7 @@ use hlin_manifest::{Change, Class, Manifest, Verdict, classify_diff};
 fn revision(version: &str, panels: &str) -> Manifest {
     hlin_manifest::parse_str(&format!(
         r#"{{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "{version}",
           "platform": {{ "id": "orebank", "name": "Orebank" }},
           "panels": [{panels}],
@@ -22,8 +22,7 @@ fn revision(version: &str, panels: &str) -> Manifest {
 }
 
 const THROUGHPUT: &str = r#"
-    { "key": "throughput", "title": "Throughput", "kind": "timeseries",
-      "envelope": "series.v1", "data": "api/hlin/throughput",
+    { "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
       "params": ["time_range"] }
 "#;
 
@@ -64,8 +63,7 @@ fn adding_a_panel_is_additive() {
         "1.1.0",
         &format!(
             r#"{THROUGHPUT},
-            {{ "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-               "envelope": "scalar.v1", "data": "api/hlin/queue-depth" }}"#
+            {{ "key": "queue-depth", "title": "Queue depth", "ui": {{ "entry": "/ui/queue-depth/index.html", "bridge": 1 }} }}"#
         ),
     );
     assert_classes(&before, &after, Class::Additive);
@@ -77,8 +75,7 @@ fn adding_a_control_is_additive() {
     let before = revision("1.0.0", THROUGHPUT);
     let after = revision(
         "1.1.0",
-        r#"{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-             "envelope": "series.v1", "data": "api/hlin/throughput",
+        r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
              "params": ["time_range",
                         { "param": "select", "id": "cluster", "label": "Cluster", "options": "api/c" }] }"#,
     );
@@ -90,8 +87,7 @@ fn deprecating_a_panel_is_additive() {
     let before = revision("1.0.0", THROUGHPUT);
     let after = revision(
         "1.1.0",
-        r#"{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-             "envelope": "series.v1", "data": "api/hlin/throughput",
+        r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
              "params": ["time_range"],
              "lifecycle": { "status": "deprecated", "sunset": "2027-01-01" } }"#,
     );
@@ -104,8 +100,7 @@ fn extending_a_deprecation_window_is_additive() {
         revision(
             "1.0.0",
             &format!(
-                r#"{{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-                      "envelope": "series.v1", "data": "api/hlin/throughput",
+                r#"{{ "key": "throughput", "title": "Throughput", "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }},
                       "lifecycle": {{ "status": "deprecated", "sunset": "{sunset}" }} }}"#
             ),
         )
@@ -123,8 +118,7 @@ fn widening_a_control_is_additive() {
         revision(
             "1.0.0",
             &format!(
-                r#"{{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-                      "envelope": "series.v1", "data": "api/hlin/throughput",
+                r#"{{ "key": "throughput", "title": "Throughput", "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }},
                       "params": [{{ "param": "select", "id": "cluster", "label": "Cluster",
                                     "options": "api/c", "multiple": {multiple} }}] }}"#
             ),
@@ -140,16 +134,48 @@ fn presentation_changes_are_not_contract() {
     let before = revision("1.0.0", THROUGHPUT);
     let after = revision(
         "1.0.0",
-        r#"{ "key": "throughput", "title": "Records per second", "kind": "stat",
-             "envelope": "series.v1", "data": "api/hlin/throughput",
+        r#"{ "key": "throughput", "title": "Records per second", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
              "params": ["time_range"], "description": "now with a description" }"#,
     );
     assert_classes(&before, &after, Class::NonContract);
     let report = classify_diff(&before, &after);
-    assert!(report.changes.contains(&Change::KindChanged {
-        key: "throughput".to_string()
-    }));
+    assert_eq!(
+        report.changes,
+        [Change::PresentationChanged {
+            key: "throughput".to_string()
+        }]
+    );
     assert_eq!(report.verdict, Verdict::Accepted);
+}
+
+#[test]
+fn the_fields_of_the_data_form_are_no_change_at_all() {
+    // `kind`, `envelope`, `data`, `refresh_ms`, `pushed` and `component` left
+    // the manifest (HLIN-A-0017). A platform that still sends them, or changes
+    // them, or stops sending them, changes nothing the shell reads.
+    let before = revision(
+        "1.0.0",
+        r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
+             "params": ["time_range"], "kind": "timeseries", "envelope": "series.v1",
+             "data": "api/hlin/throughput", "refresh_ms": 5000, "pushed": true, "component": "Sparkline" }"#,
+    );
+    for after in [
+        revision("1.0.0", THROUGHPUT),
+        revision(
+            "1.0.0",
+            r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
+                 "params": ["time_range"], "kind": "table", "envelope": "records.v1",
+                 "data": "api/hlin/elsewhere", "refresh_ms": 10, "pushed": false }"#,
+        ),
+    ] {
+        let report = classify_diff(&before, &after);
+        assert!(report.is_unchanged(), "{:?}", report.changes);
+        assert_eq!(report.verdict, Verdict::NoChange);
+        assert_eq!(
+            hlin_manifest::contract_hash(&before),
+            hlin_manifest::contract_hash(&after)
+        );
+    }
 }
 
 #[test]
@@ -174,8 +200,7 @@ fn removing_a_panel_is_breaking() {
 fn removing_a_panel_inside_its_window_is_flagged_as_such() {
     let before = revision(
         "1.0.0",
-        r#"{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-             "envelope": "series.v1", "data": "api/hlin/throughput",
+        r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
              "lifecycle": { "status": "deprecated", "sunset": "2027-01-01" } }"#,
     );
     let after = revision("2.0.0", "");
@@ -187,22 +212,14 @@ fn removing_a_panel_inside_its_window_is_flagged_as_such() {
 }
 
 #[test]
-fn changing_the_envelope_or_the_endpoint_is_breaking() {
+fn moving_the_module_is_breaking() {
     let before = revision("1.0.0", THROUGHPUT);
-
-    let new_envelope = revision(
+    let moved = revision(
         "2.0.0",
-        r#"{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-             "envelope": "records.v1", "data": "api/hlin/throughput", "params": ["time_range"] }"#,
+        r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/rate/index.html", "bridge": 1 },
+             "params": ["time_range"] }"#,
     );
-    assert_classes(&before, &new_envelope, Class::Breaking);
-
-    let new_endpoint = revision(
-        "2.0.0",
-        r#"{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-             "envelope": "series.v1", "data": "api/hlin/rate", "params": ["time_range"] }"#,
-    );
-    assert_classes(&before, &new_endpoint, Class::Breaking);
+    assert_classes(&before, &moved, Class::Breaking);
 }
 
 #[test]
@@ -210,8 +227,7 @@ fn removing_a_control_is_breaking() {
     let before = revision("1.0.0", THROUGHPUT);
     let after = revision(
         "2.0.0",
-        r#"{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-             "envelope": "series.v1", "data": "api/hlin/throughput" }"#,
+        r#"{ "key": "throughput", "title": "Throughput", "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 } }"#,
     );
     assert_classes(&before, &after, Class::Breaking);
 }
@@ -222,8 +238,7 @@ fn narrowing_a_control_is_breaking() {
         revision(
             "1.0.0",
             &format!(
-                r#"{{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-                      "envelope": "series.v1", "data": "api/hlin/throughput",
+                r#"{{ "key": "throughput", "title": "Throughput", "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }},
                       "params": [{{ "param": "select", "id": "cluster", "label": "Cluster",
                                     "options": "{options}", "multiple": {multiple} }}] }}"#
             ),
@@ -250,8 +265,7 @@ fn shortening_a_deprecation_window_is_breaking() {
         revision(
             "1.0.0",
             &format!(
-                r#"{{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-                      "envelope": "series.v1", "data": "api/hlin/throughput",
+                r#"{{ "key": "throughput", "title": "Throughput", "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }},
                       "lifecycle": {{ "status": "deprecated", "sunset": "{sunset}" }} }}"#
             ),
         )
@@ -310,8 +324,7 @@ fn a_rollback_that_removes_panels_is_still_not_a_violation() {
         "2.0.0",
         &format!(
             r#"{THROUGHPUT},
-            {{ "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-               "envelope": "scalar.v1", "data": "api/hlin/queue-depth" }}"#
+            {{ "key": "queue-depth", "title": "Queue depth", "ui": {{ "entry": "/ui/queue-depth/index.html", "bridge": 1 }} }}"#
         ),
     );
     let after = revision("1.9.0", THROUGHPUT);
@@ -329,8 +342,7 @@ fn an_additive_change_with_no_bump_at_all_is_accepted() {
         "1.0.0",
         &format!(
             r#"{THROUGHPUT},
-            {{ "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-               "envelope": "scalar.v1", "data": "api/hlin/queue-depth" }}"#
+            {{ "key": "queue-depth", "title": "Queue depth", "ui": {{ "entry": "/ui/queue-depth/index.html", "bridge": 1 }} }}"#
         ),
     );
     assert_eq!(classify_diff(&before, &after).verdict, Verdict::Accepted);

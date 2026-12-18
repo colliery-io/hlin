@@ -73,6 +73,7 @@ fn snapshot_from_row(row: &PgRow) -> Result<PlatformSnapshot> {
         platform_id: row.try_get("platform_id").map_err(unavailable)?,
         manifest: row.try_get("manifest").map_err(unavailable)?,
         contract_hash: row.try_get("contract_hash").map_err(unavailable)?,
+        contract_hash_version: row.try_get("contract_hash_version").map_err(unavailable)?,
         contract_version: row.try_get("contract_version").map_err(unavailable)?,
         observed_at: row.try_get("observed_at").map_err(unavailable)?,
         consecutive_observations: row
@@ -126,8 +127,8 @@ const LAYOUT_COLUMNS: &str =
 impl Store for PostgresStore {
     async fn platform_snapshot(&self, platform_id: &str) -> Result<Option<PlatformSnapshot>> {
         let row = sqlx::query(
-            "SELECT platform_id, manifest, contract_hash, contract_version, observed_at, \
-             consecutive_observations, last_violation FROM platforms WHERE platform_id = $1",
+            "SELECT platform_id, manifest, contract_hash, contract_hash_version, contract_version, \
+             observed_at, consecutive_observations, last_violation FROM platforms WHERE platform_id = $1",
         )
         .bind(platform_id)
         .fetch_optional(&self.pool)
@@ -139,8 +140,8 @@ impl Store for PostgresStore {
 
     async fn platform_snapshots(&self) -> Result<Vec<PlatformSnapshot>> {
         let rows = sqlx::query(
-            "SELECT platform_id, manifest, contract_hash, contract_version, observed_at, \
-             consecutive_observations, last_violation FROM platforms ORDER BY platform_id",
+            "SELECT platform_id, manifest, contract_hash, contract_hash_version, contract_version, \
+             observed_at, consecutive_observations, last_violation FROM platforms ORDER BY platform_id",
         )
         .fetch_all(&self.pool)
         .await
@@ -155,27 +156,30 @@ impl Store for PostgresStore {
         // statement rather than read-then-write means two shell instances
         // polling the same platform cannot lose an observation between them.
         let row = sqlx::query(
-            "INSERT INTO platforms (platform_id, manifest, contract_hash, contract_version, \
-                                    observed_at, consecutive_observations)
-             VALUES ($1, $2, $3, $4, $5, 1)
+            "INSERT INTO platforms (platform_id, manifest, contract_hash, contract_hash_version, \
+                                    contract_version, observed_at, consecutive_observations)
+             VALUES ($1, $2, $3, $6, $4, $5, 1)
              ON CONFLICT (platform_id) DO UPDATE SET
                  manifest = EXCLUDED.manifest,
                  contract_hash = EXCLUDED.contract_hash,
+                 contract_hash_version = EXCLUDED.contract_hash_version,
                  contract_version = EXCLUDED.contract_version,
                  observed_at = EXCLUDED.observed_at,
                  consecutive_observations = CASE
                      WHEN platforms.contract_hash = EXCLUDED.contract_hash
+                      AND platforms.contract_hash_version = EXCLUDED.contract_hash_version
                      THEN platforms.consecutive_observations + 1
                      ELSE 1
                  END
-             RETURNING platform_id, manifest, contract_hash, contract_version, observed_at, \
-                       consecutive_observations, last_violation",
+             RETURNING platform_id, manifest, contract_hash, contract_hash_version, \
+                       contract_version, observed_at, consecutive_observations, last_violation",
         )
         .bind(&snapshot.platform_id)
         .bind(&snapshot.manifest)
         .bind(&snapshot.contract_hash)
         .bind(&snapshot.contract_version)
         .bind(snapshot.observed_at)
+        .bind(snapshot.contract_hash_version)
         .fetch_one(&self.pool)
         .await
         .map_err(unavailable)?;

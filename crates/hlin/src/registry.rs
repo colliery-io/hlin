@@ -11,6 +11,13 @@
 //! classified, so a blue/green rollout flapping between revisions does not
 //! raise a violation per flip. And a version that goes backwards is a rollback,
 //! logged and never flagged, because rollbacks happen during incidents.
+//!
+//! A third rule covers the shell's own upgrades. The contract hash is taken
+//! over a canonical form with a version ([`hlin_manifest::CONTRACT_HASH_VERSION`]),
+//! stored beside the hash. When the baseline was judged under another version,
+//! the first poll re-baselines: the new contract is taken as it is, logged, and
+//! never judged. An upgrade that changes the canonical form moves every
+//! platform's hash at once, and that is the shell's change, not theirs.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -23,6 +30,9 @@ use crate::config::{Config, PlatformConfig};
 use crate::identity::Credentialer;
 use crate::manifest_client::{Fetched, ManifestClient};
 use crate::store::{PlatformSnapshot, Store};
+
+/// The contract hash version this shell writes, as the store keeps it.
+const CURRENT_HASH_VERSION: i32 = hlin_manifest::CONTRACT_HASH_VERSION as i32;
 
 /// What the shell currently believes about one platform.
 pub struct PlatformView {
@@ -50,6 +60,10 @@ pub struct PlatformView {
     /// first and find nothing, so the change would be applied and never judged.
     classified: Option<Manifest>,
 
+    /// The contract hash version `classified` was judged under. A baseline of
+    /// another version is re-baselined, not diffed.
+    classified_hash_version: Option<i32>,
+
     /// What validation made of it.
     pub validation: Option<Validation>,
 
@@ -76,11 +90,8 @@ pub struct PlatformView {
 impl PlatformView {
     /// The panels a viewer may put on a surface.
     ///
-    /// Every panel validation accepted, including one drawn only by its
-    /// platform's module: the page mounts that module where the panel is put.
-    /// Anything that fetches a panel's data asks
-    /// [`hlin_manifest::Panel::drawn_by_shell`] first, because a module-only
-    /// panel has no data for the shell to fetch.
+    /// Every panel validation accepted. Each is its platform's module: the
+    /// page mounts that module where the panel is put.
     pub fn accepted_panels(&self) -> Vec<&hlin_manifest::Panel> {
         let (Some(manifest), Some(validation)) = (&self.manifest, &self.validation) else {
             return Vec::new();
@@ -175,6 +186,7 @@ impl Registry {
                     credentialer: Arc::from(credentialer),
                     manifest: None,
                     classified: None,
+                    classified_hash_version: None,
                     validation: None,
                     reachable: false,
                     trouble: None,
@@ -222,6 +234,7 @@ impl Registry {
             // What was remembered is by definition what was last judged, so a
             // change shipped across the restart is compared against it.
             view.classified = view.manifest.clone();
+            view.classified_hash_version = Some(snapshot.contract_hash_version);
             if let Some(manifest) = &view.manifest {
                 view.validation = Some(hlin_manifest::validate(manifest, &snapshot.platform_id));
             }
@@ -303,7 +316,7 @@ impl Registry {
         }
 
         let hash = contract_hash(&manifest);
-        let previous = self.baseline(platform_id).await;
+        let (previous, previous_hash_version) = self.baseline(platform_id).await;
 
         // The store owns the observation count, so two shell instances polling
         // one platform cannot lose an observation between them.
@@ -311,6 +324,7 @@ impl Registry {
             platform_id: platform_id.to_string(),
             manifest: serde_json::to_value(&manifest).unwrap_or(serde_json::Value::Null),
             contract_hash: hash.as_str().to_string(),
+            contract_hash_version: CURRENT_HASH_VERSION,
             contract_version: manifest.contract_version.to_string(),
             observed_at: Utc::now(),
             consecutive_observations: 1,
@@ -329,7 +343,13 @@ impl Registry {
         };
 
         let classified = self
-            .classify(platform_id, previous.as_ref(), &manifest, &stored)
+            .classify(
+                platform_id,
+                previous.as_ref(),
+                previous_hash_version,
+                &manifest,
+                &stored,
+            )
             .await;
 
         let mut views = self.views.write().await;
@@ -344,18 +364,21 @@ impl Registry {
             if classified {
                 view.contract_hash = Some(stored.contract_hash.clone());
                 view.classified = Some(manifest.clone());
+                view.classified_hash_version = Some(CURRENT_HASH_VERSION);
             }
             view.manifest = Some(manifest);
         }
     }
 
     /// The manifest a change is judged against: the last one that was judged,
-    /// not the last one that was seen.
-    async fn baseline(&self, platform_id: &str) -> Option<Manifest> {
+    /// not the last one that was seen. With the contract hash version it was
+    /// judged under.
+    async fn baseline(&self, platform_id: &str) -> (Option<Manifest>, Option<i32>) {
         let views = self.views.read().await;
         views
             .get(platform_id)
-            .and_then(|view| view.classified.clone())
+            .map(|view| (view.classified.clone(), view.classified_hash_version))
+            .unwrap_or_default()
     }
 
     /// Decide whether this contract has been seen enough to judge, and judge it.
@@ -366,6 +389,7 @@ impl Registry {
         &self,
         platform_id: &str,
         previous: Option<&Manifest>,
+        previous_hash_version: Option<i32>,
         next: &Manifest,
         stored: &PlatformSnapshot,
     ) -> bool {
@@ -377,6 +401,19 @@ impl Registry {
             );
             return true;
         };
+
+        // The baseline was judged under another canonical form: the shell
+        // changed, not the platform. Re-baseline, judge nothing.
+        if previous_hash_version != Some(CURRENT_HASH_VERSION) {
+            tracing::info!(
+                platform = platform_id,
+                was = ?previous_hash_version,
+                now = CURRENT_HASH_VERSION,
+                version = %next.contract_version,
+                "contract hash version changed; re-baselined, not judged"
+            );
+            return true;
+        }
 
         let report = classify_diff(previous, next);
         if report.is_unchanged() {

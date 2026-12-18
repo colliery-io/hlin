@@ -54,7 +54,7 @@ async fn add(State(platform): State<Platform<Tasks>>, write: Write) -> axum::res
 async fn main() -> anyhow::Result<()> {
     // One panel, its module, and the routes that the module may call.
     let manifest: Manifest = serde_json::from_value(serde_json::json!({
-        "schema_version": 1, "contract_version": "1.0.0",
+        "schema_version": 2, "contract_version": "1.0.0",
         "platform": { "id": "tasks", "name": "Tasks" },
         "panels": [{ "key": "tasks", "title": "Tasks",
                      "ui": { "entry": "/ui/tasks/index.html", "bridge": 1 } }],

@@ -58,26 +58,17 @@ pub fn build(name: &str) -> Manifest {
 ///
 /// Drawn by the feed's own module, and by nothing else: the shell draws no
 /// platform data (HLIN-A-0017).
-///
-/// `pushed`, because the posts are data this platform keeps and it announces
-/// every change on its stream.
 fn posts() -> Panel {
     Panel {
         key: POSTS_PANEL.to_string(),
         title: "Posts".to_string(),
         description: Some("What people are saying, newest first".to_string()),
-        kind: None,
         ui: Some(ModuleUi {
             entry: crate::module::POSTS_ENTRY.to_string(),
             bridge: 1,
             extra: Default::default(),
         }),
-        envelope: None,
-        data: None,
         params: vec![],
-        refresh_ms: None,
-        pushed: true,
-        component: None,
         lifecycle: Lifecycle::default(),
         extra: Default::default(),
     }

@@ -52,25 +52,6 @@ pub enum Change {
         /// Removing inside the window breaks the promise the window made.
         within_deprecation_window: bool,
     },
-    /// A panel's data shape changed, so a consumer's assumptions about it may
-    /// no longer hold.
-    EnvelopeChanged {
-        /// The panel.
-        key: String,
-        /// What it used to return.
-        from: String,
-        /// What it returns now.
-        to: String,
-    },
-    /// A panel's data endpoint moved.
-    DataChanged {
-        /// The panel.
-        key: String,
-        /// Where it used to be.
-        from: String,
-        /// Where it is now.
-        to: String,
-    },
     /// A panel gained a control.
     ParamAdded {
         /// The panel.
@@ -120,12 +101,6 @@ pub enum Change {
         /// The panel.
         key: String,
     },
-    /// A panel's default rendering changed. Users may already have chosen a
-    /// different kind, so this is not something anyone pins to.
-    KindChanged {
-        /// The panel.
-        key: String,
-    },
     /// Cosmetic text changed.
     PresentationChanged {
         /// The panel.
@@ -137,17 +112,19 @@ pub enum Change {
     HealthChanged,
     /// The platform's display identity changed.
     PlatformPresentationChanged,
-    /// A panel that was drawn only by its module can now be drawn by the shell
-    /// too.
-    DataAdded {
-        /// The panel.
-        key: String,
+    /// A page's module now responds to a parameter it did not.
+    PageParamAdded {
+        /// The navigation entry's path.
+        path: String,
+        /// The parameter's name.
+        param: String,
     },
-    /// A panel stopped declaring data, so the shell can no longer draw it and
-    /// a module that fails has nothing to fall back to.
-    DataRemoved {
-        /// The panel.
-        key: String,
+    /// A page's module no longer responds to a parameter it did.
+    PageParamRemoved {
+        /// The navigation entry's path.
+        path: String,
+        /// The parameter's name.
+        param: String,
     },
     /// Where the platform's module code may be loaded from moved.
     ///
@@ -231,12 +208,10 @@ impl Change {
     pub fn class(&self) -> Class {
         match self {
             Self::PanelRemoved { .. }
-            | Self::EnvelopeChanged { .. }
-            | Self::DataChanged { .. }
             | Self::ParamRemoved { .. }
             | Self::ParamNarrowed { .. }
             | Self::SunsetShortened { .. }
-            | Self::DataRemoved { .. }
+            | Self::PageParamRemoved { .. }
             | Self::ModuleRemoved { .. }
             | Self::ModuleEntryChanged { .. }
             | Self::BridgeChanged { .. } => Class::Breaking,
@@ -261,12 +236,11 @@ impl Change {
             | Self::Deprecated { .. }
             | Self::Undeprecated { .. }
             | Self::SunsetExtended { .. }
-            | Self::DataAdded { .. }
+            | Self::PageParamAdded { .. }
             | Self::RoutePrefixAdded { .. }
             | Self::ModuleAdded { .. } => Class::Additive,
 
-            Self::KindChanged { .. }
-            | Self::PresentationChanged { .. }
+            Self::PresentationChanged { .. }
             | Self::NavigationChanged
             | Self::HealthChanged
             | Self::PlatformPresentationChanged => Class::NonContract,
@@ -446,15 +420,54 @@ fn navigation_module_changes(previous: &Manifest, next: &Manifest) -> Vec<Change
     paths
         .into_iter()
         .flat_map(|path| {
-            module_changes(
+            let mut changes = module_changes(
                 ModuleSite::Navigation {
                     path: path.to_string(),
                 },
                 module_at(previous, path).as_ref(),
                 module_at(next, path).as_ref(),
-            )
+            );
+            changes.extend(page_param_changes(previous, next, path));
+            changes
         })
         .collect()
+}
+
+/// Compare the parameters of a page that has a module on both sides. A page
+/// that gains or loses its module is reported as that, not as its parameters.
+fn page_param_changes(previous: &Manifest, next: &Manifest, path: &str) -> Vec<Change> {
+    let params_at = |manifest: &Manifest| -> Option<BTreeSet<String>> {
+        let entry = manifest
+            .navigation
+            .iter()
+            .find(|entry| entry.path == path && entry.ui.is_some())?;
+        Some(
+            entry
+                .params
+                .iter()
+                .map(|param| param.param.clone())
+                .collect(),
+        )
+    };
+    let (Some(before), Some(after)) = (params_at(previous), params_at(next)) else {
+        return Vec::new();
+    };
+    let mut changes: Vec<Change> = after
+        .difference(&before)
+        .map(|param| Change::PageParamAdded {
+            path: path.to_string(),
+            param: param.clone(),
+        })
+        .collect();
+    changes.extend(
+        before
+            .difference(&after)
+            .map(|param| Change::PageParamRemoved {
+                path: path.to_string(),
+                param: param.clone(),
+            }),
+    );
+    changes
 }
 
 fn module_changes(
@@ -517,38 +530,6 @@ fn panel_changes(previous: &Manifest, next: &Manifest) -> Vec<Change> {
 fn one_panel(key: &str, before: &Panel, after: &Panel) -> Vec<Change> {
     let mut changes = Vec::new();
 
-    // A panel gaining or losing its data is one change, not three: the kind,
-    // envelope and path came or went together.
-    match (before.drawn_by_shell(), after.drawn_by_shell()) {
-        (None, Some(_)) => changes.push(Change::DataAdded {
-            key: key.to_string(),
-        }),
-        (Some(_), None) => changes.push(Change::DataRemoved {
-            key: key.to_string(),
-        }),
-        (Some(was), Some(now)) => {
-            if was.envelope != now.envelope {
-                changes.push(Change::EnvelopeChanged {
-                    key: key.to_string(),
-                    from: was.envelope.to_string(),
-                    to: now.envelope.to_string(),
-                });
-            }
-            if was.data != now.data {
-                changes.push(Change::DataChanged {
-                    key: key.to_string(),
-                    from: was.data.to_string(),
-                    to: now.data.to_string(),
-                });
-            }
-            if was.kind != now.kind {
-                changes.push(Change::KindChanged {
-                    key: key.to_string(),
-                });
-            }
-        }
-        (None, None) => {}
-    }
     changes.extend(module_changes(
         ModuleSite::Panel {
             key: key.to_string(),

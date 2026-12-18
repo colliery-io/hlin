@@ -50,6 +50,7 @@ fn snapshot(platform: &str, hash: &str, version: &str) -> PlatformSnapshot {
         platform_id: platform.to_string(),
         manifest: json!({ "schema_version": 1, "platform": { "id": platform } }),
         contract_hash: hash.to_string(),
+        contract_hash_version: hlin_manifest::CONTRACT_HASH_VERSION as i32,
         contract_version: version.to_string(),
         observed_at: Utc::now(),
         consecutive_observations: 1,
@@ -441,7 +442,6 @@ async fn updating_a_layout_replaces_its_panels(store: &dyn Store) {
         panic!("a panel");
     };
     depth.title_override = Some("Depth".to_string());
-    depth.kind_override = Some("sparkline".to_string());
     store.update_layout(&edited).await.unwrap();
 
     let read_back = store.layout(created.id).await.unwrap().unwrap();
@@ -456,7 +456,6 @@ async fn updating_a_layout_replaces_its_panels(store: &dyn Store) {
         .find(|p| p.panel_key == "queue-depth")
         .unwrap();
     assert_eq!(depth.title_override.as_deref(), Some("Depth"));
-    assert_eq!(depth.kind_override.as_deref(), Some("sparkline"));
 
     store.delete_layout(created.id).await.unwrap();
 }

@@ -1,45 +1,40 @@
 //! The Hlin contract crate.
 //!
 //! `hlin-manifest` is the executable form of the contracts that cross the
-//! platform/shell boundary. Everything a platform tells Hlin, and everything
-//! Hlin can conclude from it, is defined here:
+//! platform/shell boundary:
 //!
-//! - The **manifest** (specification HLIN-S-0001): the document each platform
-//!   serves about itself at `/.well-known/hlin.json`, declaring navigation,
-//!   panels, the parameters each panel responds to, and lifecycle.
+//! - The **manifest**: the document each platform serves about itself at
+//!   `/.well-known/hlin.json`. It declares where the platform's UI is: its
+//!   navigation, its panels (each one a module), the parameters each module
+//!   responds to, and lifecycle. It does not declare what the data is: the
+//!   shell draws no platform data (decision HLIN-A-0017).
 //! - **Contract identity**: the canonical form of what a manifest promises and
 //!   the hash over it, which is how the shell notices that a contract moved
 //!   without being told.
 //! - **Diff classification**: whether a change was safe, and whether the
 //!   platform declared it.
-//! - The **envelopes** (specification HLIN-S-0002): the typed documents a
-//!   panel's data endpoint returns. Envelopes are pure data for a view kind;
-//!   panel state travels alongside them in the stream, never inside them.
+//! - The **`options.v1` envelope**: the choices of a `select` parameter, the
+//!   one envelope left.
 //!
-//! Two properties shape the whole crate. Reading a manifest is *permissive*:
-//! unknown fields at every level are preserved rather than rejected, so a
-//! platform can add fields ahead of the shell without coordinating an upgrade.
+//! Reading a manifest is *permissive*: unknown fields at every level are kept
+//! rather than rejected, so a platform can add fields ahead of the shell, and a
+//! platform that still sends fields this version removed is not malformed.
 //! Judging one is *total*: no manifest, however wrong, produces a shell error.
 //! A document that cannot be used at all degrades the platform to a plain link,
 //! and a defect in one panel rejects that panel alone.
-//!
-//! This crate depends on no other workspace crate, and it knows nothing about
-//! how anything is drawn. Rendering belongs to `hlin-view` (decision
-//! HLIN-A-0005).
 //!
 //! ```
 //! use hlin_manifest::{classify_diff, contract_hash, parse_str, validate};
 //!
 //! let document = r#"{
-//!   "schema_version": 1,
+//!   "schema_version": 2,
 //!   "contract_version": "1.0.0",
 //!   "platform": { "id": "orebank", "name": "Orebank" },
+//!   "assets": "/ui/",
 //!   "panels": [{
 //!     "key": "queue-depth",
 //!     "title": "Queue depth",
-//!     "kind": "stat",
-//!     "envelope": "scalar.v1",
-//!     "data": "api/hlin/queue-depth"
+//!     "ui": { "entry": "/ui/queue-depth/index.html", "bridge": 1 }
 //!   }],
 //!   "health": "api/health"
 //! }"#;
@@ -49,20 +44,16 @@
 //! assert!(checked.is_document_valid());
 //! assert_eq!(checked.accepted_keys(), ["queue-depth"]);
 //!
-//! // The same promise, written differently, fingerprints the same.
-//! let reordered = parse_str(&document.replace(
-//!     r#""kind": "stat","#,
-//!     r#""kind": "timeseries","#,
-//! )).expect("readable");
-//! assert_eq!(contract_hash(&manifest), contract_hash(&reordered));
-//! assert!(classify_diff(&manifest, &reordered).breaking().is_empty());
+//! // A title is not contract: the same promise fingerprints the same.
+//! let retitled = parse_str(&document.replace("Queue depth", "Depth")).expect("readable");
+//! assert_eq!(contract_hash(&manifest), contract_hash(&retitled));
+//! assert!(classify_diff(&manifest, &retitled).breaking().is_empty());
 //! ```
 
 #![warn(missing_docs)]
 
-// What travels: the five envelope shapes and their limits. Always available,
-// because this is all a design pack needs and a design pack should not compile
-// a hash function to draw a chart.
+// The `options.v1` envelope and its limits. Always available, without the
+// contract machinery.
 pub mod envelope;
 pub mod envelope_validate;
 
@@ -72,8 +63,8 @@ pub mod bridge;
 
 // What is promised: the manifest, its fingerprint, and the diff that enforces
 // it. Behind the `contract` feature, which is on by default because the shell
-// needs every bit of it. A consumer that only draws turns it off and stops
-// pulling `sha2`, `semver` and `serde_jcs`, none of which it would ever call.
+// needs every bit of it. A consumer that only reads options turns it off and
+// stops pulling `sha2`, `semver` and `serde_jcs`.
 #[cfg(feature = "contract")]
 pub mod canonical;
 #[cfg(feature = "contract")]
@@ -97,15 +88,15 @@ pub use envelope::Envelope;
 pub use envelope_validate::{EnvelopeDefect, parse_envelope};
 
 #[cfg(feature = "contract")]
-pub use canonical::{ContractHash, contract_content, contract_hash};
+pub use canonical::{CONTRACT_HASH_VERSION, ContractHash, contract_content, contract_hash};
 #[cfg(feature = "contract")]
 pub use diff::{Change, Class, DiffReport, ModuleSite, Verdict, classify_diff};
 #[cfg(feature = "contract")]
 pub use errors::{ParseError, parse, parse_str};
 #[cfg(feature = "contract")]
 pub use manifest::{
-    Access, DataDecl, Lifecycle, LifecycleStatus, Manifest, ModuleUi, NavigationEntry, Panel,
-    ParamDecl, Platform, Routes, SUPPORTED_SCHEMA_VERSION, WELL_KNOWN_PATH,
+    Access, Lifecycle, LifecycleStatus, Manifest, ModuleUi, NavigationEntry, Panel, ParamDecl,
+    Platform, Routes, SUPPORTED_SCHEMA_VERSION, WELL_KNOWN_PATH,
 };
 #[cfg(feature = "contract")]
 pub use validate::{
