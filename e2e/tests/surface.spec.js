@@ -89,7 +89,7 @@ test.describe('a person composes a surface', () => {
     await page.locator('button.mode').click();
 
     const before = await page.locator('.catalog button.offer').count();
-    await page.locator('.catalog .search').fill('throughput');
+    await page.locator('.catalog .search').fill('parameters');
 
     // What narrowing means, rather than how many panels happen to match today:
     // fewer than everything, more than nothing, and every one of them matching
@@ -100,13 +100,13 @@ test.describe('a person composes a surface', () => {
     expect(await offers.count()).toBeGreaterThan(0);
 
     for (const text of await offers.allTextContents()) {
-      expect(text.toLowerCase()).toContain('throughput');
+      expect(text.toLowerCase()).toContain('parameters');
     }
 
     // A search that matches nothing should say nothing, not everything.
     await page.locator('.catalog .search').fill('nothing named this');
     await expect(offers).toHaveCount(0);
-    await page.locator('.catalog .search').fill('throughput');
+    await page.locator('.catalog .search').fill('parameters');
 
     await shot(page, 3, 'picker-searched');
   });
@@ -116,18 +116,19 @@ test.describe('a person composes a surface', () => {
     await page.locator('button.mode').click();
 
     // One from each platform, so what is on screen could not have come from a
-    // single manifest.
+    // single manifest. The first declares a time range, so the time controls
+    // have a panel that wants them.
     await page.locator('.catalog section.platform', { hasText: 'Orebank' })
-      .locator('button.offer', { hasText: 'Throughput' }).first().click();
+      .locator('button.offer', { hasText: 'Module with parameters' }).first().click();
     await expect(page.locator('section.panel')).toHaveCount(1);
 
     await page.locator('.catalog section.platform', { hasText: 'Stampmill' })
-      .locator('button.offer', { hasText: 'Queue depth' }).first().click();
+      .locator('button.offer', { hasText: 'Module probe' }).first().click();
     await expect(page.locator('section.panel')).toHaveCount(2);
 
-    // Each panel gets an identity from the shell and then a frame from its
+    // Each panel gets an identity from the shell and then a module from its
     // platform. Waiting for the drawn state is waiting for the whole path:
-    // layout written, surface rebuilt, platform fetched, frame delivered.
+    // layout written, module mounted, its handshake answered.
     await expect(page.locator('section.panel[data-state="ready"]')).toHaveCount(2, {
       timeout: 60_000,
     });
@@ -163,10 +164,8 @@ test.describe('a person composes a surface', () => {
     const after = await placementOf(moved);
     expect(after.x).toBeGreaterThan(before.x);
 
-    // And it never stopped showing its data. A write used to drop the surface,
-    // so every panel refetched from nothing and the whole grid blanked for a
-    // move that changed no data at all. The shell now reconciles in place, so
-    // the states seen during and after a drag are `ready` throughout.
+    // And it never stopped showing its module: a move changes no content, so
+    // the panel stays `ready` throughout.
     await expect(moved).toHaveAttribute("data-state", "ready");
     await drewSomething(moved);
 
@@ -342,9 +341,9 @@ test.describe('the time controls follow the panels that want them', () => {
     const current = await (await request.get(`/api/layouts/${layoutId}`)).json();
     current.items = asPanels([
       // Declares `time_range`.
-      { platform_id: 'orebank', panel_key: 'throughput', position: { x: 0, y: 0, w: 6, h: 6 } },
+      { platform_id: 'orebank', panel_key: 'module-context', position: { x: 0, y: 0, w: 6, h: 6 } },
       // Declares nothing about time.
-      { platform_id: 'orebank', panel_key: 'queue-depth', position: { x: 6, y: 0, w: 6, h: 6 } },
+      { platform_id: 'orebank', panel_key: 'module-probe', position: { x: 6, y: 0, w: 6, h: 6 } },
     ]);
     const written = await request.put(`/api/layouts/${layoutId}`, { data: current });
     expect(written.ok()).toBeTruthy();
@@ -358,7 +357,7 @@ test.describe('the time controls follow the panels that want them', () => {
     page,
   }) => {
     await openSurface(page, layoutId);
-    const throughput = page.locator('section.panel[data-panel="orebank/throughput"]');
+    const timed = page.locator('section.panel[data-panel="orebank/module-context"]');
     const presets = page.locator('.bar .picker > button');
 
     await expect(presets).toHaveCount(4);
@@ -372,17 +371,16 @@ test.describe('the time controls follow the panels that want them', () => {
 
     // Removing the only panel that wants a range takes the controls with it.
     await page.locator('button.mode').click();
-    await throughput.locator('button.drop').click();
-    await expect(throughput).toHaveCount(0);
+    await timed.locator('button.drop').click();
+    await expect(timed).toHaveCount(0);
     await expect(page.locator('.bar .picker')).toHaveCount(0);
     await settled(page);
     await shot(page, 15, 'time-controls-gone');
 
     // Adding one back brings them back, still on the range that was chosen.
-    // By its exact title: other throughput panels declare no range.
     await page.locator('.catalog section.platform', { hasText: 'Orebank' })
-      .locator('button.offer .offer-title', { hasText: /^Throughput$/ }).click();
-    await expect(throughput).toHaveCount(1);
+      .locator('button.offer .offer-title', { hasText: /^Module with parameters$/ }).click();
+    await expect(timed).toHaveCount(1);
     await expect(page.locator('.bar .picker')).toBeVisible();
     await expect(presets.filter({ hasText: '6h' })).toHaveClass(/active/);
     await expect(page.locator('section.panel[data-state="ready"]')).toHaveCount(2, {

@@ -38,7 +38,7 @@ test.describe('the page selector', () => {
       request,
       alpha,
       asPanels([
-        { platform_id: 'orebank', panel_key: 'queue-depth', position: { x: 0, y: 0, w: 12, h: 3 } },
+        { platform_id: 'orebank', panel_key: 'module-probe', position: { x: 0, y: 0, w: 12, h: 6 } },
       ]),
     );
   });
@@ -96,7 +96,7 @@ test.describe('the page selector', () => {
     await rail.locator('a.selector-page', { hasText: 'Alpha' }).click();
     await expect(page).toHaveURL(new RegExp(`/s/${outer}\\?main=/s/${alpha}$`));
     await expect(rail.locator('a.selector-page[aria-current="page"]')).toHaveText('Alpha');
-    const nested = item(page, 'main').locator('section.panel[data-panel="orebank/queue-depth"]');
+    const nested = item(page, 'main').locator('section.panel[data-panel="orebank/module-probe"]');
     await expect(nested).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
     await shot(page, 1, 'selector-rail');
 
@@ -124,7 +124,7 @@ test.describe('the page selector', () => {
     await expect(tabs).toBeVisible();
     await tabs.locator('a.selector-page', { hasText: 'Alpha' }).click();
     await expect(tabs.locator('a.selector-page[aria-current="page"]')).toHaveText('Alpha');
-    await expect(item(page, 'main').locator('section.panel[data-panel="orebank/queue-depth"]')).toHaveCount(1);
+    await expect(item(page, 'main').locator('section.panel[data-panel="orebank/module-probe"]')).toHaveCount(1);
     await shot(page, 2, 'selector-tabs');
   });
 
