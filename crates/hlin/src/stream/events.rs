@@ -1,13 +1,15 @@
 //! Listening to a platform say that something changed.
 //!
 //! The shell's side of specification HLIN-S-0006. One connection per platform,
-//! held open, carrying nothing but the news that a panel's data has moved.
+//! held open, carrying nothing but the news that a panel's data has moved. The
+//! shell relays it to the platform's modules as `changed` (HLIN-S-0007).
 //!
 //! Everything here is best-effort, and that is a design property rather than a
-//! shortcut. Polling continues underneath at a relaxed interval (decision
-//! HLIN-A-0011), so a notification that never arrives, arrives late, or is
-//! dropped on the floor costs one interval of staleness and never costs
-//! correctness. That is what lets this module have no acknowledgements, no
+//! shortcut. The shell polls no data (decision HLIN-A-0017): a module that must
+//! not miss a change fetches again on its own schedule, and a stream that
+//! connects again tells every panel it may have changed. So a notification that
+//! never arrives, arrives late, or is dropped on the floor costs staleness and
+//! never costs correctness. That is what lets this module have no acknowledgements, no
 //! replay, no ordering and no delivery state to reconcile — and it is why every
 //! failure below is handled by giving up and reconnecting rather than by trying
 //! to recover anything.
@@ -16,9 +18,8 @@
 //! delivering without closing: a NAT table forgets it, a proxy drops what looks
 //! idle, a platform process wedges. Nothing announces any of those, so a
 //! heartbeat is required of the platform and its absence is treated as a drop.
-//! Without that the shell would hold a socket it believes is live and poll less
-//! on a promise nobody is keeping, which is the one way this feature could leave
-//! a viewer worse off than plain polling.
+//! Without that the shell would hold a socket it believes is live on a promise
+//! nobody is keeping, and a platform's return would never be noticed.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -65,8 +66,7 @@ pub const RESUBSCRIBE_FIRST: Duration = Duration::from_secs(1);
 /// on time is never mistaken for one that has stopped, and one that has stopped
 /// is noticed within a minute.
 ///
-/// Passed in rather than read here, for the reason the aggregator takes a clock
-/// rather than calling `Utc::now`: a test of the one failure with no signal of
+/// Passed in rather than read here: a test of the one failure with no signal of
 /// its own should not take forty seconds to find out, and a test that slow is
 /// one somebody eventually deletes.
 pub const SILENCE: Duration = Duration::from_secs(40);
@@ -231,9 +231,9 @@ pub async fn follow(
                 // Blocking here would stop reading the socket, which pushes
                 // back on the platform — making the shell's own consumption
                 // rate a platform's problem, which it is not. And an event is
-                // news the shell is free to miss: the poll underneath means the
-                // worst case is one relaxed interval of staleness, which is
-                // strictly better than holding a platform's write path open.
+                // news the shell is free to miss: the worst case is a module a
+                // change behind, which is strictly better than holding a
+                // platform's write path open.
                 Err(mpsc::error::TrySendError::Full(_)) => {
                     behind += 1;
                 }
@@ -362,13 +362,10 @@ pub async fn follow_forever(
 
         // Deliberately not an error. A platform without an event stream is the
         // ordinary case this whole design is built to stay correct under, and a
-        // platform whose stream is down is that case temporarily. Every panel is
-        // back on its declared cadence while this is true, so nothing a viewer
-        // can see is wrong — which is why it is worth a line and not an alarm.
-        tracing::info!(
-            platform = platform_id,
-            "not receiving events, polling instead: {ended}"
-        );
+        // platform whose stream is down is that case temporarily. Its modules
+        // fetch on their own schedule meanwhile — which is why it is worth a
+        // line and not an alarm.
+        tracing::info!(platform = platform_id, "not receiving events: {ended}");
 
         tokio::time::sleep(wait).await;
         wait = (wait * 2).min(ceiling);
@@ -386,9 +383,8 @@ pub async fn follow_forever(
 /// whose credential strategy is `forward-session` cannot be subscribed to at
 /// all, because the shell has no session of its own to forward — and it must
 /// not borrow a viewer's, which would make one person's cookie the credential
-/// for a connection serving everybody. Such a platform is polled, which is the
-/// behaviour it had before this feature existed and is exactly the degradation
-/// HLIN-A-0011 requires.
+/// for a connection serving everybody. Its modules hear no `changed` from it,
+/// and fetch again on their own schedule.
 pub fn shell_itself() -> crate::identity::Viewer {
     let mut principal = hlin_identity::Principal::new(SHELL_PRINCIPAL.to_string());
     principal.name = Some("Hlin".to_string());

@@ -420,8 +420,7 @@ async fn home_shows_what_is_public_and_never_creates() {
 
 /// A regression, and a costly one for how quiet it was.
 ///
-/// `/api/config` is what tells a browser this shell's staleness grace, its
-/// refresh cadence, and now whether it may write. `PrincipalSummary::name` was
+/// `/api/config` is what tells a browser who it is and whether it may write. `PrincipalSummary::name` was
 /// a bare `String` while the shell has always sent `null` for a principal with
 /// no display name — so the whole document failed to deserialise for every such
 /// principal, and a browser's only response to a failed fetch is to keep its
@@ -445,5 +444,4 @@ async fn a_nameless_principal_still_gets_a_readable_config() {
 
     assert!(parsed.read_only);
     assert_eq!(parsed.principal.name, None);
-    assert!(parsed.stream_loss_grace_seconds > 0);
 }

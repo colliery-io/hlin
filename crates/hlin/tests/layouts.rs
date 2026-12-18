@@ -327,11 +327,11 @@ async fn a_panel_drawn_only_by_its_module_is_offered_with_where_to_mount_it() {
 }
 
 #[tokio::test]
-async fn a_module_only_panel_sits_on_a_surface_without_the_shell_fetching_for_it() {
-    // The stream carries what the shell fetched. A panel whose module draws it
-    // has nothing fetched, so it must be absent from the stream rather than
-    // retired: a retired panel streams `unavailable (unknown)`, which would
-    // tell a person a perfectly good panel had gone.
+async fn a_surface_follows_the_platforms_of_its_module_panels_and_fetches_nothing() {
+    // The shell draws no data (HLIN-A-0017): a surface holds no panel, only
+    // the platforms whose modules are on its layout, so it can pass their
+    // `changed` on. A panel its platform offers with no module brings
+    // nothing to follow.
     let config = Arc::new(config());
     let issuer = Arc::new(hlin_identity::Issuer::generate("hlin"));
     let store: Arc<dyn Store> = Arc::new(MemoryStore::new());
@@ -381,8 +381,7 @@ async fn a_module_only_panel_sits_on_a_surface_without_the_shell_fetching_for_it
     .await;
     assert_eq!(status, StatusCode::OK, "a module panel can be placed");
     let written: LayoutDocument = serde_json::from_value(body).expect("a layout");
-    let board = panels(&written)[0].id.clone().expect("an identity");
-    let throughput = panels(&written)[1].id.clone().expect("an identity");
+    assert_eq!(panels(&written).len(), 2);
 
     let headers = axum::http::HeaderMap::new();
     let principal = config
@@ -390,26 +389,14 @@ async fn a_module_only_panel_sits_on_a_surface_without_the_shell_fetching_for_it
         .known()
         .expect("the dev authenticator always answers");
     let running = surfaces
-        .for_surface(&id, &principal, &state, &headers)
+        .for_surface(&id, &principal, &state)
         .await
         .expect("a surface");
 
-    let named: Vec<String> = running
-        .current()
-        .await
-        .into_iter()
-        .filter_map(|frame| match frame {
-            hlin_stream::Frame::Panel(panel) => Some(panel.instance.clone()),
-            _ => None,
-        })
-        .collect();
+    assert!(running.shows(OTHER), "the module's platform is followed");
     assert!(
-        named.contains(&throughput),
-        "the shell-drawn panel is streamed"
-    );
-    assert!(
-        !named.contains(&board),
-        "and the module's panel is not, in any state: {named:?}"
+        !running.shows(PLATFORM),
+        "a panel with no module brings nothing to follow"
     );
 }
 
@@ -435,6 +422,44 @@ async fn a_first_visit_lands_on_a_layout_that_did_not_exist_yet() {
     let (_, listed) = call(&app, get("/api/layouts")).await;
     let listed: Vec<LayoutSummary> = serde_json::from_value(listed).expect("a list");
     assert_eq!(listed.len(), 1);
+}
+
+/// A surface has one time range, kept in its layout (HLIN-A-0017, point 5).
+/// A relative range stays relative, and a write without one clears it.
+#[tokio::test]
+async fn the_time_range_is_kept_in_the_layout() {
+    use hlin_stream::layout::SurfaceRange;
+
+    let (app, _, _) = shell().await;
+    let (_, home) = call(&app, get("/api/layouts/home")).await;
+    let mut layout: LayoutDocument = serde_json::from_value(home).expect("a layout");
+    let id = layout.id.clone().expect("an identity");
+    assert_eq!(layout.time_range, None, "nobody chose one yet");
+
+    for kept in [
+        Some(SurfaceRange::Last { seconds: 21_600 }),
+        Some(SurfaceRange::Between(hlin_stream::TimeRange {
+            from: chrono::DateTime::from_timestamp(1_790_200_000, 0).unwrap(),
+            to: chrono::DateTime::from_timestamp(1_790_286_400, 0).unwrap(),
+        })),
+        None,
+    ] {
+        layout.time_range = kept;
+        let (status, body) = call(
+            &app,
+            send(
+                "PUT",
+                &format!("/api/layouts/{id}"),
+                &serde_json::to_value(&layout).expect("serialises"),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        let (_, read) = call(&app, get(&format!("/api/layouts/{id}"))).await;
+        let read: LayoutDocument = serde_json::from_value(read).expect("a layout");
+        assert_eq!(read.time_range, kept);
+    }
 }
 
 #[tokio::test]
@@ -829,8 +854,8 @@ async fn two_requests_arriving_together_get_the_same_surface() {
         .known()
         .expect("the dev authenticator always answers");
     let (first, second) = tokio::join!(
-        surfaces.for_surface(&id, &principal, &state, &headers),
-        surfaces.for_surface(&id, &principal, &state, &headers)
+        surfaces.for_surface(&id, &principal, &state),
+        surfaces.for_surface(&id, &principal, &state)
     );
 
     let first = first.expect("a surface");
@@ -850,7 +875,8 @@ async fn a_surface_nobody_is_watching_stops_asking_its_platforms() {
     // subscriber count — so a closed tab, a browser navigated away, or a
     // reconnect that got a new key each left a driver fetching every panel on
     // that surface forever. The demo was measured sending 84 and 151 requests a
-    // second to its two sample platforms with nobody watching at all.
+    // second to its two sample platforms with nobody watching at all. A
+    // surface fetches nothing now, but it still holds event streams open.
     //
     // The grace itself is thirty seconds, which no unit test should sit through.
     // What is asserted here is the decision `release` makes, which is the part
@@ -896,17 +922,12 @@ async fn a_surface_nobody_is_watching_stops_asking_its_platforms() {
         .principal_from(&headers)
         .known()
         .expect("the dev authenticator always answers");
-    let key = format!(
-        "{id}:{}",
-        config
-            .principal_from(&axum::http::HeaderMap::new())
-            .known()
-            .expect("the dev authenticator always answers")
-            .sub
-    );
+    // One surface per layout, whoever looks (HLIN-A-0017 amends the dedup
+    // per principal of HLIN-A-0004): nothing is fetched as a viewer.
+    let key = id.clone();
 
     let running = surfaces
-        .for_surface(&id, &principal, &state, &headers)
+        .for_surface(&id, &principal, &state)
         .await
         .expect("a surface");
 
@@ -922,7 +943,7 @@ async fn a_surface_nobody_is_watching_stops_asking_its_platforms() {
     // The same surface is still the one being served, so the browser that was
     // attached is still attached to what the shell will hand the next caller.
     let again = surfaces
-        .for_surface(&id, &principal, &state, &headers)
+        .for_surface(&id, &principal, &state)
         .await
         .expect("a surface");
     assert!(Arc::ptr_eq(&running, &again));
@@ -938,7 +959,7 @@ async fn a_surface_nobody_is_watching_stops_asking_its_platforms() {
     // And it is gone from the map, so the next subscriber builds a fresh one
     // rather than attaching to a driver that has stopped.
     let rebuilt = surfaces
-        .for_surface(&id, &principal, &state, &headers)
+        .for_surface(&id, &principal, &state)
         .await
         .expect("a surface");
     assert!(
@@ -951,7 +972,7 @@ async fn a_surface_nobody_is_watching_stops_asking_its_platforms() {
     // was reused would otherwise take the new surface down with it.
     assert!(surfaces.release(&key, &running).await);
     let survivor = surfaces
-        .for_surface(&id, &principal, &state, &headers)
+        .for_surface(&id, &principal, &state)
         .await
         .expect("a surface");
     assert!(
@@ -995,26 +1016,6 @@ async fn a_browser_that_falls_behind_keeps_its_stream() {
 
     let _ = frames.send(99);
     assert_eq!(receiver.recv().await.expect("still open"), 5);
-}
-
-#[tokio::test]
-async fn the_frame_buffer_is_sized_from_the_cadence() {
-    // A constant 256 meant three seconds of headroom for ten panels at 8Hz and
-    // over an hour at the default half-minute — the same number standing for
-    // two entirely different things. On a fast shell a backgrounded tab could
-    // fall behind it in the time it takes to switch windows.
-    let live = hlin::config::Timings {
-        refresh_ms: 125,
-        ..Default::default()
-    };
-    let slow = hlin::config::Timings::default();
-
-    // The tick is a quarter of the refresh, so a fast shell wakes far more
-    // often and needs the deeper buffer.
-    assert!(
-        live.tick() < slow.tick(),
-        "a live shell looks for work more often, so it produces frames faster"
-    );
 }
 
 // -- Who is asking --------------------------------------------------------

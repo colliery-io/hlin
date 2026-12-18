@@ -504,6 +504,11 @@ pub async fn replace(
     }
 
     stored.items = items_from(&document, &stored)?;
+    // The range the surface opens at (HLIN-A-0017, point 5). Whole document:
+    // a write without one clears it, and the page's own default applies.
+    stored.time_range = document
+        .time_range
+        .map(|range| serde_json::to_value(range).expect("a range serialises"));
 
     state
         .store
@@ -511,13 +516,9 @@ pub async fn replace(
         .await
         .map_err(Refusal::store)?;
 
-    // The surfaces already running for this layout were built from the panels
-    // it used to have. Dropping them means the next subscription rebuilds from
-    // what was just written, which is why the browser re-subscribes after a
-    // write lands rather than hoping the stream catches up.
-    // Reconciled rather than dropped. A surface holds what its panels last
-    // fetched, and a write that moved one panel should not cost every other
-    // panel its data.
+    // The surface already running for this layout follows the platforms it
+    // used to hold. Reconciled rather than dropped, so a browser watching it
+    // keeps its stream.
     let reconciled = state.surfaces.reconcile(&id, &caller, &state).await;
     tracing::debug!(layout = %id, reconciled, "layout replaced; surfaces reconciled");
 
@@ -631,6 +632,12 @@ pub fn document_for(layout: &Layout, principal: &str) -> LayoutDocument {
         owner: layout.owner.clone(),
         editable: layout.is_editable_by(principal),
         items: layout.items.iter().map(item_document).collect(),
+        // A stored range this shell cannot read is left out rather than
+        // refused: the surface still opens, at the page's default.
+        time_range: layout
+            .time_range
+            .clone()
+            .and_then(|range| serde_json::from_value(range).ok()),
     }
 }
 
