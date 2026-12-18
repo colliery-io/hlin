@@ -117,6 +117,26 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **A template of a simple panel, `templates/panel`** (HLIN-T-0130,
+  HLIN-A-0017 point 8). `angreal init <hlin>/templates/panel` makes a
+  platform of one panel: a server on `hlin-platform` and a module that
+  fetches one address and draws the answer with Aurora. Three examples: a
+  number (`StatTile`), a chart over the time range (`Sparkline`) and a table
+  (`Table`). The module is under 40 lines, and about 200 KiB with gzip in a
+  release build. The quickstart of the docs starts from it.
+  - The module fetches again on `changed`, on a new context, and on a timer
+    that the platform sets in one place (`EVERY`), because the shell polls no
+    data (HLIN-A-0017 point 3a).
+  - `hlin-module`: `start`, `Module::refresh`, `Module::fetch_json` and
+    `Module::follow`, and `Host::every` for the timer.
+  - `hlin-platform`: `shell_verifier`, and re-exports of `hlin_identity` and
+    `hlin_manifest`.
+  - The module of the status widget is made from the template (the `number`
+    example). It draws the uptime of the last day, from the new
+    `GET /api/status/uptime`; the choice of a service stays in its own UI.
+  - `angreal template check` renders each example and checks it; a CI job
+    runs it. `--release` also builds each module with Trunk and gives its
+    size.
 - **`hlin-platform`, the server side of a platform** (HLIN-T-0129,
   HLIN-A-0017 point 8). A public crate, on axum: the base path, the manifest,
   the module files, the token check (with `hlin-identity`), idempotency, the
