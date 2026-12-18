@@ -65,7 +65,7 @@ stylesheet = "/etc/hlin-brand/brand.css"
 | `.tagline` | The title of the surface it speaks for |
 | `.picker` | The time picker. `button.active` is the range in force |
 | `.custom` | The boxes for a range of your own |
-| `.applied`, `.applied.pending` | Whether the shell has taken the last change |
+| `.spacer` | Pushes what follows to the right of the bar |
 | `.saving` | A write is in flight |
 | `.link`, `.link.down` | The stream: live, or reconnecting |
 | `button.mode`, `button.mode.active` | Edit, and Done while composing |

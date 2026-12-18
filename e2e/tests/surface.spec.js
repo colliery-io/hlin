@@ -274,10 +274,12 @@ test.describe('a person composes a surface', () => {
     await presets.filter({ hasText: '6h' }).click();
     await expect(presets.filter({ hasText: '6h' })).toHaveClass(/active/);
 
-    // The indicator says "applying" until the shell acknowledges the
-    // generation. That it settles is what proves the acknowledgement arrives;
-    // a browser that never cleared it would look permanently behind.
-    await expect(page.locator('.bar .applied')).toHaveText('applied', { timeout: 30_000 });
+    // Kept in the layout (HLIN-A-0017, point 5), and the surface opens at it.
+    await expect
+      .poll(async () => (await (await page.request.get(`/api/layouts/${layoutId}`)).json()).time_range)
+      .toEqual({ last: { seconds: 21600 } });
+    await page.reload();
+    await expect(presets.filter({ hasText: '6h' })).toHaveClass(/active/);
 
     await expect(page.locator('section.panel[data-state="ready"]')).toHaveCount(2, {
       timeout: 60_000,
@@ -305,7 +307,6 @@ test.describe('a person composes a surface', () => {
     await expect(apply).toBeEnabled();
     await apply.click();
 
-    await expect(page.locator('.bar .applied')).toHaveText('applied', { timeout: 30_000 });
     await settled(page);
     await shot(page, 12, 'custom-range');
   });
@@ -371,7 +372,6 @@ test.describe('the time controls follow the panels that want them', () => {
     await expect(page.locator('.bar .custom input')).toHaveCount(2);
     await presets.filter({ hasText: '6h' }).click();
     await expect(presets.filter({ hasText: '6h' })).toHaveClass(/active/);
-    await expect(page.locator('.bar .applied')).toHaveText('applied', { timeout: 30_000 });
     await shotOf(page.locator('header.bar'), 14, 'standard-bar');
     await expect(page.locator('section.panel[data-state="ready"]')).toHaveCount(2, {
       timeout: 60_000,

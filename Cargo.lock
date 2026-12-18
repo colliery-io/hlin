@@ -1665,7 +1665,6 @@ name = "hlin-stream"
 version = "0.1.1"
 dependencies = [
  "chrono",
- "hlin-manifest",
  "serde",
  "serde_json",
 ]

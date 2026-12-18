@@ -7,8 +7,8 @@
 //! schedule.
 //!
 //! Everything downstream of here sees a `Principal` and a `HeaderMap`. The
-//! aggregator never learns which strategy produced them, which is what keeps
-//! adding a strategy to one file.
+//! request proxy and the event streams never learn which strategy produced
+//! them, which is what keeps adding a strategy to one file.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -58,9 +58,8 @@ pub enum CredentialConfig {
         /// a configuration file is not a secret.
         token_env: String,
         /// Required. One principal for everyone means the platform's own
-        /// per-user rules cannot apply, `forbidden` can never occur, and
-        /// deduplication is global for this platform. That is a decision, not
-        /// a default.
+        /// per-user rules cannot apply and `forbidden` can never occur. That is
+        /// a decision, not a default.
         #[serde(default)]
         acknowledge_shared_principal: bool,
     },
@@ -79,8 +78,8 @@ impl CredentialConfig {
 
     /// Whether this strategy makes every viewer the same caller.
     ///
-    /// Read by the aggregator: where it is true, deduplication is global for
-    /// that platform, because the platform genuinely cannot tell viewers apart.
+    /// Where it is true, the platform cannot tell viewers apart, and the shell
+    /// warns at startup.
     pub fn collapses_principals(&self) -> bool {
         matches!(self, Self::StaticBearer { .. })
     }
@@ -410,8 +409,8 @@ impl Credentialer for StaticBearer {
 ///
 /// An extractor rather than something a handler fetches, and that is the point.
 /// Every handler used to call a no-argument `Config::principal()` and get the
-/// same person for every request — so ownership, visibility and per-viewer
-/// deduplication were implemented, tested, and unable to do anything at all.
+/// same person for every request — so ownership and visibility were
+/// implemented, tested, and unable to do anything at all.
 ///
 /// A handler that needs to know who is asking now says so in its signature, and
 /// a request that carries no principal is refused with 401 before the handler

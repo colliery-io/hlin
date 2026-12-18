@@ -14,10 +14,10 @@
 //! - **Registry** — holds the manifest sequence per platform behind a trait,
 //!   computes contract identity, diffs successive contracts, and raises
 //!   violations (decision HLIN-A-0002).
-//! - **Aggregator** — fans out to panel data endpoints with the viewer's
-//!   forwarded identity, deduplicates identical requests per principal
-//!   (decision HLIN-A-0004), owns the panel state machine (decision
-//!   HLIN-A-0001), and delivers one stream to the browser.
+//! - **Surfaces** — one stream per surface to the browser, carrying `changed`
+//!   only: from a platform's event stream, from a module's write, and for
+//!   every panel when a platform's stream connects again (decision
+//!   HLIN-A-0017). The shell fetches no panel data.
 //! - **Layout engine** — user-authored surfaces: selection, arrangement, and
 //!   persistence, with layouts personal or org-published and shared read-only
 //!   with fork to edit (decision HLIN-A-0007).

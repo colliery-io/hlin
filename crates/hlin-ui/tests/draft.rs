@@ -15,6 +15,7 @@ fn stored(panels: Vec<PanelInstanceDocument>) -> LayoutDocument {
         owner: "ada".to_string(),
         editable: true,
         items: panels.into_iter().map(LayoutItem::from).collect(),
+        time_range: None,
     }
 }
 
@@ -452,6 +453,7 @@ mod selector_pages {
                 target: "main".to_string(),
                 groups,
             })],
+            time_range: None,
         })
     }
 
@@ -655,4 +657,21 @@ mod selector_pages {
             assert!(!draft.dirty(), "{text}");
         }
     }
+}
+
+/// A layout keeps one time range (HLIN-A-0017, point 5). Setting it is a
+/// change to write; setting what it already holds is not.
+#[test]
+fn the_time_range_is_kept_with_the_layout() {
+    let mut draft = LayoutDraft::of(stored(Vec::new()));
+    assert_eq!(draft.time_range(), None);
+
+    let hour = hlin_stream::layout::SurfaceRange::Last { seconds: 3600 };
+    draft.set_time_range(Some(hour));
+    assert!(draft.dirty());
+    assert_eq!(draft.document().time_range, Some(hour));
+
+    draft.written(draft.document().clone());
+    draft.set_time_range(Some(hour));
+    assert!(!draft.dirty(), "the same range again is nothing to write");
 }

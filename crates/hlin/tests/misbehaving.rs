@@ -6,8 +6,10 @@
 //! platform written by somebody they have never met.
 //!
 //! So each case here is a platform misbehaving in a way that has actually
-//! happened to somebody, and each asserts the same thing: the panel is still
-//! polled, and the viewer sees what polling alone would have shown.
+//! happened to somebody, and each asserts that the shell ends or bounds the
+//! subscription on its own. The shell polls no data under it any more
+//! (HLIN-A-0017): a module whose platform's events stop fetches again on its
+//! own schedule.
 //!
 //! The fourth is the one to read first. Four of these fail loudly; that one
 //! fails silently, and a suite that skipped it would let the silent failure
@@ -234,8 +236,8 @@ async fn a_platform_that_holds_the_connection_open_and_goes_quiet() {
 async fn a_platform_that_floods() {
     // A platform whose write path is noisier than its data. Every event is well
     // formed; there are simply thousands of them. The shell must read them
-    // without unbounded growth, and the surface — tested separately in the
-    // aggregator — clamps what they cost to the refresh floor.
+    // without unbounded growth. A surface passes each on as `changed`, through
+    // a bounded buffer that drops the oldest for a browser that falls behind.
     let mut script = vec![opened()];
     for _ in 0..2_000 {
         script.push(says("queue-depth"));
@@ -281,115 +283,6 @@ async fn a_platform_that_answers_an_event_request_with_a_login_page() {
         "and the shell never believed it was subscribed, so nothing was relaxed"
     );
     assert_eq!(told, 0);
-}
-
-// -- What a viewer sees ---------------------------------------------------
-
-use chrono::{TimeZone, Utc};
-use hlin::stream::events::Changed;
-use hlin::stream::{Instance, Outcome, Policy, Surface};
-
-fn moment(seconds: i64) -> chrono::DateTime<Utc> {
-    Utc.timestamp_opt(1_757_244_600 + seconds, 0).unwrap()
-}
-
-fn scalar() -> hlin_manifest::Envelope {
-    hlin_manifest::parse_envelope(
-        br#"{ "envelope": "scalar.v1", "value": 1, "unit": "count" }"#,
-        "scalar.v1",
-    )
-    .expect("fixture")
-}
-
-/// A surface with one pushed panel, and how often it is asked over a window.
-fn asked_over(streaming: bool, seconds: i64) -> usize {
-    let mut panel = Instance::new("one", "orebank", "batches", "api/batches", "scalar.v1");
-    panel.refresh = Some(chrono::Duration::milliseconds(250));
-    panel.pushed = true;
-
-    let mut surface = Surface::new(vec![panel], Policy::default());
-    if streaming {
-        surface.streaming_from("orebank", true);
-    }
-
-    let mut asked = 0;
-    for second in 1..=seconds {
-        let (requests, _) = surface.due(moment(second));
-        for request in &requests {
-            asked += 1;
-            surface.resolve(request, Outcome::Ready(Box::new(scalar())), moment(second));
-        }
-    }
-    asked
-}
-
-#[test]
-fn a_platform_that_never_reports_leaves_a_viewer_exactly_where_polling_would() {
-    // The claim the whole specification makes, reduced to one comparison. A
-    // platform that declares a stream and reports nothing must cost a viewer
-    // nothing — not one request more, not one fewer, than the same panel on a
-    // platform that declares no stream at all.
-    //
-    // The connection being *open* is what relaxes the poll, so this is the case
-    // where the shell subscribed successfully and heard silence. It must still
-    // be asked, on a real interval, because a platform that has stopped
-    // reporting looks exactly like one that has nothing to report.
-    let never_offered = asked_over(false, 120);
-    let offered_and_silent = asked_over(true, 120);
-
-    assert!(
-        offered_and_silent >= 2,
-        "silence must not mean never asking again: {offered_and_silent} in two minutes"
-    );
-    assert!(
-        offered_and_silent < never_offered,
-        "and it should still be cheaper than polling, or there was no point"
-    );
-}
-
-#[test]
-fn a_flood_of_events_about_a_watched_panel_is_bounded_by_the_floor() {
-    // The aggregator half of the flooding case. Every event is well formed and
-    // about a panel that is genuinely on the surface, so none of them can be
-    // discarded for being about nothing — and the shell must still not fetch
-    // more often than it fetches anything else.
-    let mut panel = Instance::new("one", "orebank", "batches", "api/batches", "scalar.v1");
-    panel.refresh = Some(chrono::Duration::seconds(30));
-    panel.pushed = true;
-
-    let mut surface = Surface::new(
-        vec![panel],
-        Policy {
-            refresh_floor: chrono::Duration::seconds(2),
-            ..Policy::default()
-        },
-    );
-    surface.streaming_from("orebank", true);
-
-    let told = Changed {
-        panel: "batches".to_string(),
-        selections: Default::default(),
-    };
-
-    let mut asked = 0;
-    for second in 1..=60 {
-        // Told a hundred times a second, for a minute.
-        for _ in 0..100 {
-            surface.changed("orebank", &told, moment(second));
-        }
-        let (requests, _) = surface.due(moment(second));
-        for request in &requests {
-            asked += 1;
-            surface.resolve(request, Outcome::Ready(Box::new(scalar())), moment(second));
-        }
-    }
-
-    assert!(
-        asked <= 31,
-        "six thousand notices against a two-second floor may not produce more \
-         than a fetch every two seconds: {asked}"
-    );
-    assert!(asked > 1, "and the news is acted on at all: {asked}");
 }
 
 // -- One connection per platform (HLIN-S-0006 REQ-2.1) --------------------

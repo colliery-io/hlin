@@ -115,6 +115,29 @@ pub struct LayoutDocument {
     /// What is on it: panels and shell components, in order.
     #[serde(default)]
     pub items: Vec<LayoutItem>,
+
+    /// The time range the surface opens at, as its author left it. Absent
+    /// where nobody chose one, and the page's own default applies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_range: Option<SurfaceRange>,
+}
+
+/// The time range a layout keeps (decision HLIN-A-0017, point 5).
+///
+/// A surface has one time range, and the page sends it to each module that
+/// declares `time_range`. A relative range is kept as relative, so a layout
+/// saved at "the last hour" opens at the last hour, not at the hour it was
+/// saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SurfaceRange {
+    /// The last so many seconds, up to now.
+    Last {
+        /// How far back.
+        seconds: i64,
+    },
+    /// A fixed window.
+    Between(crate::TimeRange),
 }
 
 impl LayoutDocument {
@@ -127,6 +150,7 @@ impl LayoutDocument {
             owner: String::new(),
             editable: true,
             items: Vec::new(),
+            time_range: None,
         }
     }
 
@@ -626,24 +650,6 @@ pub struct PanelControl {
 pub struct ClientConfig {
     /// The stream protocol the shell speaks.
     pub protocol_version: u32,
-    /// How long a lost stream is merely stale before it is unreachable.
-    ///
-    /// Derived from the shell's own staleness setting rather than fixed, so a
-    /// person watching a shell tuned for live data does not see one clock for a
-    /// slow platform and a quite different one for a missing shell, with
-    /// nothing on screen explaining the difference.
-    pub stream_loss_grace_seconds: i64,
-
-    /// How often the shell refetches a panel on a watched surface.
-    ///
-    /// Reported so the browser — and anything testing it — can tell what
-    /// cadence this shell is configured for rather than assuming one. A suite
-    /// that asserts a panel redraws several times a second is asserting
-    /// something only some configurations can deliver, and without this it has
-    /// no way to know which it is talking to.
-    #[serde(default)]
-    pub refresh_ms: u64,
-
     /// Who the browser is, as far as this shell is concerned.
     pub principal: PrincipalSummary,
 
@@ -732,14 +738,14 @@ mod tests {
 
     #[test]
     fn a_shell_that_sends_no_brand_is_hlin() {
-        let older = r#"{ "protocol_version": 1, "stream_loss_grace_seconds": 10,
+        let older = r#"{ "protocol_version": 1,
                          "principal": { "sub": "u_dev" } }"#;
         let config: ClientConfig = serde_json::from_str(older).expect("an older shell's config");
         assert_eq!(config.brand, BrandSummary::default());
         assert_eq!(config.brand.name, "Hlin");
         assert!(!config.brand.logo);
 
-        let branded = r#"{ "protocol_version": 1, "stream_loss_grace_seconds": 10,
+        let branded = r#"{ "protocol_version": 1,
                            "principal": { "sub": "u_dev" },
                            "brand": { "name": "Acme Work", "logo": true } }"#;
         let config: ClientConfig = serde_json::from_str(branded).expect("a branded config");

@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use hlin_stream::layout::{
     CatalogPlatform, LayoutDocument, LayoutItem, Page, PageEntry, PageGroup, PageSelectorItem,
-    PanelInstanceDocument, Placement,
+    PanelInstanceDocument, Placement, SurfaceRange,
 };
 
 use crate::grid;
@@ -69,6 +69,19 @@ impl LayoutDraft {
     /// The surface to subscribe to.
     pub fn surface_id(&self) -> Option<&str> {
         self.document.surface_id()
+    }
+
+    /// The time range the layout keeps, where it keeps one.
+    pub fn time_range(&self) -> Option<SurfaceRange> {
+        self.document.time_range
+    }
+
+    /// Keep this time range with the layout (decision HLIN-A-0017, point 5).
+    pub fn set_time_range(&mut self, range: Option<SurfaceRange>) {
+        if self.document.time_range != range {
+            self.document.time_range = range;
+            self.dirty = true;
+        }
     }
 
     /// Whether there are changes the shell has not been told about.
