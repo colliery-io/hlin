@@ -70,12 +70,15 @@ test.describe('a person composes a surface', () => {
     const names = (await platforms.allTextContents()).map((name) => name.trim()).sort();
     expect(names.map((name) => name.split(/\s/)[0])).toEqual(['Orebank', 'Smelter', 'Stampmill']);
 
-    // Every panel the platforms offer, and no more. Counted from the catalog
-    // rather than written down here: a hardcoded number asserts nothing about
-    // the picker beyond how many panels the sample platform happened to have
-    // on the day it was written, and fails the moment one is added.
+    // Every module panel the platforms offer, and no more: the shell draws no
+    // data (HLIN-A-0017), so a panel with no module is not offered. Counted
+    // from the catalog rather than written down here, so a panel added to a
+    // platform does not break it.
     const catalogued = await (await request.get('/api/panels')).json();
-    const offered = catalogued.reduce((total, platform) => total + platform.panels.length, 0);
+    const offered = catalogued.reduce(
+      (total, platform) => total + platform.panels.filter((panel) => panel.ui).length,
+      0,
+    );
     await expect(catalog.locator('button.offer')).toHaveCount(offered);
 
     await shot(page, 2, 'picker-open');

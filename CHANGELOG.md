@@ -6,6 +6,22 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The page of the shell draws no platform data, and its theme is a
+  stylesheet** (HLIN-T-0124, HLIN-A-0017). Each panel and each page is a
+  platform's module. A panel whose module fails is `unavailable`, with its
+  cause and a retry; the shell draws no table in its place. A panel that its
+  platform no longer offers, or that has no module, is `unavailable` too. The
+  shell draws these placeholders itself: `.module-unavailable` (with
+  `data-cause`) and `.page-unknown`. The picker offers module panels only, and
+  a panel has no choice of kind. `App` has no `pack`; it takes `theme`, a
+  stylesheet put after the shell's own and before the brand stylesheet. With
+  no theme, each `--hlin-*` colour has a default, light and dark. The Aurora
+  front ends use Aurora's stylesheet and `examples/frontend-aurora/theme.css`;
+  the gallery takes `?theme=aurora` (was `?pack=aurora`). The crates
+  `hlin-view` and `hlin-pack-demo` are removed, with `hlin_ui::Drawer` and
+  `hlin_ui::PanelView`. The catalogue sends `available_kinds` empty. The
+  browser specs `components`, `degradation` and `live`, and the tests of a
+  pack's filter, brush and kind switch, are removed.
 - **The widgets, the checklist and the feed declare no fallback**
   (HLIN-T-0122, HLIN-A-0017). Their panels are their modules: no `kind`,
   `envelope` or `data`, and no route that serves an envelope for the shell to

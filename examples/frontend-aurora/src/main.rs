@@ -1,19 +1,27 @@
-//! Hlin's frontend, drawn by Colliery's Aurora.
+//! Hlin's frontend, in Colliery's Aurora theme.
 //!
-//! The same binary as `frontend-demo` with one name changed, which is the
-//! claim this whole example exists to make. Choosing a design system is a
-//! dependency and one identifier; everything else — the picker, the grid, the
-//! stream, the time controls — is `hlin-ui`, and it has no idea what is drawing
-//! its panels.
+//! The same component as `frontend-demo`, with a theme stylesheet. The shell
+//! draws no platform data (decision HLIN-A-0017), so a theme is colours and
+//! type only: Aurora's stylesheet, then `theme.css`, which sets the shell's
+//! `--hlin-*` colour roles to Aurora's tokens. The brand stylesheet still
+//! comes after it.
 //!
-//! The one addition is Aurora's own: its Light / Dark / System switch, in the
-//! bar. The shell draws it where it is told, and sends every module the
-//! colours the switch leaves on the page.
+//! The one addition is Aurora's own Light / Dark / System switch, in the bar.
+//! The shell sends every module the colours the switch leaves on the page.
 
-use aurora_leptos::{AuroraPack, ThemeToggle};
+use aurora_leptos::ThemeToggle;
 use hlin_ui::Views;
 use hlin_ui::app::App;
 use leptos::prelude::*;
+
+/// Aurora as a theme of the shell: Aurora's stylesheet, then the roles.
+fn theme() -> String {
+    format!(
+        "{}\n{}",
+        aurora_leptos::AURORA_CSS,
+        include_str!("../theme.css")
+    )
+}
 
 fn main() {
     console_error_panic_hook::set_once();
@@ -23,7 +31,7 @@ fn main() {
         view! { <article class="demo-about"><p>"About this shell"</p></article> }
     });
     leptos::mount::mount_to_body(move || {
-        view! { <App pack=AuroraPack bar=|| view! { <ThemeToggle /> } views=views.clone() /> }
+        view! { <App theme=theme() bar=|| view! { <ThemeToggle /> } views=views.clone() /> }
     });
 }
 
@@ -35,5 +43,14 @@ mod tests {
     #[test]
     fn the_page_restores_the_theme_as_this_aurora_does() {
         assert!(include_str!("../index.html").contains(aurora_leptos::THEME_INIT_SCRIPT));
+    }
+
+    /// The theme sets each colour role the shell sends to a module.
+    #[test]
+    fn the_theme_sets_every_colour_role() {
+        let theme = include_str!("../theme.css");
+        for role in hlin_ui::bridge::THEME_TOKENS {
+            assert!(theme.contains(&format!("{role}:")), "{role} is not set");
+        }
     }
 }

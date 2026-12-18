@@ -176,18 +176,6 @@ impl LayoutDraft {
         self.dirty = true;
     }
 
-    /// Draw a panel a different way.
-    ///
-    /// `None` means "however its platform draws it", so a platform changing its
-    /// default reaches everyone who did not choose otherwise.
-    pub fn set_kind(&mut self, instance: &str, kind: Option<&str>) {
-        let Some(panel) = self.panel_mut(instance) else {
-            return;
-        };
-        panel.kind_override = kind.map(str::to_string);
-        self.dirty = true;
-    }
-
     /// Choose a value for one of a panel's own parameters.
     ///
     /// Stored on the instance, and sent with the next parameter change, which
@@ -236,8 +224,7 @@ impl LayoutDraft {
     /// Whether anything on it responds to the surface's time range.
     ///
     /// True when at least one panel's catalogue entry declares `time_range`,
-    /// whoever draws it: the shell, a pack's component, or the platform's own
-    /// module. It is what decides whether the bar carries the time controls at
+    /// its platform's module. It is what decides whether the bar carries the time controls at
     /// all (HLIN-T-0078), because controls that move nothing on screen are
     /// noise, and on a surface of lists and feeds they were most of the bar.
     ///

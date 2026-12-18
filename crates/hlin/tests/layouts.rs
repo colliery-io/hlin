@@ -237,10 +237,8 @@ async fn the_picker_is_offered_every_accepted_panel_grouped_by_platform() {
         "a panel with no module says so rather than naming an entry"
     );
     assert!(
-        throughput.available_kinds.len() > 1,
-        "a viewer can switch a series between more than one rendering, which is \
-         the whole reason the picker carries the list: {:?}",
-        throughput.available_kinds
+        throughput.available_kinds.is_empty(),
+        "the page offers no choice of kind: it draws no data (HLIN-A-0017)"
     );
 }
 

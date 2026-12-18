@@ -1,17 +1,13 @@
-//! Hlin's frontend, drawn by the demo design pack.
+//! Hlin's frontend, with no theme.
 //!
-//! The whole of a Hlin front end: pick a pack, mount the app. Everything else
-//! — the picker, the grid, the stream, the time controls — is `hlin-ui`, which
-//! has no idea what is drawing its panels.
-//!
-//! This one exists so the repository can demonstrate itself while depending on
-//! nothing published. A front end built on a real design system looks exactly
-//! the same, with a different name on one line.
+//! The whole of a Hlin front end: mount the app. Everything — the picker, the
+//! grid, the stream, the time controls, the module frames — is `hlin-ui`. The
+//! shell draws no platform data (decision HLIN-A-0017), and with no theme
+//! stylesheet its own defaults give each colour, light and dark.
 //!
 //! It also registers one view in code, `about`, which a content component on a
 //! surface opens with `{ "view": "about" }`.
 
-use hlin_pack_demo::DemoPack;
 use hlin_ui::Views;
 use hlin_ui::app::App;
 use leptos::prelude::*;
@@ -26,5 +22,5 @@ fn main() {
             </article>
         }
     });
-    leptos::mount::mount_to_body(move || view! { <App pack=DemoPack views=views.clone() /> });
+    leptos::mount::mount_to_body(move || view! { <App views=views.clone() /> });
 }

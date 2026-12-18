@@ -1,15 +1,16 @@
 //! Hlin's frontend, as a library.
 //!
 //! The composition machinery — the surface, the picker, the grid, the stream
-//! client, the time controls — with no design system in it. A binary supplies a
-//! pack and mounts [`app::App`]; this crate never learns which pack that was.
+//! client, the time controls, the module frames. The shell draws no platform
+//! data (decision HLIN-A-0017): each panel and each page is a platform's
+//! module. The look is a stylesheet of `--hlin-*` colours. A binary mounts
+//! [`app::App`], with a theme stylesheet or none.
 //!
 //! ```ignore
 //! use hlin_ui::app::App;
-//! use my_design_system::MyPack;
 //!
 //! fn main() {
-//!     leptos::mount::mount_to_body(|| leptos::view! { <App pack=MyPack /> });
+//!     leptos::mount::mount_to_body(|| leptos::view! { <App /> });
 //! }
 //! ```
 //!
@@ -23,7 +24,7 @@
 #![warn(missing_docs)]
 
 /// The chrome this crate draws: the grid, the panel frames, the toolbar, the
-/// states a panel can be in.
+/// placeholders, and a default, light and dark, for each `--hlin-*` colour.
 ///
 /// Exposed as a string, and injected by [`app::App`] itself, because the
 /// alternative does not work outside this repository. The stylesheet ships in
@@ -33,9 +34,8 @@
 /// end built by following the documentation therefore rendered every panel
 /// unstyled and stacked in a column, with no sign of what was wrong.
 ///
-/// A design pack brings its own stylesheet on top of this one; the two do not
-/// overlap, because this is the chrome around a panel and a pack draws what is
-/// inside it.
+/// A theme stylesheet comes after this one and may set the colours; the
+/// operator's brand stylesheet comes after both.
 pub const APP_CSS: &str = include_str!("../app.css");
 
 pub mod brand;
@@ -51,16 +51,13 @@ pub mod state;
 pub mod api;
 pub mod app;
 pub mod frame;
-pub mod pack;
 pub mod stream;
 
 /// The stylesheet for the shell's own chrome: the bar, the picker, the grid.
 ///
-/// Hlin's, not a pack's. A design pack styles panels; the frame around them is
-/// this product's and ships with it.
+/// Hlin's: the frame around the panels is this product's and ships with it.
 pub const CHROME_CSS: &str = include_str!("../app.css");
 
 pub use app::{App, Bar, Shell, SurfaceView, Views};
 pub use draft::LayoutDraft;
-pub use pack::Drawer;
-pub use state::{PanelView, SurfaceState};
+pub use state::SurfaceState;

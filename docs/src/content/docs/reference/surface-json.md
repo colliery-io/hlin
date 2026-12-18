@@ -98,7 +98,7 @@ A front end registers views with `App`'s `views` property:
 
 ```rust
 let views = hlin_ui::Views::new().with("about", || view! { <p>"About"</p> });
-view! { <App pack=MyPack views=views /> }
+view! { <App views=views /> }
 ```
 
 ## What a content component cannot show

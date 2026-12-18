@@ -6,7 +6,7 @@
 //! because there is one page and one name for its life.
 //!
 //! The colours are not here. They come in the stylesheet the app links at
-//! [`STYLESHEET_PATH`], after the pack's, and nothing in this crate reads them.
+//! [`STYLESHEET_PATH`], after the theme's, and nothing in this crate reads them.
 
 use std::cell::RefCell;
 

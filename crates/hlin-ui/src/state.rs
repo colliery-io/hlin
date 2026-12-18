@@ -1,57 +1,20 @@
-//! What the browser believes about a surface.
+//! What the browser believes about a surface's stream.
 //!
-//! Deliberately free of the DOM and of Leptos. Applying a frame, dropping a
-//! superseded one, and deciding when a lost stream becomes an unreachable
-//! shell are the parts worth being sure about, and they are all ordinary
-//! functions here, tested on the host.
+//! Deliberately free of the DOM and of Leptos. Which parameters the shell has
+//! taken, and whether the stream is lost, are ordinary functions here, tested
+//! on the host.
+//!
+//! The shell draws no platform data (decision HLIN-A-0017), so nothing here
+//! holds a panel. A module draws its panel and says how it is over the bridge
+//! (`frame`). The stream still sends a frame for each panel until HLIN-T-0125
+//! stops them; this state ignores them.
 
-use std::collections::BTreeMap;
+use chrono::{DateTime, Utc};
+use hlin_stream::Frame;
 
-use chrono::{DateTime, Duration, Utc};
-use hlin_manifest::Envelope;
-use hlin_stream::{Frame, PanelFrame};
-use hlin_view::{Cause, PanelState};
-
-/// One panel, as the browser currently knows it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PanelView {
-    /// Its id on this surface.
-    pub instance: String,
-    /// Where it is.
-    pub state: PanelState,
-    /// What it last received, where the state still shows it.
-    pub envelope: Option<Envelope>,
-    /// How old that is.
-    pub age_seconds: Option<i64>,
-    /// One line for the viewer, written by the shell.
-    pub detail: Option<String>,
-    /// What replaces it, where its platform said.
-    pub successor: Option<String>,
-    /// The kind the viewer chose, where it differs from the manifest default.
-    pub kind_override: Option<String>,
-    /// The title the viewer chose.
-    pub title_override: Option<String>,
-}
-
-impl PanelView {
-    fn from_frame(frame: &PanelFrame) -> Self {
-        Self {
-            instance: frame.instance.clone(),
-            state: frame.panel_state(),
-            envelope: frame.envelope.clone(),
-            age_seconds: frame.age_seconds,
-            detail: frame.detail.clone(),
-            successor: frame.successor.clone(),
-            kind_override: None,
-            title_override: None,
-        }
-    }
-}
-
-/// The browser's view of one surface.
+/// The browser's view of one surface's stream.
 #[derive(Debug, Clone, Default)]
 pub struct SurfaceState {
-    panels: BTreeMap<String, PanelView>,
     generation: u64,
     /// The newest generation the shell has said it received.
     acknowledged: u64,
@@ -60,19 +23,9 @@ pub struct SurfaceState {
 }
 
 impl SurfaceState {
-    /// An empty surface.
+    /// A surface with no stream yet.
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// Every panel, in a stable order.
-    pub fn panels(&self) -> Vec<&PanelView> {
-        self.panels.values().collect()
-    }
-
-    /// One panel.
-    pub fn panel(&self, instance: &str) -> Option<&PanelView> {
-        self.panels.get(instance)
     }
 
     /// The generation the browser believes is in force.
@@ -83,18 +36,6 @@ impl SurfaceState {
     /// Whether the stream is currently lost.
     pub fn is_disconnected(&self) -> bool {
         self.lost_at.is_some()
-    }
-
-    /// Whether the stream has been gone long enough to stop expecting anything.
-    ///
-    /// The panels this state knows about are handled by [`Self::on_tick`]. This
-    /// is for the ones it does not: a panel on the layout that has never had a
-    /// frame, because the stream never opened. Nothing in here can say what
-    /// that panel is doing — it has never been mentioned — so the surface has
-    /// to ask, and the honest answer past the grace interval is that Hlin is
-    /// not answering rather than that the panel is still loading.
-    pub fn given_up(&self, now: DateTime<Utc>, grace: Duration) -> bool {
-        self.lost_at.is_some_and(|lost_at| now - lost_at >= grace)
     }
 
     /// Whether the shell has taken the parameters the viewer last set.
@@ -108,12 +49,12 @@ impl SurfaceState {
         self.acknowledged >= self.generation
     }
 
-    /// Take a frame.
+    /// Take a frame. Returns whether it changed anything.
     ///
-    /// A frame from a generation the browser has moved past is dropped here as
-    /// well as at the shell. Two guards rather than one because the answer to
-    /// an old time range arriving after a new one is the failure this exists to
-    /// prevent, and it is cheap to be sure on both sides.
+    /// Only a frame about the surface does. A frame from a generation the
+    /// browser has moved past is dropped. A frame about a panel is ignored:
+    /// the shell draws no panel. `changed` is news for the modules, which the
+    /// page gives to the frames.
     pub fn apply(&mut self, frame: &Frame) -> bool {
         match frame {
             Frame::Surface(surface) => {
@@ -126,42 +67,14 @@ impl SurfaceState {
                 self.generation = surface.generation;
                 true
             }
-
-            Frame::Panel(panel) => {
-                if panel.generation < self.generation {
-                    return false;
-                }
-                self.generation = self.generation.max(panel.generation);
-
-                let view = PanelView::from_frame(panel);
-                match self.panels.get_mut(&panel.instance) {
-                    Some(existing) => {
-                        // The viewer's own choices are theirs, not the shell's,
-                        // so a frame never overwrites them.
-                        let kind = existing.kind_override.clone();
-                        let title = existing.title_override.clone();
-                        *existing = view;
-                        existing.kind_override = kind;
-                        existing.title_override = title;
-                    }
-                    None => {
-                        self.panels.insert(panel.instance.clone(), view);
-                    }
-                }
-                true
-            }
-
-            // News for the surface's modules, not about any panel's state.
-            // The page hands it to the frames; nothing here changes.
-            Frame::Changed(_) => false,
+            Frame::Panel(_) | Frame::Changed(_) => false,
         }
     }
 
     /// The browser is about to ask for new parameters.
     ///
-    /// Returns the generation to send. Incrementing locally means a frame
-    /// answering the previous one is recognisable as stale immediately, before
-    /// the shell has acknowledged anything.
+    /// Returns the generation to send. Incrementing locally means the bar
+    /// shows "applying" at once, before the shell has acknowledged anything.
     pub fn next_generation(&mut self) -> u64 {
         self.generation += 1;
         self.generation
@@ -178,56 +91,14 @@ impl SurfaceState {
     }
 
     /// The stream went away.
-    ///
-    /// Everything becomes stale at once. This is the only state the browser
-    /// derives for itself, and it exists because the shell cannot report its
-    /// own absence ([[HLIN-A-0001]], as amended).
     pub fn on_stream_lost(&mut self, now: DateTime<Utc>) {
-        if self.lost_at.is_some() {
-            return;
-        }
-        self.lost_at = Some(now);
-
-        for panel in self.panels.values_mut() {
-            if matches!(panel.state, PanelState::Ready) {
-                panel.state = PanelState::Stale;
-            }
-        }
-    }
-
-    /// Time passed while the stream was gone.
-    ///
-    /// Past the grace interval the panels are not merely aged: nothing is
-    /// coming, and saying so is more honest than an indefinite "stale".
-    pub fn on_tick(&mut self, now: DateTime<Utc>, grace: Duration) {
-        let Some(lost_at) = self.lost_at else { return };
-        if now - lost_at < grace {
-            return;
-        }
-
-        for panel in self.panels.values_mut() {
-            if !matches!(panel.state, PanelState::Unavailable(_)) {
-                panel.state = PanelState::Unavailable(Cause::Unreachable);
-                // The unreachable party is the shell, not any platform, and the
-                // viewer should not be told to go and look at a platform.
-                panel.detail = Some(format!("{} is not responding", crate::brand::name()));
-            }
+        if self.lost_at.is_none() {
+            self.lost_at = Some(now);
         }
     }
 
     /// The stream came back.
-    ///
-    /// Nothing is repaired here: the shell sends the current state of every
-    /// panel on subscribe, so the browser becomes correct by being told rather
-    /// than by guessing.
     pub fn on_stream_restored(&mut self) {
         self.lost_at = None;
-    }
-
-    /// The viewer chose a different rendering for a panel.
-    pub fn set_kind(&mut self, instance: &str, kind: Option<String>) {
-        if let Some(panel) = self.panels.get_mut(instance) {
-            panel.kind_override = kind;
-        }
     }
 }
