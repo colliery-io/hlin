@@ -229,6 +229,24 @@ test.describe('a module told where it is, asking for things', () => {
     await expect(page.locator('.bar .picker button.active')).toHaveCount(0);
   });
 
+  test('the time range is kept in the layout, and the surface opens at it', async ({ page }) => {
+    await openSurface(page, layoutId);
+    const context = byKey(page, 'module-context');
+    await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
+    const sixHours = page.locator('.bar .picker button', { hasText: '6h' });
+    await sixHours.click();
+
+    // Written with the layout (HLIN-A-0017, point 5), relative as chosen.
+    await expect
+      .poll(async () => (await (await page.request.get(`/api/layouts/${layoutId}`)).json()).time_range)
+      .toEqual({ last: { seconds: 21600 } });
+
+    await page.reload();
+    await expect(sixHours).toHaveClass(/active/);
+    await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
+    await expect(inside(context).locator('#range')).toHaveText('360 minutes');
+  });
+
   test('a notice is plain text, cut to length, labelled as the platform’s, in its own panel only', async ({
     page,
   }) => {

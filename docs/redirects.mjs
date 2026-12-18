@@ -39,7 +39,6 @@ export default {
 	'/api/rust/hlin/store/postgres': '/reference/api/rust/hlin/store/postgres/',
 	'/api/rust/hlin/store/types': '/reference/api/rust/hlin/store/types/',
 	'/api/rust/hlin/stream': '/reference/api/rust/hlin/stream/',
-	'/api/rust/hlin/stream/aggregator': '/reference/api/rust/hlin/stream/aggregator/',
 	'/api/rust/hlin/stream/events': '/reference/api/rust/hlin/stream/events/',
 	'/api/rust/hlin/stream/live': '/reference/api/rust/hlin/stream/live/',
 	'/api/rust/hlin/stream/streams': '/reference/api/rust/hlin/stream/streams/',

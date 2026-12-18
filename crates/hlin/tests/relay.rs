@@ -48,7 +48,9 @@ impl ManifestClient for Manifests {
               "events": "api/events",
               "panels": [
                 { "key": "items", "title": "To do",
-                  "ui": { "entry": "/ui/items/index.html", "bridge": 1 } }
+                  "ui": { "entry": "/ui/items/index.html", "bridge": 1 } },
+                { "key": "done", "title": "Done",
+                  "ui": { "entry": "/ui/done/index.html", "bridge": 1 } }
               ],
               "health": "api/health"
             }"#
@@ -251,6 +253,45 @@ async fn layout(app: &axum::Router, panels: &[(&str, &str)]) -> String {
     id
 }
 
+/// A platform whose event stream ends a moment after the first subscription,
+/// as a platform that restarts, and holds every later one open without a
+/// word. The only news on it is that it came back.
+async fn platform_restarting() -> String {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+
+    tokio::spawn(async move {
+        let mut connections = 0u32;
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                return;
+            };
+            connections += 1;
+            let first = connections == 1;
+            tokio::spawn(async move {
+                let mut scratch = [0u8; 4096];
+                let _ = tokio::io::AsyncReadExt::read(&mut socket, &mut scratch).await;
+                let _ = socket
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\
+                          transfer-encoding: chunked\r\n\r\n",
+                    )
+                    .await;
+                let _ = socket.flush().await;
+                if first {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    return;
+                }
+                std::future::pending::<()>().await;
+            });
+        }
+    });
+
+    base
+}
+
 /// What the shell's own page sends: same-origin, and saying so.
 fn from_the_page(surface: &str, change: &serde_json::Value) -> Request<Body> {
     Request::builder()
@@ -275,7 +316,7 @@ async fn watching(shell: &Shell, surface: &str) -> tokio::sync::broadcast::Recei
     shell
         .state
         .surfaces
-        .for_surface(surface, &principal, &shell.state, &headers)
+        .for_surface(surface, &principal, &shell.state)
         .await
         .expect("a surface")
         .subscribe()
@@ -290,7 +331,6 @@ async fn next_change(
         loop {
             match frames.recv().await {
                 Ok(Frame::Changed(changed)) => return Some(changed),
-                Ok(_) => continue,
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
                 Err(_) => return None,
             }
@@ -363,7 +403,7 @@ async fn a_modules_change_reaches_every_surface_showing_that_platforms_modules_a
 }
 
 #[tokio::test]
-async fn a_platform_with_a_module_on_the_surface_is_followed_though_no_panel_is_pushed() {
+async fn a_platform_with_a_module_on_the_surface_is_followed() {
     let base = platform_reporting().await;
     let shell = shell_with(config(&base), &base).await;
     let surface = layout(&shell.app, &[(MODULAR, "items")]).await;
@@ -375,6 +415,37 @@ async fn a_platform_with_a_module_on_the_surface_is_followed_though_no_panel_is_
     assert_eq!(
         (heard.platform.as_str(), heard.panel.as_str(), heard.from),
         (MODULAR, "items", ChangeOrigin::Platform)
+    );
+}
+
+/// The path that recovers an open page after its platform restarts, with no
+/// aggregator under it: the shell hears the stream come back and says
+/// `changed` for each panel the platform offers, with no selections, so every
+/// instance of each fetches again and a module given up on is mounted again
+/// (HLIN-S-0007, *A platform that returns*).
+#[tokio::test]
+async fn when_a_platforms_events_come_back_each_of_its_panels_hears_changed() {
+    let base = platform_restarting().await;
+    let shell = shell_with(config(&base), &base).await;
+    let surface = layout(&shell.app, &[(MODULAR, "items")]).await;
+    let mut frames = watching(&shell, &surface).await;
+
+    let mut heard = Vec::new();
+    for _ in 0..2 {
+        let changed = next_change(&mut frames, Duration::from_secs(6))
+            .await
+            .expect("the return reaches the surface");
+        assert_eq!(changed.platform, MODULAR);
+        assert_eq!(changed.from, ChangeOrigin::Platform);
+        assert!(changed.selections.is_empty(), "every instance of the panel");
+        assert_eq!(changed.page, None);
+        heard.push(changed.panel);
+    }
+    heard.sort();
+    assert_eq!(
+        heard,
+        ["done", "items"],
+        "each panel the platform offers, not only the ones on the layout"
     );
 }
 

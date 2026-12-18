@@ -178,12 +178,6 @@ async fn a_panel_drawn_only_by_its_module_is_offered_beside_one_the_shell_can_dr
         .collect();
     assert_eq!(offered, ["board", "throughput"]);
     assert!(view.panel("board").is_some());
-    assert!(view.panel_by_endpoint("api/throughput").is_some());
-    assert_eq!(
-        view.panel_by_endpoint("api/throughput")
-            .map(|panel| panel.key.as_str()),
-        Some("throughput")
-    );
 }
 
 #[tokio::test]

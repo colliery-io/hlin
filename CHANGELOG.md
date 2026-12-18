@@ -6,6 +6,26 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The shell has no aggregator: the stream of a surface carries `changed`
+  only** (HLIN-T-0125, HLIN-A-0017). The shell fetches, polls and streams no
+  panel data. The stream sends `changed` from a platform's event stream and
+  from a module's write, and, when a platform's event stream connects again,
+  `changed` for each panel the platform offers, which mounts again a module
+  given up on as unreachable. One surface serves a layout for every viewer;
+  dedup per principal (HLIN-A-0004) went with the aggregator. Removed: the
+  `panel` and `surface` frames (`PanelFrame`, `WireState`, `WireCause`,
+  `SurfaceFrame`), `ParamsRequest`, the route
+  `POST /api/stream/{surface}/params`, `refresh_ms` and
+  `stream_loss_grace_seconds` from `/api/config` and `ClientConfig`, the
+  page's `SurfaceState` and its "applied" indicator (`.applied` in the bar is
+  now `.spacer`). The timings of data in `[timings]` — `refresh_ms`,
+  `refresh_floor_ms`, `staleness_ms`, `retry_from_ms` and `retry_ceiling_ms`
+  — are accepted and ignored: a shell whose file sets them starts and warns
+  once for each. Selections and the time range are the page's: it sends them
+  to each module as `context`, and saves them with the layout where the viewer
+  may write; an anonymous viewer's stay in their page. A layout keeps its time
+  range: `LayoutDocument` has `time_range` (`{"last": {"seconds": n}}` or
+  `{"between": {"from", "to"}}`), and the surface opens at it.
 - **The page of the shell draws no platform data, and its theme is a
   stylesheet** (HLIN-T-0124, HLIN-A-0017). Each panel and each page is a
   platform's module. A panel whose module fails is `unavailable`, with its
