@@ -206,28 +206,6 @@ fn emptying_a_title_gives_the_panel_its_platforms_name_back() {
 }
 
 #[test]
-fn switching_a_kind_and_switching_back_are_both_expressible() {
-    let mut draft = LayoutDraft::of(stored(vec![identified("a", 0, 0, 4, 4)]));
-
-    draft.set_kind("a", Some("sparkline"));
-    assert_eq!(
-        draft
-            .panel("a")
-            .expect("it is there")
-            .kind_override
-            .as_deref(),
-        Some("sparkline")
-    );
-
-    draft.set_kind("a", None);
-    assert_eq!(
-        draft.panel("a").expect("it is there").kind_override,
-        None,
-        "so a platform changing its default still reaches this viewer"
-    );
-}
-
-#[test]
 fn a_selection_belongs_to_one_panel_and_travels_by_instance() {
     let mut draft = LayoutDraft::of(stored(vec![
         identified("a", 0, 0, 4, 4),

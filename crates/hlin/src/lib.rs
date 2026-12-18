@@ -25,7 +25,8 @@
 //!   than portability (decision HLIN-A-0006). Holds last-seen manifests so
 //!   contract enforcement survives a restart, and holds layouts.
 //!
-//! Rendering lives in `hlin-view`; the contracts live in `hlin-manifest`.
+//! The contracts live in `hlin-manifest`. The shell draws no platform data
+//! (HLIN-A-0017): each panel is a platform's module.
 
 pub mod auth;
 pub mod bounded;

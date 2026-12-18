@@ -529,10 +529,8 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9648d31bc6cad7c7db5c770bc924bfbc59e5312c478c484d278eac5dfec6dd49"
 dependencies = [
- "hlin-view",
  "js-sys",
  "leptos",
- "serde_json",
  "wasm-bindgen-futures",
  "web-sys",
 ]
@@ -1129,7 +1127,6 @@ name = "frontend-demo"
 version = "0.1.1"
 dependencies = [
  "console_error_panic_hook",
- "hlin-pack-demo",
  "hlin-ui",
  "leptos",
 ]
@@ -1140,9 +1137,7 @@ version = "0.1.1"
 dependencies = [
  "colliery-io-aurora",
  "console_error_panic_hook",
- "hlin-pack-demo",
  "hlin-ui",
- "hlin-view",
  "leptos",
  "web-sys",
 ]
@@ -1485,7 +1480,6 @@ dependencies = [
  "hlin-identity",
  "hlin-manifest",
  "hlin-stream",
- "hlin-view",
  "jsonwebtoken",
  "reqwest",
  "semver",
@@ -1560,17 +1554,6 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
-]
-
-[[package]]
-name = "hlin-pack-demo"
-version = "0.1.1"
-dependencies = [
- "chrono",
- "hlin-manifest",
- "hlin-view",
- "leptos",
- "serde_json",
 ]
 
 [[package]]
@@ -1700,7 +1683,6 @@ version = "0.1.1"
 dependencies = [
  "chrono",
  "hlin-manifest",
- "hlin-view",
  "serde",
  "serde_json",
 ]
@@ -1717,7 +1699,6 @@ dependencies = [
  "hlin-bridge",
  "hlin-manifest",
  "hlin-stream",
- "hlin-view",
  "js-sys",
  "leptos",
  "serde",
@@ -1725,16 +1706,6 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
-]
-
-[[package]]
-name = "hlin-view"
-version = "0.1.1"
-dependencies = [
- "hlin-manifest",
- "serde",
- "serde_json",
- "thiserror 2.0.19",
 ]
 
 [[package]]
@@ -2675,12 +2646,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7bbbeb23ee808258cef2c5585ff0dc8e41da21a8dde943f6b290da153a042a96"
 dependencies = [
  "futures",
- "js-sys",
  "or_poisoned",
  "pin-project-lite",
  "serde",
  "throw_error",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -2886,15 +2855,6 @@ name = "interpolator"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71dd52191aae121e8611f1e8dc3e324dd0dd1dee1e6dd91d10ee07a3cfb4d9d8"
-
-[[package]]
-name = "inventory"
-version = "0.3.24"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4f0c30c76f2f4ccee3fe55a2435f691ca00c0e4bd87abe4f4a851b1d4dac39b"
-dependencies = [
- "rustversion",
-]
 
 [[package]]
 name = "ipnet"
@@ -4381,7 +4341,6 @@ dependencies = [
  "futures",
  "gloo-net 0.6.0",
  "http",
- "inventory",
  "js-sys",
  "or_poisoned",
  "pin-project-lite",

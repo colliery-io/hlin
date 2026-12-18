@@ -8,15 +8,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::pack::Drawer;
 use chrono::{DateTime, Duration, NaiveDateTime, TimeZone, Utc};
 use hlin_manifest::envelope::Choice;
 use hlin_stream::layout::{
     CatalogPanel, CatalogPlatform, LayoutDocument, LayoutItem, Page, PageSelectorItem, Placement,
     PlatformPage, SelectorStyle,
 };
+use hlin_stream::panel::{Cause, Intent, PanelState};
 use hlin_stream::{Frame, ParamsRequest, TimeRange};
-use hlin_view::{Kind, plan};
 use leptos::ev::PointerEvent;
 use leptos::html;
 use leptos::prelude::*;
@@ -28,13 +27,7 @@ use crate::draft::LayoutDraft;
 use crate::frame::{ModuleFrame, ModuleView, Mount};
 use crate::grid;
 use crate::route::{self, PageTarget};
-use crate::state::{PanelView, SurfaceState};
-
-/// How long a lost stream is merely stale before it is called unreachable.
-///
-/// Replaced by whatever `/api/config` says as soon as that answers; this is
-/// what the browser uses in the moment before it has been told.
-const GRACE: i64 = 30;
+use crate::state::SurfaceState;
 
 /// The time ranges the picker offers without anyone typing a date.
 const PRESETS: [(&str, i64); 4] = [("15m", 900), ("1h", 3600), ("6h", 21_600), ("24h", 86_400)];
@@ -75,7 +68,7 @@ enum GestureKind {
 ///
 /// ```ignore
 /// let views = Views::new().with("about", || view! { <p>"About this shell"</p> });
-/// view! { <App pack=MyPack views=views /> }
+/// view! { <App views=views /> }
 /// ```
 #[derive(Clone, Default)]
 pub struct Views(BTreeMap<String, ViewFn>);
@@ -108,7 +101,7 @@ impl Views {
 struct Owner {
     depth: usize,
     draft: ReadSignal<LayoutDraft>,
-    act: Callback<(String, hlin_view::Intent)>,
+    act: Callback<(String, Intent)>,
 }
 
 /// What the shell's components share across every surface on screen: who is
@@ -135,7 +128,6 @@ pub struct Shell {
     composed: RwSignal<Option<SurfaceScope>>,
     /// The front end's own controls, for the end of the shell's bar.
     chrome: StoredValue<Option<ViewFn>>,
-    grace: ReadSignal<i64>,
     read_only: ReadSignal<bool>,
     viewer: ReadSignal<Option<String>>,
     sign_out: ReadSignal<Option<String>>,
@@ -244,7 +236,6 @@ struct SurfaceScope {
     set_draft: WriteSignal<LayoutDraft>,
     writing: ReadSignal<u32>,
     save: Callback<()>,
-    act: Callback<(String, hlin_view::Intent)>,
     /// The key, in the address, of the content component this surface is
     /// open in. `None` for the outermost.
     around: StoredValue<Option<String>>,
@@ -269,16 +260,19 @@ enum Source {
 
 /// The whole thing.
 ///
-/// Generic over the design pack, which is the only thing a consumer has to
-/// supply. The pack is erased into a [`Drawer`] on the first line, so nothing
-/// below this component is generic and nothing below it knows which design
-/// system is drawing.
+/// The shell draws no platform data (decision HLIN-A-0017): each panel and
+/// each page is a platform's module, in its own frame. The look is a
+/// stylesheet. The shell's own (`APP_CSS`) gives each `--hlin-*` colour a
+/// default for light and for dark; `theme` may set them, and the operator's
+/// brand stylesheet comes after both.
 #[component]
-pub fn App<P>(
-    /// What draws the panels. The only thing a consumer has to supply.
-    pack: P,
-    /// The front end's own controls, at the end of the bar: whatever its
-    /// design system offers a person beyond the panels, such as a theme
+pub fn App(
+    /// A theme stylesheet, as CSS text: put on the page after the shell's own
+    /// and before the brand stylesheet. Optional: with none, the shell's
+    /// defaults apply.
+    #[prop(optional, into)]
+    theme: Option<String>,
+    /// The front end's own controls, at the end of the bar, such as a theme
     /// switch. Optional, and nothing in this crate knows what it holds.
     #[prop(optional, into)]
     bar: Option<ViewFn>,
@@ -286,13 +280,7 @@ pub fn App<P>(
     /// by id.
     #[prop(optional)]
     views: Views,
-) -> impl IntoView
-where
-    P: hlin_view::DesignPack + Send + Sync + 'static,
-    P::View: IntoView + 'static,
-{
-    let drawer = Drawer::of(pack);
-
+) -> impl IntoView {
     let (catalog, set_catalog) = signal(Vec::<CatalogPlatform>::new());
     // Whether the catalogue has been asked for yet, so a page nobody offers
     // is told apart from one whose platform the browser has not heard of yet.
@@ -308,7 +296,6 @@ where
         links.with(|links| (!links.is_empty()).then(|| links.values().all(|open| *open)))
     });
     let composed = RwSignal::new(Option::<SurfaceScope>::None);
-    let (grace, set_grace) = signal(GRACE);
 
     // Whether this shell refuses every write. False until `/api/config`
     // answers, and that way round on purpose: a browser that guessed read-only
@@ -337,7 +324,6 @@ where
     Effect::new(move |_| {
         leptos::task::spawn_local(async move {
             if let Ok(config) = crate::api::config().await {
-                set_grace.set(config.stream_loss_grace_seconds);
                 set_read_only.set(config.read_only);
                 // The name where there is one, the identifier otherwise: a
                 // person should see who the shell thinks they are either way.
@@ -528,7 +514,6 @@ where
         links,
         composed,
         chrome: StoredValue::new(None),
-        grace,
         read_only,
         viewer,
         sign_out,
@@ -607,9 +592,6 @@ where
         }
     });
 
-    let styling = drawer.stylesheet();
-    let page_drawer = drawer.clone();
-
     // A link to a surface opens that surface; anything else opens the shell
     // (D13), with a full-width page over it where the address names one.
     let outermost = if requested_layout().is_some() {
@@ -628,12 +610,12 @@ where
         // rendered every panel unstyled and stacked in a column.
         <style>{crate::APP_CSS}</style>
 
-        // The pack's own styling, put on the page by the app that mounted it.
-        // Nothing else has to know a design system was chosen.
-        <style>{styling}</style>
+        // The theme, after the shell's own so it wins: it sets the colour
+        // roles, and anything else it likes.
+        {theme.map(|theme| view! { <style class="hlin-theme">{theme}</style> })}
 
-        // The operator's, after the pack's so it wins: it may set the
-        // chrome's roles, the pack's own tokens, or anything else. Always
+        // The operator's, after the theme's so it wins: it may set the
+        // chrome's roles, the theme's own tokens, or anything else. Always
         // linked, because the shell answers an empty sheet where there is no
         // brand. When it arrives the page's colours may have moved, so every
         // module is told them again.
@@ -647,14 +629,12 @@ where
             source=outermost
             depth=0
             ancestry=Vec::new()
-            drawer=drawer
             chrome=bar
             composed=composes_outermost
         />
 
         {move || open.get().map(|target| view! {
             <PageView
-                drawer=page_drawer.clone()
                 target=target
                 catalog=catalog
                 catalog_known=catalog_known
@@ -677,7 +657,6 @@ fn SurfaceHost(
     depth: usize,
     /// The ids of every surface around this one.
     ancestry: Vec<String>,
-    drawer: Drawer,
     /// The front end's own controls for the outermost bar.
     #[prop(default = None)]
     chrome: Option<ViewFn>,
@@ -725,9 +704,6 @@ fn SurfaceHost(
     // navigation, the shell never hears about the change, and the panel is back
     // when the page returns. So the surface says when it is still owed a write.
     let (writing, set_writing) = signal(0u32);
-
-    // Gone from the screen: its loops stop and its stream closes.
-    let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
 
     // The layout. A link to a surface names it; a bare visit gets the
     // principal's own. Either way the address bar ends up naming what is on
@@ -897,8 +873,9 @@ fn SurfaceHost(
         }
 
         let applied = move |frame: Frame| {
-            // News for the modules, not a panel's state: handed to the frames,
-            // and the surface is not redrawn for it.
+            // News for the modules: handed to the frames. A frame about a
+            // panel is ignored, because the shell draws no panel; only the
+            // surface's own frames move the state.
             if let Frame::Changed(changed) = frame {
                 shell.changed(changed);
                 return;
@@ -924,24 +901,6 @@ fn SurfaceHost(
             crate::stream::open(&format!("/api/stream/{surface_id}"), applied, lost, opened)
         {
             held.set_value(Some(source));
-        }
-    });
-
-    // While the stream is gone, the browser decides for itself when "not
-    // current" becomes "not coming".
-    Effect::new({
-        let alive = alive.clone();
-        move |_| {
-            let alive = alive.clone();
-            leptos::task::spawn_local(async move {
-                while alive.load(std::sync::atomic::Ordering::Relaxed) {
-                    gloo_timers::future::TimeoutFuture::new(1_000).await;
-                    let grace = shell.grace.get_untracked();
-                    set_state.update(|state| {
-                        state.on_tick(Utc::now(), Duration::seconds(grace));
-                    });
-                }
-            });
         }
     });
 
@@ -1061,12 +1020,11 @@ fn SurfaceHost(
     };
 
     // What a person does to a panel, whoever drew the thing they did it to:
-    // the chrome's own control, a component a pack drew, or the platform's
-    // module in its frame. One handler, so all three have exactly the same
-    // effect — stored with the layout, sent to the shell, and back to every
+    // the chrome's own control, or the platform's module in its frame. One
+    // handler, so both have exactly the same effect — stored with the layout, sent to the shell, and back to every
     // module as `context`.
-    let act = move |who: String, intent: hlin_view::Intent| match intent {
-        hlin_view::Intent::Select { param, values } => {
+    let act = move |who: String, intent: Intent| match intent {
+        Intent::Select { param, values } => {
             if who.is_empty() {
                 return;
             }
@@ -1074,7 +1032,7 @@ fn SurfaceHost(
             save();
             shell.reapply.run(());
         }
-        hlin_view::Intent::Range {
+        Intent::Range {
             from_millis,
             to_millis,
         } => {
@@ -1095,9 +1053,7 @@ fn SurfaceHost(
         owners.insert(key, Owner { depth, draft, act });
     });
     on_cleanup({
-        let alive = alive.clone();
         move || {
-            alive.store(false, std::sync::atomic::Ordering::Relaxed);
             let _ = held.try_update_value(|existing| {
                 if let Some(source) = existing.take() {
                     source.close();
@@ -1136,7 +1092,6 @@ fn SurfaceHost(
         set_draft,
         writing,
         save: Callback::new(move |()| save()),
-        act,
         around: StoredValue::new(around),
     };
     provide_context(scope);
@@ -1151,7 +1106,7 @@ fn SurfaceHost(
                     <p class="content-missing" data-cause="unreachable">{reason}</p>
                 }
                 .into_any(),
-                None => view! { <SurfaceView drawer=drawer.clone() /> }.into_any(),
+                None => view! { <SurfaceView /> }.into_any(),
             }}
         }
         .into_any();
@@ -1171,7 +1126,7 @@ fn SurfaceHost(
             <p class="trouble">{reason}</p>
         })}
 
-        <SurfaceView drawer=drawer />
+        <SurfaceView />
     }
     .into_any()
 }
@@ -1187,7 +1142,6 @@ fn Content(
     id: String,
     /// The page it shows first.
     initial: Option<Page>,
-    drawer: Drawer,
     /// Whether Edit composes the surface it opens: the shell's first content
     /// component does.
     #[prop(default = false)]
@@ -1227,7 +1181,6 @@ fn Content(
                 source=Source::Surface(surface)
                 depth=scope.depth + 1
                 ancestry=scope.ancestry.get_value()
-                drawer=drawer.clone()
                 around=Some(key.clone())
                 composed=composes
             />
@@ -1235,7 +1188,6 @@ fn Content(
         .into_any(),
         Opened::Platform(target) => view! {
             <PageView
-                drawer=drawer.clone()
                 target=target
                 catalog=shell.catalog
                 catalog_known=shell.catalog_known
@@ -1844,15 +1796,12 @@ pub fn Bar(
 /// Drawn inside [`App`], which provides the [`Shell`] it reads, and inside a
 /// surface, which provides the layout it draws.
 #[component]
-pub fn SurfaceView(
-    /// What draws the panels.
-    drawer: Drawer,
-) -> impl IntoView {
+pub fn SurfaceView() -> impl IntoView {
     let Shell {
         catalog,
+        catalog_known,
         choices,
         mode,
-        grace,
         read_only,
         modules,
         open,
@@ -1861,16 +1810,13 @@ pub fn SurfaceView(
     } = shell();
     let SurfaceScope {
         depth,
-        state: surface,
         draft,
         set_draft,
         save,
-        act,
         ..
     } = scope();
     let save = move || save.run(());
     let reapply = move || reapply.run(());
-    let act = move |who: String, intent: hlin_view::Intent| act.run((who, intent));
     let SurfaceScope {
         composed,
         shell: is_shell,
@@ -1886,11 +1832,6 @@ pub fn SurfaceView(
     let (gesture, set_gesture) = signal(Option::<Gesture>::None);
     let (cell, set_cell) = signal(0.0f64);
     let stage: NodeRef<html::Main> = NodeRef::new();
-
-    // What the mounted pack answers to. Taken before the pack is moved into
-    // the closures that draw with it.
-    let offered = drawer.offers().join(" ");
-    let item_drawer = drawer.clone();
 
     // -- Gestures ---------------------------------------------------------
 
@@ -2010,9 +1951,12 @@ pub fn SurfaceView(
                     {move || {
                         let needle = search.get().to_lowercase();
                         catalog.get().into_iter().map(|platform| {
+                            // A module panel only: the shell draws no data
+                            // (HLIN-A-0017), so a panel with no module is
+                            // nothing to put on a surface.
                             let matching: Vec<CatalogPanel> = platform.panels
                                 .iter()
-                                .filter(|panel| matches(panel, &needle))
+                                .filter(|panel| panel.ui.is_some() && matches(panel, &needle))
                                 .cloned()
                                 .collect();
                             if matching.is_empty() {
@@ -2042,9 +1986,6 @@ pub fn SurfaceView(
                                                     }
                                                 >
                                                     <span class="offer-title">{panel.title.clone()}</span>
-                                                    // A panel only its module draws has no kind to
-                                                    // name; saying "module" says who draws it.
-                                                    <span class="offer-kind">{panel.kind.clone().unwrap_or_else(|| "module".to_string())}</span>
                                                 </button>
                                             }
                                         }).collect_view()}
@@ -2059,15 +2000,6 @@ pub fn SurfaceView(
             <main
                 class="grid"
                 node_ref=stage
-                // What the mounted pack answers to, on the page rather than
-                // only in a console warning. A component is the one thing about
-                // a panel that looking at the panel cannot settle: a pack that
-                // declines one draws the declared kind, which is exactly what a
-                // pack that never heard of components draws. Anything asking
-                // whether the seam works has to be able to tell those apart,
-                // and a frontend built with a single pack has to be able to say
-                // so rather than fail as though the seam were broken.
-                data-offers=offered
                 style:min-height=move || format!("{}px", (draft.with(|d| d.depth()).max(4)) * 72)
                 // The gesture listeners are on the window, not here. See the
                 // effect above.
@@ -2079,16 +2011,14 @@ pub fn SurfaceView(
                 // One entry per panel, keyed, so a panel is created once and
                 // then updated in place. It used to be one closure redrawing
                 // every panel whenever the draft or the stream moved — every
-                // pointer move of a drag, every frame — which was fine for
-                // panels drawn from data and is fatal for a module: a frame
+                // pointer move of a drag, every frame — which is fatal for a
+                // module: a frame
                 // recreated is a module reloaded, and would never get as far as
                 // saying `ready`.
                 <For
                     each=move || draft.with(|draft| panel_keys(&draft.panels()))
                     key=|key| key.clone()
                     children=move |key: String| {
-                        let drawer = drawer.clone();
-
                         // This panel, as the draft has it now.
                         let instance = Memo::new({
                             let key = key.clone();
@@ -2113,8 +2043,8 @@ pub fn SurfaceView(
                         });
                         let id = move || content.with(|panel| panel.as_ref().and_then(|panel| panel.id.clone()));
 
-                        // What the bridge says, for a panel its module draws.
-                        // `None` for every other panel.
+                        // What the bridge says, for a panel with a module.
+                        // `None` for a panel with none, or not offered.
                         let module = Memo::new(move |_| {
                             let id = id()?;
                             entry.with(|entry| entry.as_ref().and_then(|entry| entry.ui.clone()))?;
@@ -2126,7 +2056,7 @@ pub fn SurfaceView(
                         // only when what it would load actually changes.
                         let mount = Memo::new(move |_| {
                             let view = module.get()?;
-                            if view.fallen_back || matches!(view.state, hlin_view::PanelState::Unavailable(_)) {
+                            if matches!(view.state, PanelState::Unavailable(_)) {
                                 return None;
                             }
                             let panel = content.get()?;
@@ -2144,7 +2074,6 @@ pub fn SurfaceView(
                                 panel: panel.panel_key,
                                 entry: ui.entry,
                                 bridge: ui.bridge,
-                                declares_data: entry.kind.is_some(),
                                 page: false,
                                 limits: limits.unwrap_or_default(),
                             })
@@ -2171,48 +2100,39 @@ pub fn SurfaceView(
                             })
                         });
 
-                        let known = move || id().and_then(|id| surface.with(|state| state.panel(&id).cloned()));
-
-                        // A panel the stream has never mentioned, on a stream
-                        // that has stopped answering, is not loading. Nothing is
-                        // coming, and a skeleton that never resolves tells a
-                        // person the panel is slow when the shell is gone.
-                        let abandoned = move |known: &Option<PanelView>| {
-                            known.is_none()
-                                && surface.with(|state| {
-                                    state.given_up(Utc::now(), Duration::seconds(grace.get()))
-                                })
-                        };
-
-                        // One word for the markup. A module panel's is its
-                        // module's, from the bridge, until it falls back; then
-                        // it is the data path's, like any other panel.
-                        let drawn_state = move || match module.get() {
-                            Some(view) if !view.fallen_back => state_name(view.state),
-                            _ => {
-                                let known = known();
-                                match (&known, abandoned(&known)) {
-                                    (Some(panel), _) => state_name(panel.state),
-                                    (None, true) => "unavailable",
-                                    (None, false) => "waiting",
-                                }
+                        // Why the panel shows no module, where it does not:
+                        // its module is unavailable, its platform no longer
+                        // offers it, or it has no module. `None` while it
+                        // shows its module, or while the catalogue is not
+                        // known yet.
+                        let unavailable = Memo::new(move |_| {
+                            if let Some(view) = module.get() {
+                                return match view.state {
+                                    PanelState::Unavailable(cause) => Some(Missing::Module(cause)),
+                                    _ => None,
+                                };
                             }
+                            if !catalog_known.get() || content.with(Option::is_none) {
+                                return None;
+                            }
+                            // A module panel with no id yet waits for the
+                            // shell to write it: it is not missing anything.
+                            match entry.with(|entry| entry.as_ref().map(|entry| entry.ui.is_some())) {
+                                Some(true) => None,
+                                Some(false) => Some(Missing::NoModule),
+                                None => Some(Missing::NotOffered),
+                            }
+                        });
+
+                        // One word for the markup: the module's state, from
+                        // the bridge, or `unavailable` where there is none.
+                        let drawn_state = move || match (unavailable.get(), module.get()) {
+                            (Some(_), _) => "unavailable",
+                            (None, Some(view)) => state_name(view.state),
+                            (None, None) => "loading",
                         };
-                        let module_state = move || {
-                            module.get().map(|view| {
-                                if view.fallen_back {
-                                    "fallback"
-                                } else {
-                                    state_name(view.state)
-                                }
-                            })
-                        };
-                        let module_cause = move || {
-                            module.get().and_then(|view| match view.state {
-                                hlin_view::PanelState::Unavailable(cause) => Some(cause.to_string()),
-                                _ => None,
-                            })
-                        };
+                        let module_state = move || module.get().map(|view| state_name(view.state));
+                        let module_cause = move || unavailable.get().map(|missing| missing.cause().to_string());
                         let placed = move || instance.with(|panel| panel.as_ref().map(|panel| panel.position).unwrap_or_default());
 
                         view! {
@@ -2240,28 +2160,22 @@ pub fn SurfaceView(
                                 style:grid-row=move || { let at = placed(); format!("{} / span {}", at.y + 1, at.h) }
                             >
                                 {move || {
-                                    let drawer = drawer.clone();
-                                    let for_data = drawer.clone();
                                     let Some(instance) = content.get() else {
                                         return ().into_any();
                                     };
                                     let catalogued = entry.get();
                                     let named = instance.id.clone().unwrap_or_default();
                                     let reference = instance.reference();
-                                    let known = known();
-                                    let abandoned = abandoned(&known);
 
-                                    // What a component may change, and what it is set to.
-                                    // Built from the same two things the chrome's own
-                                    // controls read, so a pack drawing its own filter and
-                                    // the control beside it can never disagree.
-                                    let controls: Vec<hlin_view::Control> = catalogued
+                                    // What each of the panel's parameters is set
+                                    // to, and what it will accept, for the
+                                    // chrome's own controls.
+                                    let controls: Vec<Control> = catalogued
                                         .as_ref()
                                         .map(|entry| entry.controls.clone())
                                         .unwrap_or_default()
                                         .into_iter()
-                                        .map(|control| hlin_view::Control {
-                                            param: control.param,
+                                        .map(|control| Control {
                                             label: control.label,
                                             chosen: instance
                                                 .selections
@@ -2279,15 +2193,6 @@ pub fn SurfaceView(
                                         })
                                         .collect();
 
-                                    // Where this panel's components send what a person did.
-                                    // Every intent lands on the handler the chrome already
-                                    // uses, which is the point: a design system gets the
-                                    // capabilities the shell has, and no others.
-                                    let emit = {
-                                        let who = named.clone();
-                                        hlin_view::Emit::to(move |intent| act(who.clone(), intent))
-                                    };
-
                                     let head = view! {
                                         <PanelHead
                                             instance=instance.clone()
@@ -2302,11 +2207,7 @@ pub fn SurfaceView(
                                                 set_draft.update(|draft| draft.rename(&who, &title));
                                                 save();
                                             }
-                                            on_kind=move |(who, kind): (String, Option<String>)| {
-                                                set_draft.update(|draft| draft.set_kind(&who, kind.as_deref()));
-                                                save();
-                                            }
-                                            controls=controls.clone()
+                                            controls=controls
                                             on_select=move |(who, param, value): (String, String, String)| {
                                                 let values = if value.is_empty() { vec![] } else { vec![value] };
                                                 set_draft.update(|draft| draft.set_selection(&who, &param, values));
@@ -2316,46 +2217,9 @@ pub fn SurfaceView(
                                         />
                                     };
 
-                                    let data = move || view! {
-                                        <PanelBody
-                                            drawer=for_data.clone()
-                                            known=known.clone()
-                                            abandoned=abandoned
-                                            kind_override=instance.kind_override.clone()
-                                            catalogued=catalogued.clone()
-                                            controls=controls.clone()
-                                            emit=emit.clone()
-                                        />
-                                    };
-
-                                    let body = match module.get() {
-                                        // The module draws it; the frame follows this.
-                                        Some(view) if !view.fallen_back => match view.state {
-                                            hlin_view::PanelState::Unavailable(cause) => view! {
-                                                <ModuleUnavailable
-                                                    drawer=drawer.clone()
-                                                    cause=cause
-                                                    instance=named.clone()
-                                                    fallen_back=false
-                                                />
-                                            }.into_any(),
-                                            _ => ().into_any(),
-                                        },
-                                        // Drawn by Hlin, and saying why.
-                                        Some(view) => view! {
-                                            {data()}
-                                            <ModuleUnavailable
-                                                drawer=drawer.clone()
-                                                cause=match view.state {
-                                                    hlin_view::PanelState::Unavailable(cause) => cause,
-                                                    _ => hlin_view::Cause::Unreachable,
-                                                }
-                                                instance=named.clone()
-                                                fallen_back=true
-                                            />
-                                        }.into_any(),
-                                        None => data().into_any(),
-                                    };
+                                    let body = unavailable.get().map(|missing| view! {
+                                        <Unavailable missing=missing instance=named.clone() />
+                                    });
 
                                     view! { {head} {body} }.into_any()
                                 }}
@@ -2416,7 +2280,6 @@ pub fn SurfaceView(
                     each=move || draft.with(|draft| component_keys(draft.document()))
                     key=|key| key.clone()
                     children=move |key: String| {
-                        let drawer = item_drawer.clone();
                         let item = Memo::new({
                             let key = key.clone();
                             move |_| draft.with(|draft| find_component(draft.document(), &key))
@@ -2450,7 +2313,6 @@ pub fn SurfaceView(
                                             composes=is_shell && content.id == first_content(&draft.get_untracked())
                                             id=content.id.clone().unwrap_or_default()
                                             initial=content.initial.clone()
-                                            drawer=drawer.clone()
                                         />
                                     }
                                     .into_any(),
@@ -2486,12 +2348,11 @@ pub fn SurfaceView(
 /// A platform's page, open at full width (HLIN-S-0007, *Pages*).
 ///
 /// The same kind of frame as a panel's module, with the same bridge and the
-/// same states, and `init.page` set. Unlike a panel it has nothing to fall
-/// back to: a page whose module is unavailable says so, and offers to try it
-/// again, which is the only way `unavailable` recovers.
+/// same states, and `init.page` set. A page whose module is unavailable says
+/// so, and offers to try it again, which is the only way `unavailable`
+/// recovers.
 #[component]
 fn PageView(
-    drawer: Drawer,
     target: PageTarget,
     catalog: ReadSignal<Vec<CatalogPlatform>>,
     catalog_known: ReadSignal<bool>,
@@ -2519,7 +2380,7 @@ fn PageView(
         let instance = instance.clone();
         move |_| {
             let page = found.get()?;
-            if matches!(module.get().state, hlin_view::PanelState::Unavailable(_)) {
+            if matches!(module.get().state, PanelState::Unavailable(_)) {
                 return None;
             }
             Some(Mount {
@@ -2528,7 +2389,6 @@ fn PageView(
                 instance: instance.clone(),
                 entry: page.ui.entry,
                 bridge: page.ui.bridge,
-                declares_data: false,
                 page: true,
                 limits: page.limits.unwrap_or_default(),
             })
@@ -2560,10 +2420,10 @@ fn PageView(
     };
     let cause = move || {
         if unknown() {
-            return Some(hlin_view::Cause::Unknown.to_string());
+            return Some(Cause::Unknown.to_string());
         }
         match module.get().state {
-            hlin_view::PanelState::Unavailable(cause) if found.with(Option::is_some) => {
+            PanelState::Unavailable(cause) if found.with(Option::is_some) => {
                 Some(cause.to_string())
             }
             _ => None,
@@ -2641,29 +2501,19 @@ fn PageView(
             }}
 
             {move || {
-                let drawer = drawer.clone();
                 if unknown() {
-                    let drawn = plan(
-                        hlin_view::PanelState::Unavailable(hlin_view::Cause::Unknown),
-                        Kind::Raw,
-                        None,
-                    );
                     return view! {
-                        {drawer.draw(&drawn, None)}
-                        <p class="detail module-note">
-                            {format!("There is no page here that {} can open.", crate::brand::name())}
-                        </p>
+                        <div class="page-unknown" data-cause="unknown" role="status">
+                            <p class="detail module-note">
+                                {format!("There is no page here that {} can open.", crate::brand::name())}
+                            </p>
+                        </div>
                     }
                     .into_any();
                 }
                 match module.get().state {
-                    hlin_view::PanelState::Unavailable(cause) => view! {
-                        <ModuleUnavailable
-                            drawer=drawer
-                            cause=cause
-                            instance=retried.clone()
-                            fallen_back=false
-                        />
+                    PanelState::Unavailable(cause) => view! {
+                        <Unavailable missing=Missing::Module(cause) instance=retried.clone() />
                     }
                     .into_any(),
                     _ => ().into_any(),
@@ -2716,12 +2566,10 @@ fn PanelHead(
     on_grip: impl Fn(PointerEvent, String) + 'static,
     on_remove: impl Fn(String) + 'static,
     on_rename: impl Fn((String, String)) + 'static,
-    on_kind: impl Fn((String, Option<String>)) + 'static,
     on_select: impl Fn((String, String, String)) + 'static,
     /// The panel's controls, already carrying what each will accept and what
-    /// it is set to, so the chrome and any component drawing its own filter
-    /// are reading one thing rather than two.
-    controls: Vec<hlin_view::Control>,
+    /// it is set to.
+    controls: Vec<Control>,
 ) -> impl IntoView {
     let Some(id) = instance.id.clone() else {
         // A panel the shell has not written yet: it has no identity to act on,
@@ -2738,18 +2586,6 @@ fn PanelHead(
     };
 
     let title = title_of(&instance, catalogued.as_ref());
-    let kinds = catalogued
-        .as_ref()
-        .map(|panel| panel.available_kinds.clone())
-        .unwrap_or_default();
-    let default_kind = catalogued
-        .as_ref()
-        .and_then(|panel| panel.kind.clone())
-        .unwrap_or_else(|| "raw".to_string());
-    // A panel only its module draws has no kinds to choose between.
-    let drawn_by_shell = catalogued.as_ref().is_none_or(|panel| panel.kind.is_some());
-    let chosen_kind = instance.kind_override.clone();
-
     if !composing {
         return view! {
             <header class="panel-head">
@@ -2778,27 +2614,6 @@ fn PanelHead(
                     move |event| on_rename((id.clone(), event_value(&event)))
                 }
             />
-
-            <select
-                class="kind"
-                hidden=!drawn_by_shell
-                on:change={
-                    let id = id.clone();
-                    move |event| {
-                        let value = event_value(&event);
-                        on_kind((id.clone(), if value.is_empty() { None } else { Some(value) }));
-                    }
-                }
-            >
-                <option value="" selected=chosen_kind.is_none()>
-                    {format!("{default_kind} (default)")}
-                </option>
-                {kinds.into_iter().map(|kind| {
-                    let selected = chosen_kind.as_deref() == Some(kind.as_str());
-                    let label = kind.clone();
-                    view! { <option value=kind selected=selected>{label}</option> }
-                }).collect_view()}
-            </select>
 
             {
                 // One handler shared by every control on this panel, so a
@@ -2867,138 +2682,83 @@ fn PanelHead(
     .into_any()
 }
 
-/// A panel's contents, drawn through the design pack.
-#[component]
-fn PanelBody(
-    drawer: Drawer,
-    known: Option<crate::state::PanelView>,
-    abandoned: bool,
-    kind_override: Option<String>,
-    catalogued: Option<CatalogPanel>,
-    /// What this panel's components may change, and what it is set to.
-    controls: Vec<hlin_view::Control>,
-    /// Where they say a person changed it.
-    emit: hlin_view::Emit,
-) -> impl IntoView {
-    let Some(panel) = known else {
-        // On the surface, not yet in the stream. Either the layout has just
-        // been written and the first frames are on their way, which is
-        // `loading`, or the stream stopped answering long enough ago that
-        // nothing is coming, which is not.
-        let state = if abandoned {
-            hlin_view::PanelState::Unavailable(hlin_view::Cause::Unreachable)
-        } else {
-            hlin_view::PanelState::Loading
-        };
-
-        let drawn = plan(state, Kind::Raw, None);
-        let body = drawer.draw(&drawn, None);
-
-        return view! {
-            {body}
-            {abandoned.then(|| view! {
-                <p class="detail">{format!("{} is not responding", crate::brand::name())}</p>
-            })}
-        }
-        .into_any();
-    };
-
-    // The viewer's choice, then the platform's default, then whatever the
-    // vocabulary prefers for this envelope. An unknown name lands on `raw`, so
-    // a panel always draws.
-    let kind = kind_override
-        .as_deref()
-        .or(catalogued.as_ref().and_then(|entry| entry.kind.as_deref()))
-        .map(Kind::resolve)
-        .unwrap_or_else(|| preferred_kind(&panel));
-
-    // A component the platform asked for, forwarded to the pack untouched —
-    // unless the viewer has picked a kind, in which case they have said what
-    // they want this panel to look like and that outranks the platform's
-    // suggestion. Switching a panel to a table and getting a graph anyway would
-    // make the kind picker a lie.
-    let component = kind_override
-        .is_none()
-        .then(|| {
-            catalogued
-                .as_ref()
-                .and_then(|entry| entry.component.clone())
-        })
-        .flatten();
-
-    // A component the mounted pack does not list is said once, here, because
-    // the alternative is silence: a platform that typed `aurora.grpah` gets its
-    // declared kind and looks exactly like a shell running a pack without that
-    // component. The panel still draws — this only says so.
-    if let Some(name) = component.as_deref()
-        && !drawer.offers().contains(&name)
-    {
-        leptos::logging::warn!(
-            "this front end's design pack does not offer `{name}`; \
-             drawing the panel's declared kind instead"
-        );
-    }
-
-    let drawn = plan(panel.state, kind, panel.envelope.as_ref())
-        .drawn_by(component.as_deref())
-        .interactive(controls, emit);
-    let body = drawer.draw(&drawn, panel.age_seconds);
-
-    view! {
-        {body}
-        {panel.detail.clone().map(|text| view! { <p class="detail">{text}</p> })}
-    }
-    .into_any()
+/// One parameter of a panel, as the chrome's own control for it shows it.
+#[derive(Debug, Clone)]
+struct Control {
+    /// The key it is stored and sent under, such as `cluster`.
+    id: String,
+    /// What to call it on screen.
+    label: String,
+    /// What it is set to, empty where the platform's default applies.
+    chosen: Vec<String>,
+    /// What the platform said it will accept. Empty where it listed nothing.
+    choices: Vec<Choice>,
 }
 
-/// What a module panel shows when its module is unavailable.
+impl Control {
+    /// The single chosen value.
+    fn value(&self) -> Option<&str> {
+        self.chosen.first().map(String::as_str)
+    }
+}
+
+/// Why a panel or a page shows no module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Missing {
+    /// Its module is unavailable, for this cause.
+    Module(Cause),
+    /// Its platform no longer offers the panel.
+    NotOffered,
+    /// Its platform offers the panel with no module. The shell draws no data
+    /// (HLIN-A-0017), so there is nothing to show.
+    NoModule,
+}
+
+impl Missing {
+    /// The cause, for the markup (`data-module-cause`).
+    fn cause(self) -> Cause {
+        match self {
+            Self::Module(cause) => cause,
+            Self::NotOffered => Cause::Unknown,
+            Self::NoModule => Cause::Malformed,
+        }
+    }
+
+    /// One sentence for the person.
+    fn text(self) -> &'static str {
+        match self {
+            Self::Module(Cause::Malformed) => "This platform's module could not be used.",
+            Self::Module(_) => "This platform's module is not responding.",
+            Self::NotOffered => "This panel is no longer offered.",
+            Self::NoModule => "This panel has no module.",
+        }
+    }
+}
+
+/// What a panel or a page shows when it has no module to show: the shell's
+/// own placeholder, never platform data (HLIN-A-0017).
 ///
-/// Drawn through the pack like any other unavailable panel, with the cause in
-/// words, and one way back: mounting the module again is the only recovery
-/// from `unavailable` (specification HLIN-S-0007, *Panel states*), and doing it
-/// in a loop by itself would hammer a platform that is already failing. So a
-/// person asks. Where the panel fell back to its data, this is the line under
-/// that data saying Hlin drew it, and why.
+/// The cause in words, and, where the module failed, one way back: mounting
+/// the module again is the only recovery from `unavailable` (specification
+/// HLIN-S-0007, *Panel states*), and doing it in a loop by itself would hammer
+/// a platform that is already failing. So a person asks.
+///
+/// The classes are part of the shell's stylesheet contract:
+/// `.module-unavailable` (with `data-cause`), `.module-note` and
+/// `.retry-module`.
 #[component]
-fn ModuleUnavailable(
-    drawer: Drawer,
-    cause: hlin_view::Cause,
-    instance: String,
-    /// The panel's data is drawn above this.
-    fallen_back: bool,
-) -> impl IntoView {
-    let why = match cause {
-        hlin_view::Cause::Malformed => "this platform's module could not be used",
-        _ => "this platform's module is not responding",
-    };
-    let retry = move |_| crate::frame::retry(&instance);
-
-    if fallen_back {
-        return view! {
-            <p class="detail module-note">
-                {format!("Drawn by {}: {why}. ", crate::brand::name())}
-                <button class="retry-module" on:click=retry>"Try the module again"</button>
-            </p>
+fn Unavailable(missing: Missing, instance: String) -> impl IntoView {
+    let retry = matches!(missing, Missing::Module(_)).then(|| {
+        view! {
+            <button class="retry-module" on:click=move |_| crate::frame::retry(&instance)>
+                "Try the module again"
+            </button>
         }
-        .into_any();
-    }
-
-    let drawn = plan(hlin_view::PanelState::Unavailable(cause), Kind::Raw, None);
+    });
     view! {
-        {drawer.draw(&drawn, None)}
-        <p class="detail module-note">
-            {format!("{}. ", capitalised(why))}
-            <button class="retry-module" on:click=retry>"Try the module again"</button>
-        </p>
-    }
-    .into_any()
-}
-
-fn capitalised(text: &str) -> String {
-    let mut characters = text.chars();
-    match characters.next() {
-        Some(first) => first.to_uppercase().collect::<String>() + characters.as_str(),
-        None => String::new(),
+        <div class="module-unavailable" data-cause=missing.cause().to_string() role="status">
+            <p class="detail module-note">{missing.text()} " " {retry}</p>
+        </div>
     }
 }
 
@@ -3281,27 +3041,16 @@ fn title_of(
         .unwrap_or_else(|| readable(&instance.panel_key))
 }
 
-/// The kind to draw a panel with when nobody has said.
-fn preferred_kind(panel: &crate::state::PanelView) -> Kind {
-    let Some(envelope) = &panel.envelope else {
-        return Kind::Raw;
-    };
-    Kind::accepting(envelope.name())
-        .into_iter()
-        .find(|kind| *kind != Kind::Raw)
-        .unwrap_or(Kind::Raw)
-}
-
 /// A panel's state, as one word for the markup.
 ///
 /// The same vocabulary the stream uses, so what a test reads off the page is
 /// what the shell said rather than a second naming of the same four states.
-fn state_name(state: hlin_view::PanelState) -> &'static str {
+fn state_name(state: PanelState) -> &'static str {
     match state {
-        hlin_view::PanelState::Loading => "loading",
-        hlin_view::PanelState::Ready => "ready",
-        hlin_view::PanelState::Stale => "stale",
-        hlin_view::PanelState::Unavailable(_) => "unavailable",
+        PanelState::Loading => "loading",
+        PanelState::Ready => "ready",
+        PanelState::Stale => "stale",
+        PanelState::Unavailable(_) => "unavailable",
     }
 }
 

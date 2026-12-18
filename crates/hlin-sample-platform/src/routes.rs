@@ -1,4 +1,4 @@
-//! The HTTP surface: a manifest, a data endpoint per panel, and health.
+//! The HTTP surface: a manifest, the routes its modules use, events and health.
 
 use std::sync::Arc;
 
@@ -7,13 +7,12 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use hlin_manifest::envelope::Envelope;
 use serde::Deserialize;
 
 use crate::annotations::Annotations;
 use crate::changes::Changes;
-use crate::data::{self, Window};
 
 /// How this platform decides who is calling.
 ///
@@ -50,9 +49,7 @@ pub struct Config {
     pub breaking: bool,
     /// How callers are identified.
     pub identity: IdentityMode,
-    /// A group required to read `worker-health`, so `forbidden` is demoable.
-    pub restricted_panel_group: Option<String>,
-    /// The state this platform actually mutates, and its notifications.
+    /// Who to tell when a panel's data changes.
     pub changes: Arc<Changes>,
     /// The notes its module reads and writes as the viewer.
     pub annotations: Arc<Annotations>,
@@ -67,28 +64,12 @@ pub fn router(config: Config) -> Router {
     // knows its own name here, and a path parameter cannot be part of a
     // segment.
     let options_path = format!("/api/hlin/{}-clusters", config.name);
-    let stages_path = format!("/api/hlin/{}-stages", config.name);
     let state = Arc::new(config);
 
     Router::new()
         .route(&options_path, get(cluster_options))
-        .route(&stages_path, get(stage_options))
         .route("/.well-known/hlin.json", get(manifest))
         .route("/api/health", get(health))
-        .route("/api/hlin/records-per-second", get(records_per_second))
-        .route("/api/hlin/live-rate", get(live_rate))
-        .route("/api/hlin/live-throughput", get(live_throughput))
-        .route("/api/hlin/saturation", get(saturation))
-        .route("/api/hlin/pipeline", get(pipeline))
-        .route("/api/hlin/throughput", get(throughput))
-        .route(
-            "/api/hlin/throughput-by-cluster",
-            get(throughput_by_cluster),
-        )
-        .route("/api/hlin/queue-depth", get(queue_depth))
-        .route("/api/hlin/worker-health", get(worker_health))
-        .route("/api/hlin/batches", get(batches))
-        .route("/api/hlin/stage-activity", get(stage_activity))
         .route("/api/events", get(events))
         .route("/api/module/whoami", get(whoami))
         .route("/api/module/feed", get(feed))
@@ -211,6 +192,9 @@ async fn annotate(
     match config.annotations.pin(key, &caller.name, &pin.text, now) {
         Ok((note, new)) => {
             let status = if new {
+                // Stored first, then announced, so a module that reads again
+                // on the notice reads the new note.
+                config.changes.announce(crate::changes::ANNOTATIONS);
                 StatusCode::CREATED
             } else {
                 StatusCode::OK
@@ -236,7 +220,6 @@ struct Caller {
     principal: String,
     /// What to call them: the name the shell vouched for, else the principal.
     name: String,
-    groups: Vec<String>,
 }
 
 fn identify(config: &Config, headers: &HeaderMap) -> Result<Caller, Refusal> {
@@ -253,7 +236,6 @@ fn identify_inner(config: &Config, headers: &HeaderMap) -> Result<Caller, Refusa
         IdentityMode::Open => Ok(Caller {
             principal: "anonymous".to_string(),
             name: "anonymous".to_string(),
-            groups: vec![],
         }),
 
         IdentityMode::Session { cookie } => {
@@ -263,16 +245,9 @@ fn identify_inner(config: &Config, headers: &HeaderMap) -> Result<Caller, Refusa
                 .unwrap_or("");
 
             match cookie_value(jar, cookie) {
+                // The demo's session cookie may carry `principal:group,group`;
+                // only the principal is read.
                 Some(principal) => Ok(Caller {
-                    // The demo's session cookie carries `principal:group,group`
-                    // so one platform can demonstrate a 403 without a real
-                    // identity provider.
-                    groups: principal
-                        .split_once(':')
-                        .map(|(_, groups)| {
-                            groups.split(',').map(str::to_string).collect::<Vec<_>>()
-                        })
-                        .unwrap_or_default(),
                     name: principal
                         .split_once(':')
                         .map(|(who, _)| who.to_string())
@@ -350,7 +325,6 @@ fn caller_from(claims: hlin_identity::Claims) -> Caller {
     Caller {
         name: claims.name.clone().unwrap_or_else(|| claims.sub.clone()),
         principal: claims.sub,
-        groups: claims.groups,
     }
 }
 
@@ -389,160 +363,10 @@ fn envelope(document: Envelope) -> Response {
     Json(serde_json::to_value(document).expect("an envelope serialises")).into_response()
 }
 
-/// The parameters the shell encodes onto a data request ([[HLIN-S-0002]]).
-#[derive(Debug, Deserialize, Default)]
-struct Params {
-    from: Option<DateTime<Utc>>,
-    to: Option<DateTime<Utc>>,
-    step: Option<i64>,
-    cluster: Option<String>,
-    /// Which stage a person drilled into, from a click on the pipeline list.
-    stage: Option<String>,
-}
-
-impl Params {
-    fn window(&self) -> Window {
-        Window::new(self.from, self.to, self.step)
-    }
-}
-
-async fn records_per_second(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::records_per_second(&config.name)),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn saturation(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::saturation(&config.name)),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn pipeline(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::pipeline(&config.changes.stages())),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn live_rate(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::live_rate(&config.name)),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-/// No `Query<Params>`: this endpoint answers a window that ends now, and taking
-/// a time range it intends to ignore would be a promise it does not keep.
-async fn live_throughput(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::live_throughput(&config.name)),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn throughput(
-    State(config): State<Arc<Config>>,
-    headers: HeaderMap,
-    Query(params): Query<Params>,
-) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::throughput(&config.name, params.window())),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-/// The cluster is read; the time range is not, because this endpoint answers a
-/// window that ends now. Taking a range it intends to ignore would be a promise
-/// it does not keep, which is the rule `live-throughput` already follows.
-async fn throughput_by_cluster(
-    State(config): State<Arc<Config>>,
-    headers: HeaderMap,
-    Query(params): Query<Params>,
-) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::throughput_by_cluster(
-            &config.name,
-            params.cluster.as_deref(),
-        )),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn queue_depth(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::queue_depth(&config.name)),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-/// The one panel with a rule of its own, so the `forbidden` state has something
-/// to be demonstrated by.
-async fn worker_health(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    let caller = match identify(&config, &headers) {
-        Ok(caller) => caller,
-        Err(refusal) => return refusal.into_response(),
-    };
-
-    if let Some(required) = &config.restricted_panel_group
-        && !caller.groups.iter().any(|group| group == required)
-    {
-        return refuse(
-            StatusCode::FORBIDDEN,
-            "this panel is restricted to on-call staff",
-        )
-        .into_response();
-    }
-
-    envelope(data::worker_health(&config.name))
-}
-
+/// The choices of `module-context`'s cluster select, as `options.v1`.
 async fn cluster_options(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
     match identify(&config, &headers) {
-        Ok(_) => envelope(data::cluster_options(&config.name)),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn stage_options(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::stage_options()),
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-/// The last few things that happened to one stage.
-///
-/// Falls back to the first stage rather than refusing when none was chosen,
-/// which is what the parameter vocabulary asks of a platform: a panel somebody
-/// has just put on a surface has selected nothing yet, and showing them the
-/// default is a better answer than showing them an error.
-async fn stage_activity(
-    State(config): State<Arc<Config>>,
-    headers: HeaderMap,
-    Query(params): Query<Params>,
-) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => {
-            let stage = params
-                .stage
-                .as_deref()
-                .filter(|asked| crate::changes::STAGES.contains(asked))
-                .unwrap_or(crate::changes::STAGES[0]);
-            envelope(data::stage_activity(
-                &config.changes.events_for(stage, 10),
-                stage,
-            ))
-        }
-        Err(refusal) => refusal.into_response(),
-    }
-}
-
-async fn batches(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
-    match identify(&config, &headers) {
-        Ok(_) => envelope(data::batches(config.changes.batches())),
+        Ok(_) => envelope(crate::options::cluster_options(&config.name)),
         Err(refusal) => refusal.into_response(),
     }
 }
@@ -554,7 +378,7 @@ async fn batches(State(config): State<Arc<Config>>, headers: HeaderMap) -> Respo
 /// no data, because a frame is a property of a panel *and* who is asking *and*
 /// what they selected, and this platform knows only the first of those.
 ///
-/// Behind identity like every data endpoint. A stream that says which panels are
+/// Behind identity like every other route here. A stream that says which panels are
 /// changing is a stream that says something about this platform's traffic, and
 /// there is no reason for it to be the one thing readable by anybody.
 async fn events(State(config): State<Arc<Config>>, headers: HeaderMap) -> Response {
@@ -576,17 +400,14 @@ async fn events(State(config): State<Arc<Config>>, headers: HeaderMap) -> Respon
                             .data(serde_json::json!({ "panel": panel }).to_string()),
                     );
                 }
-                // A subscriber that fell behind has missed some notices. It
-                // needs no catch-up: the shell polls underneath, so the worst
-                // case is one relaxed interval of staleness, and telling it
-                // *something* changed is both true and enough.
+                // A subscriber that fell behind has missed some notices.
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(missed)) => {
                     // Everything this platform reports on, because which
                     // notices were missed is exactly what is not known. Telling
-                    // the shell about all of them is both true and cheap: it
-                    // refetches what it is watching and nothing else.
+                    // the shell about all of them is both true and cheap: a
+                    // module reads again, and nothing else happens.
                     tracing::debug!(missed, "a subscriber fell behind");
-                    for panel in crate::changes::PUSHED_PANELS {
+                    for panel in crate::changes::REPORTED {
                         yield Ok(axum::response::sse::Event::default()
                             .event("changed")
                             .data(serde_json::json!({ "panel": panel }).to_string()));
@@ -600,9 +421,7 @@ async fn events(State(config): State<Arc<Config>>, headers: HeaderMap) -> Respon
     // The heartbeat is required, not a nicety (HLIN-S-0006). A connection can
     // stop delivering without closing — a NAT table forgets it, a proxy drops
     // what looks idle — and nothing announces that. Without this the shell would
-    // hold a socket it believes is live and poll less on a promise nobody is
-    // keeping, which is the one way this feature could leave a viewer worse off
-    // than plain polling.
+    // hold a socket it believes is live while its modules hear nothing.
     axum::response::sse::Sse::new(stream)
         .keep_alive(
             axum::response::sse::KeepAlive::new()

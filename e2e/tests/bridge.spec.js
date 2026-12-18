@@ -92,23 +92,59 @@ test.describe('a module told where it is, asking for things', () => {
     const context = byKey(page, 'module-context');
     await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
 
-    // The chrome's eleven colour roles, as the mounted pack filled them, and
-    // the scheme the page actually reads as. Each is sent as the colour the
-    // page resolves it to, whatever the pack wrote to get there.
+    // The chrome's eleven colour roles, as the page resolves them (the
+    // shell's defaults, or a theme), and the scheme the page actually reads
+    // as. Each is sent as the colour the page resolves it to, whatever the
+    // stylesheet wrote to get there.
     await expect(inside(context).locator('#theme')).toHaveText(/^(light|dark), 11 tokens$/);
     const accent = await resolved(page, '--hlin-accent');
     expect(accent).toMatch(/^rgba?\(/);
     await expect(inside(context).locator('#theme')).toHaveAttribute('data-accent', accent);
   });
 
+  test('with no theme, the shell gives each colour a default, light and dark', async ({ page }) => {
+    for (const [scheme, surface, order] of [
+      ['light', 'rgb(248, 249, 250)', 231],
+      ['dark', 'rgb(16, 18, 20)', 232],
+    ]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      // The gallery's default theme is none; `frontend-demo` has none.
+      await page.goto(`/s/${layoutId}?theme=default`);
+      await page.locator('header.bar').waitFor({ state: 'visible' });
+      const themed = await page.evaluate(
+        () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() !== '',
+      );
+      test.skip(themed, 'this front end has a theme');
+
+      // Every role has a value, from the shell's own stylesheet.
+      for (const role of [
+        '--hlin-surface', '--hlin-raised', '--hlin-border', '--hlin-text', '--hlin-dim',
+        '--hlin-faint', '--hlin-accent', '--hlin-on-accent', '--hlin-good', '--hlin-warn',
+        '--hlin-bad',
+      ]) {
+        expect(await resolved(page, role), role).toMatch(/^rgba?\(/);
+      }
+      expect(await resolved(page, '--hlin-surface')).toBe(surface);
+      await expect(page.locator('body')).toHaveCSS('background-color', surface);
+
+      // And a module is told the same colours, and the scheme.
+      const context = byKey(page, 'module-context');
+      await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
+      const theme = inside(context).locator('#theme');
+      await expect(theme).toHaveText(new RegExp(`^${scheme}, 11 tokens$`));
+      await expect(theme).toHaveAttribute('data-accent', await resolved(page, '--hlin-accent'));
+      await shot(page, order, `default-${scheme}`);
+    }
+  });
+
   test("a module follows Aurora's theme switch, and the choice outlives a reload", async ({
     page,
   }) => {
-    // Ignored by a front end that draws only with Aurora, and the way to ask
-    // for it in the gallery.
-    await page.goto(`/s/${layoutId}?pack=aurora`);
+    // Ignored by a front end that is only Aurora, and the way to ask for it
+    // in the gallery.
+    await page.goto(`/s/${layoutId}?theme=aurora`);
     await page.locator('header.bar').waitFor({ state: 'visible' });
-    // Only where Aurora is drawing: `frontend-demo` has no switch to offer.
+    // Only where the Aurora theme is on: `frontend-demo` has no switch.
     // Judged by Aurora's own token rather than by the switch, so a switch
     // that went missing under Aurora still fails here.
     const aurora = await page.evaluate(
@@ -126,7 +162,7 @@ test.describe('a module told where it is, asking for things', () => {
     ]) {
       await toggle.getByRole('button', { name: choice }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-      // The chrome, drawn in the pack's roles, and the module in its frame,
+      // The chrome, drawn in the theme's roles, and the module in its frame,
       // told the same colours without a reload.
       const surface = await resolved(page, '--hlin-surface');
       await expect(page.locator('body')).toHaveCSS('background-color', surface);
@@ -328,8 +364,9 @@ test.describe('the frame budget, a frame that stays', () => {
         'module-only',
         { x: 0, y: 9 + index, w: 12, h: 1 },
       ]),
-      // Room between, taken by a panel with no module.
-      ['records-per-second', { x: 0, y: 20, w: 12, h: 3 }],
+      // Room between, taken by a panel with no frame: one the platform does
+      // not offer, which says so in place.
+      ['not-offered', { x: 0, y: 20, w: 12, h: 3 }],
       ['module-only', { x: 0, y: 23, w: 12, h: 6 }],
     ]);
   });
@@ -415,6 +452,7 @@ test.describe('the frame budget, a frame that stays', () => {
 test.describe('changes relayed to a platform’s modules', () => {
   let mine;
   let theirs;
+  let pinned;
 
   test.beforeAll(async ({ request }) => {
     mine = await layoutOf(request, 'Relay, mine', [
@@ -424,11 +462,16 @@ test.describe('changes relayed to a platform’s modules', () => {
     theirs = await layoutOf(request, 'Relay, theirs', [
       ['module-probe', { x: 0, y: 0, w: 6, h: 6 }],
     ]);
+    pinned = await layoutOf(request, 'Relay, platform', [
+      ['module-probe', { x: 0, y: 0, w: 6, h: 6 }],
+      ['annotations', { x: 6, y: 0, w: 6, h: 8 }],
+    ]);
   });
 
   test.afterAll(async ({ request }) => {
     await discardLayout(request, mine);
     await discardLayout(request, theirs);
+    await discardLayout(request, pinned);
   });
 
   test('a module’s change reaches the same platform’s module in another browser, which refetches', async ({
@@ -471,11 +514,18 @@ test.describe('changes relayed to a platform’s modules', () => {
   });
 
   test('a platform’s own event stream reaches its modules as a change', async ({ page }) => {
-    await openSurface(page, theirs);
+    await openSurface(page, pinned);
     const reader = byKey(page, 'module-probe');
+    const notes = byKey(page, 'annotations');
     await expect(reader).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
-    // The sample platform moves a pushed panel every few seconds.
-    await expect(inside(reader).locator('#changes')).toHaveAttribute('data-platform', /.+/, {
+    await expect(notes).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
+
+    // A note pinned is the platform's one write. It says `changed` for
+    // `annotations` on its event stream, and the shell relays that to every
+    // module of the platform: the probe hears it from the platform.
+    await inside(notes).locator('#note').fill(`relayed ${Date.now()}`);
+    await inside(notes).locator('#pin').click();
+    await expect(inside(reader).locator('#changes')).toHaveAttribute('data-platform', 'annotations', {
       timeout: 30_000,
     });
   });

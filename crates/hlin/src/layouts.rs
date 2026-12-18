@@ -174,14 +174,9 @@ pub fn catalog_panel(platform_id: &str, panel: &hlin_manifest::Panel) -> Catalog
             .map(|declaration| declaration.param.clone())
             .collect(),
         controls: panel.params.iter().filter_map(control_for).collect(),
-        available_kinds: drawn
-            .map(|drawn| {
-                hlin_view::Kind::accepting(drawn.envelope)
-                    .into_iter()
-                    .map(|kind| kind.name().to_string())
-                    .collect()
-            })
-            .unwrap_or_default(),
+        // The page offers no choice of kind: it draws no data (HLIN-A-0017).
+        // The field leaves the catalogue with the data form (HLIN-T-0126).
+        available_kinds: Vec::new(),
         deprecated: panel.lifecycle.is_deprecated(),
         successor: panel.lifecycle.successor.clone(),
     }

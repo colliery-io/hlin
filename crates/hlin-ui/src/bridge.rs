@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use hlin_bridge::{ALLOWED_RESPONSE_HEADERS, Refusal, SUPPORTED_BRIDGE_MAJORS};
-use hlin_view::{Cause, PanelState};
+use hlin_stream::panel::{Cause, PanelState};
 
 /// How often `init` is resent while a module has not said `ready`.
 ///
@@ -314,20 +314,6 @@ impl Liveness {
     }
 }
 
-/// Whether a panel stops showing its module and draws its data instead
-/// (*Fallback*).
-///
-/// Only a panel that declares data has anything to fall back to, and only for
-/// a reason about the module. `unknown` and `deprecated` are about the panel
-/// itself, and drawing its data would pretend otherwise.
-pub fn falls_back(state: PanelState, declares_data: bool) -> bool {
-    declares_data
-        && matches!(
-            state,
-            PanelState::Unavailable(Cause::Unreachable | Cause::Malformed)
-        )
-}
-
 /// What the answer to the page's own request for a module's entry document
 /// says about the module (*Panel states*).
 ///
@@ -596,12 +582,12 @@ pub fn notice_text(text: &str) -> Option<String> {
     Some(cut)
 }
 
-/// The chrome's colour roles a module is sent in `theme`: the properties a
-/// design pack fills for the shell's own frame (`DesignPack::stylesheet`).
+/// The chrome's colour roles a module is sent in `theme`.
 ///
-/// These rather than a vocabulary of the bridge's own, because they are what
-/// a pack already answers for, so a module drawn inside a panel can match the
-/// frame around it with whatever pack is mounted.
+/// The shell's stylesheet gives each one a default, for light and for dark. A
+/// theme stylesheet can set them, and the brand stylesheet after it. A module
+/// is sent the value the page resolves to, so it can match the frame around
+/// it whatever the theme is.
 pub const THEME_TOKENS: [&str; 11] = [
     "--hlin-surface",
     "--hlin-raised",
@@ -619,8 +605,8 @@ pub const THEME_TOKENS: [&str; 11] = [
 /// Light or dark, as the page actually looks.
 ///
 /// Read from the page's own surface colour rather than from the operating
-/// system's preference, because the mounted pack decides: Aurora set to dark
-/// is dark in a light-mode browser. The preference is the answer only when the
+/// system's preference, because the theme decides: Aurora set to dark is
+/// dark in a light-mode browser. The preference is the answer only when the
 /// colour cannot be read.
 pub fn scheme_of(surface: &str, prefers_dark: bool) -> hlin_bridge::Scheme {
     match luminance(surface) {
@@ -1145,23 +1131,6 @@ mod tests {
         assert_eq!(entry_cause(0), Some(Cause::Unreachable));
     }
 
-    // -- Fallback --
-
-    #[test]
-    fn a_panel_falls_back_only_for_a_reason_about_its_module() {
-        use Cause::*;
-        assert!(falls_back(PanelState::Unavailable(Unreachable), true));
-        assert!(falls_back(PanelState::Unavailable(Malformed), true));
-        assert!(!falls_back(PanelState::Unavailable(Unknown), true));
-        assert!(!falls_back(PanelState::Unavailable(Deprecated), true));
-        assert!(!falls_back(PanelState::Stale, true), "stale only dims it");
-        assert!(!falls_back(PanelState::Loading, true));
-        assert!(
-            !falls_back(PanelState::Unavailable(Unreachable), false),
-            "a panel with no data has nothing to fall back to"
-        );
-    }
-
     // -- Limits --
 
     #[test]
@@ -1351,7 +1320,7 @@ mod tests {
     }
 
     #[test]
-    fn the_scheme_is_read_from_the_page_the_pack_drew_not_the_system() {
+    fn the_scheme_is_read_from_the_page_not_the_system() {
         use hlin_bridge::Scheme;
         assert_eq!(scheme_of("#0f1115", false), Scheme::Dark);
         assert_eq!(scheme_of(" #f8f9fa", true), Scheme::Light);

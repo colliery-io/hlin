@@ -1,9 +1,9 @@
 """Frontend tasks.
 
-A front end is a binary that chooses a design pack and mounts `hlin-ui`. There
-is one per pack in `examples/`, and the shell serves whichever one its
-configuration points at, so swapping the design system is a build and a config
-line rather than a change to anything in `crates/`.
+A front end is a binary that mounts `hlin-ui`, with a theme stylesheet or none.
+The shell draws no platform data (HLIN-A-0017). There is one per theme in
+`examples/`, and the shell serves whichever one its configuration points at.
+HLIN-T-0127 makes them one front end.
 
 `trunk` drives the build, because a `wasm32` target and a server binary do not
 share one crate cleanly.
@@ -17,11 +17,9 @@ import angreal
 cwd = os.path.join(angreal.get_root(), "..")
 EXAMPLES = os.path.join(cwd, "examples")
 
-#: The front ends in this repository, one per design pack. `frontend-demo` is
-#: what the repository demonstrates itself with, depending on nothing published;
-#: `frontend-aurora` draws with Colliery's Aurora; `frontend-gallery`
-#: holds both and chooses at runtime, which is a demonstration rather than a
-#: thing to deploy.
+#: The front ends in this repository, one per theme. `frontend-demo` has no
+#: theme; `frontend-aurora` has Colliery's Aurora theme; `frontend-gallery`
+#: holds both and chooses at runtime (`?theme=aurora`).
 FRONTENDS = ["frontend-demo", "frontend-aurora", "frontend-gallery"]
 DEFAULT = "frontend-demo"
 
@@ -60,7 +58,7 @@ ui = angreal.command_group(name="ui", about="commands for the frontend")
 
         ## When to use
         - Before running the shell, if you want something to look at
-        - After changing anything in crates/hlin-ui or a design pack
+        - After changing anything in crates/hlin-ui or a theme
 
         `--which frontend-aurora` builds the one drawn by Aurora.
         """,

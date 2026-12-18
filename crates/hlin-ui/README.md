@@ -1,33 +1,32 @@
 # hlin-ui
 
 The browser half of [Hlin](https://github.com/colliery-io/hlin): the surface a
-person composes, watches and shares. Everything except how the panels look.
+person composes, watches and shares.
 
-Hlin is a composition shell over independently released platforms. Each platform
-declares what it can show; the shell draws every panel through one design
-system, so consistency follows from the architecture rather than from review.
+Hlin is a composition shell over independently released platforms. The shell
+draws no platform data (decision HLIN-A-0017): each panel and each page is the
+platform's module, in its own sandboxed frame. The shell draws the chrome
+around them and its own placeholders.
 
 ## Making a front end
 
-A front end is a binary. It picks a design pack and mounts this app, and that is
-the whole of it — the picker, the grid, the stream, the time controls, the
-degradation states and the return path all come from here, and none of it knows
-which design system is drawing.
+A front end is a binary that mounts this app. The picker, the grid, the
+stream, the time controls, the module frames and the placeholders all come
+from here.
 
 ```rust
 use hlin_ui::app::App;
 use leptos::prelude::*;
-use your_pack::YourPack;
 
 fn main() {
     console_error_panic_hook::set_once();
-    leptos::mount::mount_to_body(|| view! { <App pack=YourPack /> });
+    leptos::mount::mount_to_body(|| view! { <App /> });
 }
 ```
 
-`YourPack` is anything implementing `DesignPack` from
-[`hlin-view`](https://crates.io/crates/hlin-view). Ten methods, no defaults: a
-pack that forgets a view kind does not compile.
+The look is a stylesheet. The shell's own gives each `--hlin-*` colour a
+default, light and dark. Give `theme` (CSS text) to set them; the operator's
+brand stylesheet comes after it.
 
 Build it with [Trunk](https://trunkrs.dev), which produces a `dist` directory.
 
@@ -53,12 +52,9 @@ your rebuild.
 
 ## What this crate does not decide
 
-Which panels exist, what they mean, how often they refresh, or what a click
-does. Panels come from platforms, cadence is declared by the panel and clamped
-by the shell, and a click returns a value from a closed vocabulary — `Select`,
-`Range`, `Emit`, `Control` — which the shell turns into a question for a
-platform. A pack draws; it does not get to invent interactions the shell cannot
-carry.
+Which panels exist, what they show, or what a click does. Panels come from
+platforms, and each platform's module draws its own. A module asks the shell
+for what only the shell can do, over the bridge.
 
 ## License
 

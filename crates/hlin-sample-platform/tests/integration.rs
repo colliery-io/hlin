@@ -6,10 +6,9 @@
 
 use hlin_manifest::envelope::Envelope;
 use hlin_manifest::{Class, classify_diff, parse_envelope, validate};
-use hlin_sample_platform::data::{self, Window};
-use hlin_sample_platform::manifest;
+use hlin_sample_platform::{manifest, options};
 
-use chrono::{Duration, Utc};
+use chrono::Utc;
 
 const PLATFORM: &str = "orebank";
 
@@ -58,45 +57,44 @@ fn the_manifest_round_trips_through_the_contract_crate() {
 }
 
 #[test]
-fn the_manifest_covers_the_whole_envelope_vocabulary() {
+fn every_panel_and_page_is_drawn_by_a_module() {
+    // The shell draws no platform data (HLIN-A-0017), so the reference
+    // declares none: each panel and each page names a module, and nothing else.
     let document = manifest::build(PLATFORM, false);
-    let declared: Vec<&str> = document
-        .panels
-        .iter()
-        .filter_map(|panel| panel.envelope.as_deref())
-        .collect();
 
-    for envelope in ["scalar.v1", "series.v1", "records.v1", "status.v1"] {
+    for panel in &document.panels {
+        assert!(panel.ui.is_some(), "`{}` names a module", panel.key);
+        assert!(panel.data.is_none(), "`{}` declares no data", panel.key);
+        assert!(panel.kind.is_none(), "`{}` declares no kind", panel.key);
         assert!(
-            declared.contains(&envelope),
-            "the reference should demonstrate {envelope}"
+            panel.envelope.is_none(),
+            "`{}` declares no envelope",
+            panel.key
         );
+        assert!(
+            panel.component.is_none(),
+            "`{}` asks for no component",
+            panel.key
+        );
+    }
+    for page in &document.navigation {
+        assert!(page.ui.is_some(), "page `{}` names a module", page.path);
     }
 }
 
 #[test]
-fn two_panels_share_one_endpoint_so_dedup_is_visible() {
-    // The shell deduplicates identical requests. That is invisible unless a
-    // surface can hold two panels that ask for the same thing, so the
-    // reference provides exactly that.
+fn the_contract_is_a_new_major_for_the_panels_it_removed() {
     let document = manifest::build(PLATFORM, false);
-    let throughput = document.panel("throughput").expect("panel exists");
-    let compact = document.panel("throughput-compact").expect("panel exists");
-
-    assert_eq!(throughput.data, compact.data);
-    assert_eq!(throughput.envelope, compact.envelope);
-    assert_ne!(
-        throughput.kind, compact.kind,
-        "the same data drawn two ways is the point"
+    assert_eq!(
+        document.contract_version.major, 3,
+        "removing panels is breaking (HLIN-A-0002)"
     );
 }
 
 #[test]
 fn a_select_panel_names_an_options_endpoint() {
     let document = manifest::build(PLATFORM, false);
-    let panel = document
-        .panel("throughput-by-cluster")
-        .expect("panel exists");
+    let panel = document.panel("module-context").expect("panel exists");
 
     let select = panel
         .params
@@ -117,6 +115,19 @@ fn the_breaking_manifest_is_a_violation_the_shell_can_catch() {
     let before = manifest::build(PLATFORM, false);
     let after = manifest::build(PLATFORM, true);
 
+    assert!(
+        before.panel(manifest::BREAKING_PANEL_KEY).is_some()
+            && after.panel(manifest::BREAKING_PANEL_KEY).is_none(),
+        "the breaking manifest drops `{}`",
+        manifest::BREAKING_PANEL_KEY
+    );
+    assert!(
+        before
+            .panel(manifest::BREAKING_PANEL_KEY)
+            .is_some_and(|panel| panel.ui.is_some()),
+        "the dropped panel is a module panel"
+    );
+
     let report = classify_diff(&before, &after);
     assert_eq!(report.class, Class::Breaking);
     assert!(
@@ -132,158 +143,27 @@ fn the_breaking_manifest_is_a_violation_the_shell_can_catch() {
     assert!(checked.rejected().is_empty());
 }
 
-// -- Every endpoint returns what its panel promised -----------------------
-
-fn window() -> Window {
-    let to = Utc::now();
-    Window::new(Some(to - Duration::hours(1)), Some(to), Some(60))
-}
-
-fn accepted(envelope: &Envelope, promised: &str) {
-    let json = serde_json::to_vec(envelope).expect("serialises");
-    parse_envelope(&json, promised)
-        .unwrap_or_else(|defect| panic!("{promised} should be accepted: {defect}"));
-}
+// -- The one envelope left: the choices of a select ------------------------
 
 #[test]
-fn every_endpoint_returns_the_envelope_its_panel_declared() {
-    accepted(&data::records_per_second(PLATFORM), "scalar.v1");
-    accepted(&data::throughput(PLATFORM, window()), "series.v1");
-    accepted(&data::throughput_by_cluster(PLATFORM, None), "series.v1");
-    accepted(&data::queue_depth(PLATFORM), "records.v1");
-    accepted(&data::worker_health(PLATFORM), "status.v1");
-    accepted(&data::cluster_options(PLATFORM), "options.v1");
-}
-
-#[test]
-fn the_step_hint_is_honoured() {
-    let to = Utc::now();
-    let hour = Window::new(Some(to - Duration::hours(1)), Some(to), Some(60));
-
-    let Envelope::Series(series) = data::throughput(PLATFORM, hour) else {
-        panic!("expected a series")
-    };
-
-    let points = series.series[0].points.len();
-    assert!(
-        (55..=65).contains(&points),
-        "an hour at one point per minute should be about 60 points, got {points}"
-    );
-}
-
-#[test]
-fn a_coarser_step_returns_fewer_points() {
-    let to = Utc::now();
-    let fine = Window::new(Some(to - Duration::hours(1)), Some(to), Some(60));
-    let coarse = Window::new(Some(to - Duration::hours(1)), Some(to), Some(600));
-
-    let count = |window| {
-        let Envelope::Series(series) = data::throughput(PLATFORM, window) else {
-            panic!("expected a series")
-        };
-        series.series[0].points.len()
-    };
-
-    assert!(count(fine) > count(coarse));
-}
-
-#[test]
-fn every_series_carries_a_gap_so_the_rendering_of_one_is_visible() {
-    let Envelope::Series(series) = data::throughput(PLATFORM, window()) else {
-        panic!("expected a series")
-    };
-
-    for line in &series.series {
-        assert!(
-            line.points.iter().any(|point| point.value().is_none()),
-            "series `{}` should demonstrate a gap",
-            line.name
-        );
-    }
-}
-
-#[test]
-fn data_is_deterministic_so_the_demo_is_reproducible() {
-    // The values are stable for a fixed window; `as_of` is deliberately not,
-    // because it says when the data was true and the answer is now.
-    let to = Utc::now();
-    let fixed = Window::new(Some(to - Duration::hours(1)), Some(to), Some(60));
-
-    let points = || {
-        let Envelope::Series(series) = data::throughput(PLATFORM, fixed) else {
-            panic!("expected a series")
-        };
-        series.series
-    };
-
-    assert_eq!(points(), points());
-}
-
-#[test]
-fn two_platforms_produce_different_data() {
-    let fixed = window();
-    let Envelope::Series(one) = data::throughput("orebank", fixed) else {
-        panic!("expected a series")
-    };
-    let Envelope::Series(other) = data::throughput("stampmill", fixed) else {
-        panic!("expected a series")
-    };
-
-    assert_ne!(one.series[0].name, other.series[0].name);
-    assert_ne!(one.series[0].points, other.series[0].points);
-}
-
-#[test]
-fn the_select_narrows_what_comes_back() {
-    let clusters = data::clusters(PLATFORM);
-
-    // Compared by the level each cluster sits at rather than point for point.
-    // This endpoint answers a window that ends *now*, so two calls never carry
-    // the same timestamps and comparing the arrays would only ever be testing
-    // how fast the machine is. What identifies a cluster is the level, and that
-    // holds whenever the call was made.
-    let level = |cluster: Option<&str>| {
-        let Envelope::Series(series) = data::throughput_by_cluster(PLATFORM, cluster) else {
-            panic!("expected a series")
-        };
-        let points = &series.series[0].points;
-        let total: f64 = points.iter().filter_map(|point| point.1).sum();
-        (total / points.len() as f64).round()
-    };
-
-    // Compared with a tolerance, because the window ends at *now*: two calls
-    // are two slightly different windows, so the same cluster's level drifts a
-    // little between them. Clusters sit ninety apart by construction, so a few
-    // units of drift cannot be mistaken for a different cluster — and asserting
-    // exact equality made this fail only under load, which is the worst kind of
-    // test to own.
-    let drift = 20.0;
-
-    assert!(
-        (level(None) - level(Some(&clusters[1].0))).abs() > drift,
-        "choosing a different cluster should change the data"
-    );
-
-    // An unknown selection falls back to the platform's own default rather
-    // than failing, which is what the parameter vocabulary asks of a platform.
-    assert!(
-        (level(Some("no-such-cluster")) - level(None)).abs() < drift,
-        "an unknown cluster should give the platform's default back"
-    );
+fn the_options_endpoint_returns_options_v1() {
+    let json = serde_json::to_vec(&options::cluster_options(PLATFORM)).expect("serialises");
+    parse_envelope(&json, "options.v1")
+        .unwrap_or_else(|defect| panic!("options.v1 should be accepted: {defect}"));
 }
 
 #[test]
 fn the_options_endpoint_offers_what_the_select_accepts() {
-    let Envelope::Options(options) = data::cluster_options(PLATFORM) else {
+    let Envelope::Options(offered) = options::cluster_options(PLATFORM) else {
         panic!("expected options")
     };
-    let offered: Vec<&str> = options
+    let offered: Vec<&str> = offered
         .options
         .iter()
         .map(|choice| choice.value.as_str())
         .collect();
 
-    for (value, _) in data::clusters(PLATFORM) {
+    for (value, _) in options::clusters(PLATFORM) {
         assert!(offered.contains(&value.as_str()));
     }
 }
@@ -332,7 +212,6 @@ async fn serving() -> (
         name: PLATFORM.to_string(),
         breaking: false,
         identity: hlin_sample_platform::IdentityMode::Open,
-        restricted_panel_group: None,
         changes: changes.clone(),
         annotations: std::sync::Arc::new(hlin_sample_platform::annotations::Annotations::new()),
         built: hlin_sample_platform::built::Built::none(),
@@ -380,29 +259,16 @@ async fn watch_for(
 }
 
 #[tokio::test]
-async fn the_manifest_says_where_its_events_are_and_which_panels_it_reports_on() {
+async fn the_manifest_says_where_its_events_are() {
     let document = manifest::build(PLATFORM, false);
-
     assert_eq!(document.events.as_deref(), Some("api/events"));
 
-    let pushed: Vec<&str> = document
-        .panels
-        .iter()
-        .filter(|panel| panel.pushed)
-        .map(|panel| panel.key.as_str())
-        .collect();
-
-    let mut declared = pushed.clone();
-    declared.sort_unstable();
-    let mut kept = hlin_sample_platform::changes::PUSHED_PANELS.to_vec();
-    kept.sort_unstable();
-
-    assert_eq!(
-        declared, kept,
-        "only the panels whose data this platform actually keeps may claim to be \
-         reported on; the rest are derived from the clock and it could not honestly \
-         say when they changed"
-    );
+    for panel in hlin_sample_platform::changes::REPORTED {
+        assert!(
+            document.panel(panel).is_some(),
+            "the stream announces only panels this platform offers, and `{panel}` is not one"
+        );
+    }
 }
 
 #[tokio::test]
@@ -426,27 +292,22 @@ async fn a_change_reaches_a_subscriber_as_an_event() {
     );
 
     // Given after the subscription exists, which is the order a shell relies on.
-    changes.completed_a_batch();
+    changes.announce(hlin_sample_platform::changes::ANNOTATIONS);
 
     let seen = watch_for(stream, "changed", std::time::Duration::from_secs(5))
         .await
         .expect("the change was announced");
 
     assert!(seen.contains("event: changed"), "{seen}");
-    assert!(seen.contains(r#""panel":"batches""#), "{seen}");
-    assert!(
-        !seen.contains("value"),
-        "an event must carry news, not data — a frame is a property of a panel \
-         *and* its viewer, which this platform cannot know: {seen}"
-    );
+    assert!(seen.contains(r#""panel":"annotations""#), "{seen}");
 }
 
 #[tokio::test]
-async fn the_data_is_already_changed_when_the_event_arrives() {
-    // The race a push-capable platform has to get right. A shell that refetches
-    // the instant it is told must not read the old value and then wait for the
-    // relaxed interval before trying again.
-    let (base, changes) = serving().await;
+async fn a_pinned_note_is_announced_after_it_is_stored() {
+    // The race a platform has to get right: a module that reads again the
+    // instant it is told must read the new note, not the old list.
+    let (base, _changes) = serving().await;
+    use hlin_sample_platform::annotations::{PATH, PIN};
 
     let stream = reqwest::Client::new()
         .get(format!("{base}/api/events"))
@@ -454,22 +315,34 @@ async fn the_data_is_already_changed_when_the_event_arrives() {
         .await
         .unwrap();
 
-    changes.completed_a_batch();
-    watch_for(stream, "changed", std::time::Duration::from_secs(5))
+    let pinned = reqwest::Client::new()
+        .post(format!("{base}{PIN}"))
+        .header("Idempotency-Key", "k-announce")
+        .body(r#"{"text":"deployed 4.2"}"#)
+        .send()
         .await
-        .expect("the change was announced");
+        .unwrap();
+    assert_eq!(pinned.status(), 201);
 
-    let value: serde_json::Value = reqwest::get(format!("{base}/api/hlin/batches"))
+    let seen = watch_for(stream, "changed", std::time::Duration::from_secs(5))
+        .await
+        .expect("the pin was announced");
+    assert!(seen.contains(r#""panel":"annotations""#), "{seen}");
+    assert!(
+        !seen.contains("deployed"),
+        "an event carries news, not data: {seen}"
+    );
+
+    let read: serde_json::Value = reqwest::get(format!("{base}{PATH}"))
         .await
         .unwrap()
         .json()
         .await
         .unwrap();
-
     assert_eq!(
-        value.get("value").and_then(serde_json::Value::as_u64),
+        read["annotations"].as_array().map(Vec::len),
         Some(1),
-        "the write must land before the announcement: {value}"
+        "the write lands before the announcement: {read}"
     );
 }
 
@@ -490,7 +363,7 @@ async fn many_shells_may_watch_one_platform() {
         );
     }
 
-    changes.completed_a_batch();
+    changes.announce(hlin_sample_platform::changes::ANNOTATIONS);
 
     for stream in streams {
         assert!(
@@ -603,7 +476,6 @@ async fn a_note_is_pinned_as_the_viewer_once_and_only_with_a_token_bound_to_it()
         identity: hlin_sample_platform::IdentityMode::Token {
             verifier: std::sync::Arc::new(Verifier::with_keys("hlin", shell.jwks())),
         },
-        restricted_panel_group: None,
         changes: hlin_sample_platform::changes::Changes::new(),
         annotations: std::sync::Arc::new(hlin_sample_platform::annotations::Annotations::new()),
         built: hlin_sample_platform::built::Built::none(),
