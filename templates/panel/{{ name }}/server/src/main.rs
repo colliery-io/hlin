@@ -20,7 +20,7 @@ const PANEL: &str = "{{ name }}";
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let manifest = serde_json::from_value(json!({
-        "schema_version": 1, "contract_version": "1.1.0",
+        "schema_version": 2, "contract_version": "1.1.0",
         "platform": { "id": PANEL, "name": "{{ title }}" },
         "panels": [{ "key": PANEL, "title": "{{ title }}",
                      "ui": { "entry": format!("/ui/{PANEL}/index.html"), "bridge": 1 }{% if example == "chart" %},
