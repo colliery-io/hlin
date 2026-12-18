@@ -7,7 +7,8 @@
 //!
 //! Everything here runs against a fake manifest client and the in-memory
 //! store, so the registry's behaviour is tested without a network or a
-//! database.
+//! database. The one case that depends on the store's columns, an upgrade of
+//! the contract hash version, also runs against Postgres when one answers.
 
 use std::sync::Arc;
 
@@ -16,7 +17,7 @@ use hlin::config::{AuthConfig, Config, PlatformConfig, Timings};
 use hlin::identity::CredentialConfig;
 use hlin::manifest_client::{Fetched, ManifestClient};
 use hlin::registry::Registry;
-use hlin::store::{MemoryStore, Store};
+use hlin::store::{MemoryStore, PlatformSnapshot, PostgresStore, Store};
 use hlin_manifest::Manifest;
 use tokio::sync::Mutex;
 
@@ -50,11 +51,16 @@ impl ManifestClient for Handle {
 }
 
 fn manifest(version: &str, panels: &str) -> Manifest {
+    manifest_of(PLATFORM, version, panels)
+}
+
+fn manifest_of(platform: &str, version: &str, panels: &str) -> Manifest {
     hlin_manifest::parse_str(&format!(
         r#"{{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "{version}",
-          "platform": {{ "id": "{PLATFORM}", "name": "Orebank" }},
+          "platform": {{ "id": "{platform}", "name": "Orebank" }},
+          "assets": "/ui/",
           "panels": [{panels}],
           "health": "api/health"
         }}"#
@@ -63,18 +69,22 @@ fn manifest(version: &str, panels: &str) -> Manifest {
 }
 
 const TWO_PANELS: &str = r#"
-    { "key": "throughput", "title": "Throughput", "kind": "timeseries",
-      "envelope": "series.v1", "data": "api/throughput" },
-    { "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-      "envelope": "scalar.v1", "data": "api/queue-depth" }
+    { "key": "throughput", "title": "Throughput",
+      "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 } },
+    { "key": "queue-depth", "title": "Queue depth",
+      "ui": { "entry": "/ui/queue-depth/index.html", "bridge": 1 } }
 "#;
 
 const ONE_PANEL: &str = r#"
-    { "key": "throughput", "title": "Throughput", "kind": "timeseries",
-      "envelope": "series.v1", "data": "api/throughput" }
+    { "key": "throughput", "title": "Throughput",
+      "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 } }
 "#;
 
 fn config(debounce: i32) -> Config {
+    config_for(PLATFORM, debounce)
+}
+
+fn config_for(platform: &str, debounce: i32) -> Config {
     Config {
         public_url: None,
         modules: Default::default(),
@@ -99,7 +109,7 @@ fn config(debounce: i32) -> Config {
         },
         platforms: vec![PlatformConfig {
             modules: Default::default(),
-            id: PLATFORM.to_string(),
+            id: platform.to_string(),
             base_url: "http://127.0.0.1:9999".to_string(),
             auth: CredentialConfig::HlinToken,
         }],
@@ -142,10 +152,10 @@ async fn a_platform_is_known_once_it_has_been_asked() {
 }
 
 #[tokio::test]
-async fn a_panel_drawn_only_by_its_module_is_offered_beside_one_the_shell_can_draw() {
-    // The page mounts modules, so a panel that is its module or nothing can be
-    // put on a surface. It has no endpoint, so nothing looking a panel up by
-    // the data it serves can find it.
+async fn a_panel_is_offered_by_its_module_and_one_without_is_not() {
+    // A panel is its module (HLIN-A-0017). A panel that still sends the old
+    // data fields beside its module is offered, the fields ignored; a panel
+    // with data and no module is refused.
     let document = hlin_manifest::parse_str(&format!(
         r#"{{
           "schema_version": 1,
@@ -157,7 +167,9 @@ async fn a_panel_drawn_only_by_its_module_is_offered_beside_one_the_shell_can_dr
                "ui": {{ "entry": "/ui/board/index.html", "bridge": 1 }} }},
             {{ "key": "throughput", "title": "Throughput",
                "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }},
-               "kind": "timeseries", "envelope": "series.v1", "data": "api/throughput" }}
+               "kind": "timeseries", "envelope": "series.v1", "data": "api/throughput" }},
+            {{ "key": "queue-depth", "title": "Queue depth",
+               "kind": "stat", "envelope": "scalar.v1", "data": "api/queue-depth" }}
           ],
           "health": "api/health"
         }}"#
@@ -178,6 +190,7 @@ async fn a_panel_drawn_only_by_its_module_is_offered_beside_one_the_shell_can_dr
         .collect();
     assert_eq!(offered, ["board", "throughput"]);
     assert!(view.panel("board").is_some());
+    assert!(view.panel("queue-depth").is_none());
 }
 
 #[tokio::test]
@@ -210,7 +223,7 @@ async fn a_platform_that_does_not_answer_keeps_the_panels_it_had() {
 #[tokio::test]
 async fn a_malformed_manifest_offers_no_panels_but_is_not_an_error() {
     let wrong_platform = hlin_manifest::parse_str(
-        r#"{ "schema_version": 1, "contract_version": "1.0.0",
+        r#"{ "schema_version": 2, "contract_version": "1.0.0",
              "platform": { "id": "somebody-else", "name": "Other" },
              "health": "api/health" }"#,
     )
@@ -476,5 +489,163 @@ async fn a_violation_is_written_down_and_survives_a_restart() {
         after.expect("the violation survived the restart").declared,
         "1.0.0",
         "a violation that only lived in the log would be gone here"
+    );
+}
+
+// -- An upgrade of the contract hash version ----------------------------------
+
+/// A row as a shell before contract hash version 2 left it: the old canonical
+/// form, and a manifest of schema version 1 with the data form.
+fn remembered_before_the_upgrade(platform: &str) -> PlatformSnapshot {
+    let old = serde_json::json!({
+        "schema_version": 1,
+        "contract_version": "1.0.0",
+        "platform": { "id": platform, "name": "Orebank" },
+        "assets": "/ui/",
+        "panels": [
+            { "key": "throughput", "title": "Throughput", "kind": "timeseries",
+              "envelope": "series.v1", "data": "api/throughput",
+              "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 } },
+            { "key": "queue-depth", "title": "Queue depth", "kind": "stat",
+              "envelope": "scalar.v1", "data": "api/queue-depth",
+              "ui": { "entry": "/ui/queue-depth/index.html", "bridge": 1 } }
+        ],
+        "health": "api/health"
+    });
+    PlatformSnapshot {
+        platform_id: platform.to_string(),
+        manifest: old,
+        contract_hash: "a-hash-of-the-old-canonical-form".to_string(),
+        contract_hash_version: 1,
+        contract_version: "1.0.0".to_string(),
+        observed_at: chrono::Utc::now(),
+        consecutive_observations: 5,
+        last_violation: None,
+    }
+}
+
+/// The first poll after an upgrade re-baselines and judges nothing, even a
+/// change that would be a violation; the poll after is judged as always.
+async fn an_upgrade_is_rebaselined_not_flagged(store: Arc<dyn Store>, platform: &str) {
+    // Debounce 1, so a change is judged on the poll that sees it: the case
+    // most likely to raise a violation by mistake.
+    let config = config_for(platform, 1);
+    let base = "http://127.0.0.1:9999";
+
+    // A panel removed with the version left alone: a violation, if judged.
+    let client = Scripted::new(Fetched::Document(Box::new(manifest_of(
+        platform, "1.0.0", ONE_PANEL,
+    ))));
+    let upgraded = build_registry(&config, store.clone(), client.clone());
+    assert_eq!(upgraded.restore().await.expect("restores"), 1);
+
+    upgraded.poll_one(platform, base).await;
+    {
+        let views = upgraded.views().await;
+        let view = views.get(platform).unwrap();
+        assert!(
+            view.last_violation.is_none(),
+            "an upgrade of the shell is not a platform's breaking change"
+        );
+        assert_eq!(
+            view.contract_hash.as_deref(),
+            Some(hlin_manifest::contract_hash(&manifest_of(platform, "1.0.0", ONE_PANEL)).as_str()),
+            "the new hash is the baseline"
+        );
+    }
+    let stored = store
+        .platform_snapshot(platform)
+        .await
+        .unwrap()
+        .expect("remembered");
+    assert_eq!(
+        stored.contract_hash_version,
+        hlin_manifest::CONTRACT_HASH_VERSION as i32
+    );
+    assert_eq!(
+        stored.consecutive_observations, 1,
+        "a hash of another version is a new contract, not a repeat"
+    );
+
+    // From here on the rule is the usual one.
+    client
+        .serve(Fetched::Document(Box::new(manifest_of(
+            platform, "1.0.0", "",
+        ))))
+        .await;
+    upgraded.poll_one(platform, base).await;
+    let views = upgraded.views().await;
+    let violation = views
+        .get(platform)
+        .unwrap()
+        .last_violation
+        .clone()
+        .expect("the next breaking change is judged");
+    assert_eq!(violation.expected_major, 2);
+}
+
+#[tokio::test]
+async fn an_upgrade_of_the_contract_hash_is_rebaselined_not_flagged() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::new());
+    store
+        .observe_platform(remembered_before_the_upgrade(PLATFORM))
+        .await
+        .unwrap();
+    an_upgrade_is_rebaselined_not_flagged(store, PLATFORM).await;
+}
+
+/// The same, against Postgres, with the row written as a shell before the
+/// upgrade wrote it: without the `contract_hash_version` column, which the
+/// migration defaults to 1.
+#[tokio::test]
+async fn an_upgrade_of_the_contract_hash_is_rebaselined_not_flagged_in_postgres() {
+    let url = std::env::var("HLIN_TEST_DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://hlin:hlin@localhost:55432/hlin".to_string());
+    let connected = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        PostgresStore::connect(&url),
+    )
+    .await;
+    let postgres = match connected {
+        Ok(Ok(store)) => store,
+        Ok(Err(error)) => return no_database(&url, &error.to_string()),
+        Err(_) => return no_database(&url, "connecting timed out"),
+    };
+
+    let platform = format!("upgraded-{}", uuid::Uuid::new_v4().simple());
+    let old = remembered_before_the_upgrade(&platform);
+    sqlx::query(
+        "INSERT INTO platforms (platform_id, manifest, contract_hash, contract_version, \
+                                observed_at, consecutive_observations)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(&old.platform_id)
+    .bind(&old.manifest)
+    .bind(&old.contract_hash)
+    .bind(&old.contract_version)
+    .bind(old.observed_at)
+    .bind(old.consecutive_observations)
+    .execute(postgres.pool())
+    .await
+    .expect("an old row is written");
+
+    let store: Arc<dyn Store> = Arc::new(postgres);
+    let remembered = store.platform_snapshot(&platform).await.unwrap().unwrap();
+    assert_eq!(
+        remembered.contract_hash_version, 1,
+        "a row from before the column reads as version 1"
+    );
+
+    an_upgrade_is_rebaselined_not_flagged(store.clone(), &platform).await;
+    store.forget_platform(&platform).await.unwrap();
+}
+
+fn no_database(url: &str, reason: &str) {
+    if std::env::var("HLIN_REQUIRE_DATABASE").is_ok_and(|value| value != "0" && !value.is_empty()) {
+        panic!("HLIN_REQUIRE_DATABASE is set but no database answered at {url}: {reason}");
+    }
+    eprintln!(
+        "\n  SKIPPED: the Postgres upgrade case — no database at {url} ({reason})\n\
+         \x20 Start one with `angreal db up`.\n"
     );
 }

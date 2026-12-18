@@ -47,6 +47,15 @@ pub struct PlatformSnapshot {
     /// The fingerprint the shell computed over its contract content.
     pub contract_hash: String,
 
+    /// The version of the canonical form `contract_hash` was taken over
+    /// ([`hlin_manifest::CONTRACT_HASH_VERSION`] when this shell wrote it).
+    ///
+    /// A hash of another version is not comparable. The registry takes the
+    /// new hash as its baseline and judges nothing on that poll, so an upgrade
+    /// that moves every platform's hash raises no violation. Rows written
+    /// before the column existed read as 1.
+    pub contract_hash_version: i32,
+
     /// The version the platform declared.
     pub contract_version: String,
 
@@ -274,20 +283,11 @@ pub struct PanelInstance {
     /// The panel's key in that platform's manifest.
     pub panel_key: String,
 
-    /// The kind the viewer chose, where it differs from the manifest default.
-    ///
-    /// `None` means "whatever the manifest says", so a platform changing its
-    /// default reaches everyone who did not override it.
-    pub kind_override: Option<String>,
-
     /// The title the viewer chose, where it differs from the manifest default.
     pub title_override: Option<String>,
 
     /// Values for this instance's own parameters.
     pub selections: Value,
-
-    /// Composition-level customisations, such as thresholds.
-    pub customizations: Value,
 
     /// Where it sits on the surface.
     pub position: Value,
@@ -308,10 +308,8 @@ impl PanelInstance {
             id: Uuid::new_v4(),
             platform_id: platform_id.into(),
             panel_key: panel_key.into(),
-            kind_override: None,
             title_override: None,
             selections: Value::Object(Default::default()),
-            customizations: Value::Object(Default::default()),
             position,
             created_at: Utc::now(),
         }
@@ -388,4 +386,34 @@ pub struct PendingLogin {
 
     /// After which this sign-in is abandoned rather than merely unfinished.
     pub expires_at: DateTime<Utc>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panel_stored_with_a_chosen_kind_and_thresholds_still_loads() {
+        // A layout keeps no chosen kind and no thresholds (HLIN-A-0017). An
+        // item stored before still reads; the old fields are dropped.
+        let stored = serde_json::json!({
+            "type": "panel",
+            "id": "6f1c2a52-8d0e-4c41-9a51-0b3e7d2f4a10",
+            "platform_id": "orebank",
+            "panel_key": "queue-depth",
+            "kind_override": "gauge",
+            "title_override": null,
+            "selections": {},
+            "customizations": { "threshold": 90 },
+            "position": { "x": 0, "y": 0, "w": 4, "h": 3 },
+            "created_at": "2026-10-01T00:00:00Z"
+        });
+        let item: LayoutItem = serde_json::from_value(stored).expect("an old item reads");
+        let panel = item.as_panel().expect("a panel");
+        assert_eq!(panel.reference(), "orebank/queue-depth");
+
+        let written = serde_json::to_value(&item).expect("it writes");
+        assert!(written.get("kind_override").is_none(), "{written}");
+        assert!(written.get("customizations").is_none(), "{written}");
+    }
 }

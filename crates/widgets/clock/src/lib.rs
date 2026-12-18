@@ -2,8 +2,7 @@
 //!
 //! Not shared: each person keeps their own list of cities, and nobody else's
 //! changes when they change it. Writes are still announced, as every widget's
-//! are, so the same person's other browser agrees; the panel does not declare
-//! `pushed`, because nothing one person does is news to anybody else.
+//! are, so the same person's other browser agrees.
 //!
 //! The module ticks by itself. It is sent each city's current UTC offset, and
 //! adds it to the browser's clock, so the zone database stays on the server
@@ -184,7 +183,6 @@ pub fn widget() -> Widget {
         icon: "clock",
         title: "World clocks",
         description: "The time where your colleagues are",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

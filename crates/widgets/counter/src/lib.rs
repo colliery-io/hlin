@@ -82,7 +82,6 @@ pub fn widget() -> Widget {
         icon: "hash",
         title: "Counter",
         description: "A number anyone can bump",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

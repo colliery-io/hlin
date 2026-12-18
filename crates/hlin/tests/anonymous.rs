@@ -43,12 +43,13 @@ impl ManifestClient for Everywhere {
 fn manifest() -> Manifest {
     hlin_manifest::parse_str(&format!(
         r#"{{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "1.0.0",
           "platform": {{ "id": "{PLATFORM}", "name": "Orebank" }},
+          "assets": "/ui/",
           "panels": [
-            {{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-               "envelope": "series.v1", "data": "api/throughput" }}
+            {{ "key": "throughput", "title": "Throughput",
+               "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }} }}
           ],
           "health": "api/health"
         }}"#

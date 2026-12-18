@@ -8,17 +8,20 @@ use hlin_manifest::manifest::SUPPORTED_SCHEMA_VERSION;
 use hlin_manifest::params::ParamDefect;
 use hlin_manifest::path::PathDefect;
 use hlin_manifest::{
-    DocumentDefect, Manifest, PanelDefect, contract_content, contract_hash, parse_str, validate,
+    DocumentDefect, Manifest, ModuleDefect, PanelDefect, contract_content, contract_hash,
+    parse_str, validate,
 };
 
 const SPEC_EXAMPLE: &str = include_str!("fixtures/spec-example.json");
+const SCHEMA_V1_EXAMPLE: &str = include_str!("fixtures/schema-v1-example.json");
 
 fn manifest_with(panels: &str) -> Manifest {
     parse_str(&format!(
         r#"{{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "1.0.0",
           "platform": {{ "id": "orebank", "name": "Orebank" }},
+          "assets": "/ui/",
           "panels": [{panels}],
           "health": "api/health"
         }}"#
@@ -28,8 +31,8 @@ fn manifest_with(panels: &str) -> Manifest {
 
 fn panel(fields: &str) -> String {
     format!(
-        r#"{{ "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-             "envelope": "scalar.v1", "data": "api/hlin/queue-depth"{fields} }}"#
+        r#"{{ "key": "queue-depth", "title": "Queue depth",
+             "ui": {{ "entry": "/ui/queue-depth/index.html", "bridge": 1 }}{fields} }}"#
     )
 }
 
@@ -46,13 +49,12 @@ fn the_specifications_example_round_trips() {
 #[test]
 fn unknown_fields_are_preserved_at_every_level() {
     let document = r#"{
-      "schema_version": 1,
+      "schema_version": 2,
       "contract_version": "1.0.0",
       "platform": { "id": "orebank", "name": "Orebank", "tier": "gold" },
       "navigation": [{ "label": "Ingest", "path": "ingest", "badge": "new" }],
       "panels": [{
-        "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-        "envelope": "scalar.v1", "data": "api/hlin/queue-depth",
+        "key": "queue-depth", "title": "Queue depth", "ui": { "entry": "/ui/queue-depth/index.html", "bridge": 1 },
         "refresh_hint": 30,
         "lifecycle": { "status": "active", "note": "stable since 2024" }
       }],
@@ -134,7 +136,7 @@ fn a_health_path_pointing_off_the_platform_is_malformed() {
 #[test]
 fn a_newer_schema_version_is_read_rather_than_rejected() {
     let document = SPEC_EXAMPLE.replace(
-        r#""schema_version": 1"#,
+        r#""schema_version": 2"#,
         &format!(r#""schema_version": {}"#, SUPPORTED_SCHEMA_VERSION + 5),
     );
     let manifest = parse_str(&document).unwrap();
@@ -153,12 +155,10 @@ fn a_newer_schema_version_is_read_rather_than_rejected() {
 fn one_defective_panel_rejects_only_itself() {
     let manifest = manifest_with(
         r#"
-        { "key": "good-one", "title": "Good", "kind": "stat",
-          "envelope": "scalar.v1", "data": "api/a" },
-        { "key": "bad-path", "title": "Bad", "kind": "stat",
-          "envelope": "scalar.v1", "data": "https://elsewhere/b" },
-        { "key": "good-two", "title": "Good", "kind": "stat",
-          "envelope": "scalar.v1", "data": "api/c" }
+        { "key": "good-one", "title": "Good", "ui": { "entry": "/ui/a/index.html", "bridge": 1 } },
+        { "key": "bad-path", "title": "Bad",
+          "ui": { "entry": "https://elsewhere/b/index.html", "bridge": 1 } },
+        { "key": "good-two", "title": "Good", "ui": { "entry": "/ui/c/index.html", "bridge": 1 } }
     "#,
     );
     let checked = validate(&manifest, "orebank");
@@ -167,10 +167,7 @@ fn one_defective_panel_rejects_only_itself() {
     assert_eq!(checked.rejected().len(), 1);
     assert!(matches!(
         checked.rejected()[0].1,
-        PanelDefect::InvalidDataPath {
-            defect: PathDefect::AbsoluteUrl,
-            ..
-        }
+        PanelDefect::Module(ModuleDefect::InvalidEntry { .. })
     ));
 }
 
@@ -178,12 +175,9 @@ fn one_defective_panel_rejects_only_itself() {
 fn a_contested_key_rejects_every_claimant() {
     let manifest = manifest_with(
         r#"
-        { "key": "queue-depth", "title": "First", "kind": "stat",
-          "envelope": "scalar.v1", "data": "api/a" },
-        { "key": "queue-depth", "title": "Second", "kind": "stat",
-          "envelope": "scalar.v1", "data": "api/b" },
-        { "key": "untouched", "title": "Other", "kind": "stat",
-          "envelope": "scalar.v1", "data": "api/c" }
+        { "key": "queue-depth", "title": "First", "ui": { "entry": "/ui/a/index.html", "bridge": 1 } },
+        { "key": "queue-depth", "title": "Second", "ui": { "entry": "/ui/b/index.html", "bridge": 1 } },
+        { "key": "untouched", "title": "Other", "ui": { "entry": "/ui/c/index.html", "bridge": 1 } }
     "#,
     );
     let checked = validate(&manifest, "orebank");
@@ -291,17 +285,15 @@ fn the_fingerprint_ignores_how_the_document_was_written() {
 fn the_fingerprint_ignores_panel_order_and_parameter_order() {
     let one = manifest_with(
         r#"
-        { "key": "alpha", "title": "A", "kind": "stat", "envelope": "scalar.v1",
-          "data": "api/a",
+        { "key": "alpha", "title": "A", "ui": { "entry": "/ui/a/index.html", "bridge": 1 },
           "params": ["time_range", { "param": "select", "id": "cluster", "label": "C", "options": "api/c" }] },
-        { "key": "beta", "title": "B", "kind": "stat", "envelope": "scalar.v1", "data": "api/b" }
+        { "key": "beta", "title": "B", "ui": { "entry": "/ui/b/index.html", "bridge": 1 } }
     "#,
     );
     let other = manifest_with(
         r#"
-        { "key": "beta", "title": "B", "kind": "stat", "envelope": "scalar.v1", "data": "api/b" },
-        { "key": "alpha", "title": "A", "kind": "stat", "envelope": "scalar.v1",
-          "data": "api/a",
+        { "key": "beta", "title": "B", "ui": { "entry": "/ui/b/index.html", "bridge": 1 } },
+        { "key": "alpha", "title": "A", "ui": { "entry": "/ui/a/index.html", "bridge": 1 },
           "params": [{ "param": "select", "id": "cluster", "label": "C", "options": "api/c" }, "time_range"] }
     "#,
     );
@@ -313,7 +305,6 @@ fn the_fingerprint_ignores_presentation_and_the_declared_version() {
     let base = parse_str(SPEC_EXAMPLE).unwrap();
 
     let cases = [
-        (r#""kind": "timeseries""#, r#""kind": "table""#),
         (
             r#""title": "Ingest throughput""#,
             r#""title": "Throughput, ingest""#,
@@ -347,10 +338,9 @@ fn the_fingerprint_moves_when_the_promise_moves() {
     let base = parse_str(SPEC_EXAMPLE).unwrap();
 
     let cases = [
-        (r#""envelope": "series.v1""#, r#""envelope": "records.v1""#),
         (
-            r#""data": "api/hlin/queue-depth""#,
-            r#""data": "api/hlin/depth""#,
+            r#""entry": "/ui/queue-depth/index.html""#,
+            r#""entry": "/ui/depth/index.html""#,
         ),
         (r#""key": "queue-depth","#, r#""key": "depth-of-queue","#),
         (r#""sunset": "2026-12-01""#, r#""sunset": "2026-11-01""#),
@@ -377,7 +367,7 @@ fn contract_content_materialises_defaults_and_drops_the_rest() {
 
     let mut keys: Vec<&str> = only.keys().map(String::as_str).collect();
     keys.sort();
-    assert_eq!(keys, ["data", "envelope", "key", "lifecycle", "params"]);
+    assert_eq!(keys, ["key", "lifecycle", "params", "ui"]);
 
     assert_eq!(only["params"], serde_json::json!([]));
     assert_eq!(only["lifecycle"], serde_json::json!({ "status": "active" }));
@@ -449,11 +439,10 @@ fn a_number_in_an_unknown_parameter_field_is_fingerprinted_stably() {
     let with_number = |literal: &str| {
         parse_str(&format!(
             r#"{{
-              "schema_version": 1, "contract_version": "1.0.0",
+              "schema_version": 2, "contract_version": "1.0.0",
               "platform": {{ "id": "orebank", "name": "Orebank" }},
               "panels": [{{
-                "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-                "envelope": "scalar.v1", "data": "api/q",
+                "key": "queue-depth", "title": "Queue depth", "ui": {{ "entry": "/ui/q/index.html", "bridge": 1 }},
                 "params": [{{ "param": "select", "id": "cluster", "label": "C",
                               "options": "api/c", "page_size": {literal} }}]
               }}],
@@ -474,35 +463,96 @@ fn a_number_in_an_unknown_parameter_field_is_fingerprinted_stably() {
     );
 }
 
+// -- The data form is gone (HLIN-A-0017) ----------------------------------
+
 #[test]
-fn a_panel_cannot_declare_a_parameter_envelope() {
-    // `options.v1` is what a `select` control reads, not what a panel shows.
-    // No view kind draws one, so a panel declaring it would be a panel nobody
-    // can render meaningfully.
+fn a_panel_without_a_module_is_refused_by_name() {
     let manifest = manifest_with(
-        r#"{ "key": "clusters", "title": "Clusters", "kind": "table",
-             "envelope": "options.v1", "data": "api/hlin/clusters" }"#,
+        r#"
+        { "key": "with-module", "title": "Kept", "ui": { "entry": "/ui/a/index.html", "bridge": 1 } },
+        { "key": "data-only", "title": "Gone", "kind": "stat", "envelope": "scalar.v1", "data": "api/b" },
+        { "key": "bare", "title": "Nothing" }
+    "#,
     );
     let checked = validate(&manifest, "orebank");
+    assert!(checked.is_document_valid());
+    assert_eq!(checked.accepted_keys(), ["with-module"]);
+
+    let rejected = checked.rejected();
     assert_eq!(
-        checked.rejected()[0].1,
-        &PanelDefect::NotAPanelEnvelope {
-            declared: "options.v1".to_string()
-        }
+        rejected,
+        [
+            (
+                "data-only",
+                &PanelDefect::NoModule {
+                    key: "data-only".to_string()
+                }
+            ),
+            (
+                "bare",
+                &PanelDefect::NoModule {
+                    key: "bare".to_string()
+                }
+            ),
+        ]
+    );
+    let message = rejected[0].1.to_string();
+    assert!(message.contains("`data-only`"), "{message}");
+    assert!(message.contains("`ui`"), "{message}");
+}
+
+#[test]
+fn a_removed_field_is_read_and_ignored() {
+    // A platform that still sends the fields of schema version 1 is not
+    // malformed: each one is an unknown field, kept and ignored.
+    let removed = [
+        "kind",
+        "envelope",
+        "data",
+        "refresh_ms",
+        "pushed",
+        "component",
+    ];
+    let with_all = manifest_with(&panel(
+        r#", "kind": "stat", "envelope": "scalar.v1", "data": "api/hlin/queue-depth",
+           "refresh_ms": 5000, "pushed": true, "component": "Gauge""#,
+    ));
+    let without = manifest_with(&panel(""));
+
+    let checked = validate(&with_all, "orebank");
+    assert!(checked.is_document_valid());
+    assert_eq!(checked.accepted_keys(), ["queue-depth"]);
+    for field in removed {
+        assert!(
+            with_all.panels[0].extra.contains_key(field),
+            "`{field}` is kept as an unknown field"
+        );
+    }
+    assert_eq!(contract_hash(&with_all), contract_hash(&without));
+    assert_eq!(contract_content(&with_all), contract_content(&without));
+}
+
+#[test]
+fn a_schema_version_1_manifest_is_still_read() {
+    // The example of the old specification: every panel is data only, so
+    // each is refused, by name, and the document stands.
+    let manifest = parse_str(SCHEMA_V1_EXAMPLE).expect("a version 1 manifest parses");
+    let checked = validate(&manifest, "orebank");
+    assert!(checked.is_document_valid());
+    assert!(checked.accepted_keys().is_empty());
+    assert_eq!(checked.rejected().len(), 3);
+    assert!(
+        checked
+            .rejected()
+            .iter()
+            .all(|(_, defect)| matches!(defect, PanelDefect::NoModule { .. }))
     );
 }
 
 #[test]
-fn a_panel_may_declare_an_envelope_this_shell_has_not_learned_yet() {
-    // The envelope vocabulary grows at platform speed. A panel naming a newer
-    // envelope stays in the picker and fails when its data arrives, rather
-    // than disappearing because this shell is behind.
-    let manifest = manifest_with(
-        r#"{ "key": "latency", "title": "Latency", "kind": "timeseries",
-             "envelope": "distribution.v1", "data": "api/hlin/latency" }"#,
-    );
-    let checked = validate(&manifest, "orebank");
-    assert_eq!(checked.accepted_keys(), ["latency"]);
+fn the_schema_version_is_raised_for_the_change() {
+    assert_eq!(SUPPORTED_SCHEMA_VERSION, 2);
+    assert_eq!(hlin_manifest::CONTRACT_HASH_VERSION, 2);
 }
 
 // -- Event streams (HLIN-S-0006) -------------------------------------------
@@ -539,34 +589,12 @@ fn declaring_an_event_stream_is_not_a_contract_change() {
 }
 
 #[test]
-fn a_panel_saying_it_is_pushed_is_not_a_contract_change() {
-    let base = parse_str(SPEC_EXAMPLE).unwrap();
-
-    let pushed = SPEC_EXAMPLE.replace(
-        r#""key": "queue-depth","#,
-        r#""key": "queue-depth", "pushed": true,"#,
-    );
-    let pushed = parse_str(&pushed).unwrap();
-
-    assert!(
-        pushed.panel("queue-depth").expect("the panel").pushed,
-        "the field parsed"
-    );
-    assert_eq!(
-        contract_hash(&base),
-        contract_hash(&pushed),
-        "a panel offering to report its own changes has not changed what it promises"
-    );
-}
-
-#[test]
 fn a_manifest_that_says_nothing_about_events_is_unchanged() {
     // REQ-1.1. The overwhelming majority of manifests will never mention any of
     // this, and none of them should behave differently for its existence.
     let manifest = parse_str(SPEC_EXAMPLE).unwrap();
 
     assert_eq!(manifest.events, None);
-    assert!(manifest.panels.iter().all(|panel| !panel.pushed));
 
     // And round-trips without growing fields it never declared, so a shell
     // re-serialising a manifest does not invent an event stream.
@@ -615,24 +643,4 @@ fn an_unusable_events_path_costs_the_stream_and_nothing_else() {
     );
     let outcome = validate(&parse_str(&good).unwrap(), "orebank");
     assert!(outcome.unusable_events.is_none());
-}
-
-#[test]
-fn a_panel_may_offer_to_be_pushed_before_its_platform_can_do_it() {
-    // A platform mid-adoption: the panels say they will be reported on, the
-    // stream is not there yet. Not an error — it is a platform that has not
-    // finished, and the shell polls it exactly as it always has.
-    let source = SPEC_EXAMPLE.replace(
-        r#""key": "queue-depth","#,
-        r#""key": "queue-depth", "pushed": true,"#,
-    );
-    let manifest = parse_str(&source).unwrap();
-
-    assert_eq!(manifest.events, None);
-    assert!(manifest.panel("queue-depth").unwrap().pushed);
-
-    let outcome = validate(&manifest, "orebank");
-    assert!(outcome.is_document_valid());
-    assert!(outcome.unusable_events.is_none());
-    assert!(outcome.accepted_keys().contains(&"queue-depth"));
 }

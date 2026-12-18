@@ -136,23 +136,13 @@ pub async fn choices(
         }
     };
 
+    // `parse_envelope` refuses a document that is not `options.v1`, so a
+    // platform answering something else here shows no choices.
     let choices = answered
         .and_then(|body| {
             hlin_manifest::parse_envelope(&body, hlin_manifest::envelope::OPTIONS_V1).ok()
         })
-        .and_then(|envelope| match envelope {
-            Envelope::Options(listed) => Some(listed.options),
-            // A platform answering something other than `options.v1` here has
-            // a bug, and drawing its scalar as a list of choices would hide it.
-            other => {
-                tracing::debug!(
-                    platform = platform_id,
-                    envelope = other.name(),
-                    "an options endpoint answered something else"
-                );
-                None
-            }
-        })
+        .map(|Envelope::Options(listed)| listed.options)
         .unwrap_or_default();
 
     Ok(Json(OptionsDocument { choices }))

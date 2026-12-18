@@ -149,10 +149,10 @@ impl Surfaces {
     /// `curl` of the stream use to hear every platform without composing
     /// anything first.
     ///
-    /// A panel counts unless its platform offers it with no module: a panel
-    /// the platform no longer offers, or whose platform the shell has not
-    /// read yet, may have a module once it has, and its platform's return is
-    /// exactly the news it needs.
+    /// Every panel on the layout counts. A panel is always a module
+    /// (HLIN-A-0017); one the platform no longer offers, or whose platform the
+    /// shell has not read yet, may be offered again, and its platform's return
+    /// is exactly the news it needs.
     async fn platforms_for(
         &self,
         surface_id: &str,
@@ -163,11 +163,7 @@ impl Surfaces {
             let views = state.registry.views().await;
             return Ok(views
                 .values()
-                .filter(|view| {
-                    view.accepted_panels()
-                        .iter()
-                        .any(|panel| panel.ui.is_some())
-                })
+                .filter(|view| !view.accepted_panels().is_empty())
                 .map(|view| view.config.id.clone())
                 .collect());
         }
@@ -186,20 +182,8 @@ impl Surfaces {
             return Err(format!("layout `{surface_id}` is not visible"));
         }
 
-        let views = state.registry.views().await;
         Ok(layout
             .panels()
-            .filter(|panel| {
-                views
-                    .get(&panel.platform_id)
-                    .and_then(|view| {
-                        view.accepted_panels()
-                            .into_iter()
-                            .find(|declared| declared.key == panel.panel_key)
-                            .map(|declared| declared.ui.is_some())
-                    })
-                    .unwrap_or(true)
-            })
             .map(|panel| panel.platform_id.clone())
             .collect())
     }

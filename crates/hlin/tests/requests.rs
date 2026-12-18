@@ -226,12 +226,13 @@ impl ManifestClient for Manifests {
         Fetched::Document(Box::new(
             hlin_manifest::parse_str(&format!(
                 r#"{{
-                  "schema_version": 1,
+                  "schema_version": 2,
                   "contract_version": "1.0.0",
                   "platform": {{ "id": "{id}", "name": "{id}" }},
+                  "assets": "/ui/",
                   "panels": [
-                    {{ "key": "items", "title": "Items", "kind": "table",
-                       "envelope": "records.v1", "data": "/panels/items" }}
+                    {{ "key": "items", "title": "Items",
+                       "ui": {{ "entry": "/ui/items/index.html", "bridge": 1 }} }}
                   ],
                   "routes": {{ "read": ["/api/", "/reports/"], "write": ["/api/", "/actions/"] }},
                   "health": "/health"

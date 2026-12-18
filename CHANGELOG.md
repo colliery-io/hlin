@@ -6,6 +6,33 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The manifest loses the data form; schema version 2** (HLIN-T-0126,
+  HLIN-A-0017). Breaking for `hlin-manifest` on crates.io: the next release
+  must raise its minor version. A panel is always a module: `Panel` has no
+  `kind`, `envelope`, `data`, `refresh_ms`, `pushed` or `component`, and
+  `DataDecl` and `drawn_by_shell` are gone. A panel without `ui` is refused
+  (`PanelDefect::NoModule`, which names the panel); `NothingToDraw`,
+  `MissingField`, `InvalidDataPath` and `NotAPanelEnvelope` are gone. A
+  manifest that still sends a removed field is read, and the field is ignored.
+  The envelopes keep `options.v1` only; `scalar.v1`, `series.v1`, `records.v1`
+  and `status.v1` are retired. The diff has no `EnvelopeChanged`,
+  `DataChanged`, `KindChanged`, `DataAdded` or `DataRemoved`. `time_range` is
+  a plain parameter: a navigation entry with `ui` may declare `params`
+  (`time_range` only), which is contract (`PageParamAdded`,
+  `PageParamRemoved`). `SUPPORTED_SCHEMA_VERSION` is 2. What a platform must
+  change: give each panel `ui` and declare `assets`, drop the removed fields,
+  set `schema_version` to 2. The catalogue (`CatalogPanel`) has no `kind`,
+  `envelope`, `refresh_ms`, `component`, `pushed` or `available_kinds`; a
+  layout's panel has no `kind_override` and no `customizations`. An old layout
+  that has them still loads. `hlin-widget-support`'s `Widget` has no `shared`.
+- **The contract hash has a version, and an upgrade re-baselines**
+  (HLIN-T-0126, HLIN-A-0002). `CONTRACT_HASH_VERSION` is 2: the canonical form
+  no longer holds `envelope` and `data`. The store keeps the version with each
+  hash (migration `0007_manifest_v2`, rows before it read as 1). On the first
+  poll after an upgrade the registry takes the new hash as the baseline and
+  judges nothing, so a changed canonical form raises no violation; the polls
+  after are judged as before. The migration also strips `kind_override` and
+  `customizations` from stored panel items.
 - **The shell has no aggregator: the stream of a surface carries `changed`
   only** (HLIN-T-0125, HLIN-A-0017). The shell fetches, polls and streams no
   panel data. The stream sends `changed` from a platform's event stream and

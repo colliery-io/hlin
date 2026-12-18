@@ -20,7 +20,12 @@ use serde_json::{Map, Value};
 /// The shell accepts this version and every version below it. A manifest
 /// declaring a higher version is read at this version: known fields are
 /// honoured and unknown ones ignored (REQ-2.1).
-pub const SUPPORTED_SCHEMA_VERSION: u32 = 1;
+///
+/// Version 2 (HLIN-A-0017): a panel is always a module. `kind`, `envelope`,
+/// `data`, `refresh_ms`, `pushed` and `component` are no longer part of a
+/// panel, and every panel must declare `ui`. A version 1 manifest is still
+/// read: the removed fields are ignored, and a panel without `ui` is refused.
+pub const SUPPORTED_SCHEMA_VERSION: u32 = 2;
 
 /// The well-known path, relative to a platform's base, where its manifest lives.
 pub const WELL_KNOWN_PATH: &str = ".well-known/hlin.json";
@@ -58,10 +63,9 @@ pub struct Manifest {
     /// the whole adoption story: a platform that never hears of this field
     /// behaves exactly as it always did.
     ///
-    /// Not contract, and excluded from the hash for the reason `kind` and
-    /// `refresh_ms` are — the shell is correct without it by construction, so
-    /// adding, moving or withdrawing an event stream is not a breaking change
-    /// and owes nobody a major version (decision HLIN-A-0011).
+    /// Not contract, and excluded from the hash: the shell is correct without
+    /// it, so adding, moving or withdrawing an event stream is not a breaking
+    /// change and owes nobody a major version (decision HLIN-A-0011).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub events: Option<String>,
 
@@ -218,6 +222,12 @@ pub struct NavigationEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ui: Option<ModuleUi>,
 
+    /// Shell-level controls this entry's module responds to. A page may
+    /// declare `time_range` only (decision HLIN-A-0017, point 5). Read only
+    /// with `ui`: an entry without a module is a link.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<ParamDecl>,
+
     /// Unknown fields, preserved.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -229,19 +239,16 @@ fn is_zero(weight: &i64) -> bool {
 
 /// One panel a platform offers.
 ///
-/// The contract content of a panel is `key`, `envelope`, `data`, `ui`,
-/// `params` and `lifecycle`. `kind` is the platform's *default* rendering
-/// rather than contract, because a user may switch a panel to any kind that
-/// accepts its envelope (decision HLIN-A-0003).
+/// A panel is always its platform's module (decision HLIN-A-0017). The
+/// contract content of a panel is `key`, `ui`, `params` and `lifecycle`.
 ///
-/// A panel is drawn one of two ways, or offers both. The shell draws it from
-/// `kind`, `envelope` and `data`; the platform's own module draws it from `ui`.
-/// A panel declaring both is drawn by its module and falls back to the shell's
-/// drawing when the module is unavailable (specification HLIN-S-0007). That is
-/// why the data fields are optional in the type: they are required exactly
-/// when `ui` is absent, which is a rule about one panel, so it is checked by
-/// validation, where getting it wrong rejects that panel alone rather than
-/// failing the parse of the whole manifest.
+/// `ui` is optional in the type so that a panel without one is refused by
+/// validation, which rejects that panel alone, rather than failing the parse
+/// of the whole manifest.
+///
+/// Fields of schema version 1 that left the panel (`kind`, `envelope`,
+/// `data`, `refresh_ms`, `pushed`, `component`) are read as unknown fields:
+/// kept in `extra`, and ignored.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Panel {
     /// Stable panel identity, unique within the manifest. Layouts reference
@@ -255,79 +262,11 @@ pub struct Panel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
-    /// Default view kind, named from the shared vocabulary. Not contract.
-    /// Required unless the panel declares `ui`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<String>,
-
-    /// The module that draws this panel, when its platform ships one.
-    /// Contract: removing it, moving its entry or changing its bridge major is
-    /// breaking.
+    /// The module that draws this panel. Required: validation refuses a panel
+    /// without one. Contract: removing it, moving its entry or changing its
+    /// bridge major is breaking.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ui: Option<ModuleUi>,
-
-    /// How often this panel's data is worth refetching, in milliseconds.
-    ///
-    /// Not contract, and a hint rather than an instruction (decision
-    /// HLIN-A-0009). The publisher knows their data's cadence and the shell has
-    /// no way to guess it: a queue depth changes several times a second and a
-    /// nightly batch count changes once a day, and one operator setting cannot
-    /// be right for both.
-    ///
-    /// Excluded from the contract hash for the same reason `kind` is — it is
-    /// what a platform suggests, not what it promises — so a platform that
-    /// discovers its data is slower than it thought can say so without a major
-    /// version bump.
-    ///
-    /// The shell clamps it. A panel asking to be polled a thousand times a
-    /// second gets the shell's floor: the shell pays for the requests and
-    /// answers for the load on every platform it fronts, so it keeps the last
-    /// word. Asking to be polled *less* often is always honoured.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refresh_ms: Option<u64>,
-
-    /// That this platform reports changes to this panel on its event stream.
-    ///
-    /// Deliberately separate from the platform-level `events` path, and not
-    /// derivable from it. Without a per-panel declaration the shell cannot tell
-    /// *no event has arrived because nothing changed* from *this panel is never
-    /// reported on* — and would relax the polling of a panel it will never hear
-    /// about, trading redundant requests for silent staleness. That is a worse
-    /// deal than the one it started with, so the panel has to say.
-    ///
-    /// A panel declaring this on a platform that declares no `events` is not an
-    /// error. It is a platform that has not finished, and the shell polls it the
-    /// way it always has.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub pushed: bool,
-
-    /// A component in the design system, by whatever name that design system
-    /// uses. Not contract, and never interpreted here.
-    ///
-    /// The vocabulary in `kind` is closed on purpose, and closing it has a
-    /// cost: a design system's own components are unreachable, because a
-    /// platform has no way to ask for one. This is the way to ask. The shell
-    /// forwards the string to whichever design pack is mounted and forms no
-    /// opinion about it, so a platform and a pack can agree on a component the
-    /// shell has never heard of.
-    ///
-    /// `kind` stays required wherever the shell draws, and stays a word Hlin
-    /// knows, which is what makes this safe: a pack that does not recognise the component draws the kind
-    /// instead, and validation has already proved the kind can draw the
-    /// declared envelope. There is no way for naming a component to make a
-    /// panel undrawable.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub component: Option<String>,
-
-    /// The envelope this panel's data endpoint returns. Contract. Required
-    /// unless the panel declares `ui`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub envelope: Option<String>,
-
-    /// Data endpoint, relative to the platform base. Contract. Required unless
-    /// the panel declares `ui`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub data: Option<String>,
 
     /// Shell-level controls this panel responds to.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -497,31 +436,5 @@ impl Manifest {
     /// The panel with this key, if the manifest declares one.
     pub fn panel(&self, key: &str) -> Option<&Panel> {
         self.panels.iter().find(|panel| panel.key == key)
-    }
-}
-
-/// What the shell needs to draw a panel itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DataDecl<'a> {
-    /// Default view kind.
-    pub kind: &'a str,
-    /// The envelope the data endpoint returns.
-    pub envelope: &'a str,
-    /// The data endpoint, relative to the platform base.
-    pub data: &'a str,
-}
-
-impl Panel {
-    /// The panel's data declaration, when it declares all of `kind`, `envelope`
-    /// and `data` — which is to say, when the shell can draw it.
-    ///
-    /// A panel that validation accepted and that answers `None` here is drawn
-    /// only by its module, and has nothing for the shell to fetch.
-    pub fn drawn_by_shell(&self) -> Option<DataDecl<'_>> {
-        Some(DataDecl {
-            kind: self.kind.as_deref()?,
-            envelope: self.envelope.as_deref()?,
-            data: self.data.as_deref()?,
-        })
     }
 }

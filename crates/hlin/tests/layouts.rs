@@ -54,15 +54,14 @@ impl ManifestClient for Everywhere {
     }
 }
 
-/// Both platforms offer the same two shell-drawn panels. The second also ships
-/// modules: one panel drawn only by its module, so there is a panel on offer
-/// the shell has nothing to fetch for.
+/// Both platforms offer the same two panels, each a module. The second offers
+/// a third panel, and routes for its modules.
 fn manifest(id: &str) -> Manifest {
     let modules = if id == OTHER {
         r#""assets": "/ui/",
           "routes": { "read": ["/api/"] },"#
     } else {
-        ""
+        r#""assets": "/ui/","#
     };
     let board = if id == OTHER {
         r#",
@@ -86,16 +85,16 @@ fn manifest(id: &str) -> Manifest {
     };
     hlin_manifest::parse_str(&format!(
         r#"{{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "1.0.0",
           "platform": {{ "id": "{id}", "name": "{id}" }},
           {modules}
           {navigation}
           "panels": [
-            {{ "key": "throughput", "title": "Throughput", "kind": "timeseries",
-               "envelope": "series.v1", "data": "api/throughput" }},
-            {{ "key": "queue-depth", "title": "Queue depth", "kind": "stat",
-               "envelope": "scalar.v1", "data": "api/queue-depth" }}{board}
+            {{ "key": "throughput", "title": "Throughput",
+               "ui": {{ "entry": "/ui/throughput/index.html", "bridge": 1 }} }},
+            {{ "key": "queue-depth", "title": "Queue depth",
+               "ui": {{ "entry": "/ui/queue-depth/index.html", "bridge": 1 }} }}{board}
           ],
           "health": "api/health"
         }}"#
@@ -231,15 +230,22 @@ async fn the_picker_is_offered_every_accepted_panel_grouped_by_platform() {
         .expect("the panel is offered");
 
     assert_eq!(throughput.reference, "orebank/throughput");
-    assert_eq!(throughput.envelope.as_deref(), Some("series.v1"));
     assert_eq!(
-        throughput.ui, None,
-        "a panel with no module says so rather than naming an entry"
+        throughput.ui.as_ref().map(|ui| ui.entry.as_str()),
+        Some("/ui/throughput/index.html"),
+        "a panel is its module (HLIN-A-0017)"
     );
-    assert!(
-        throughput.available_kinds.is_empty(),
-        "the page offers no choice of kind: it draws no data (HLIN-A-0017)"
-    );
+    let written = serde_json::to_value(throughput).expect("it writes");
+    for removed in [
+        "kind",
+        "envelope",
+        "refresh_ms",
+        "pushed",
+        "component",
+        "available_kinds",
+    ] {
+        assert!(written.get(removed).is_none(), "{removed}: {written}");
+    }
 }
 
 #[tokio::test]
@@ -305,15 +311,9 @@ async fn a_panel_drawn_only_by_its_module_is_offered_with_where_to_mount_it() {
     let ui = board.ui.as_ref().expect("and says which module draws it");
     assert_eq!(ui.entry, "/ui/board/index.html");
     assert_eq!(ui.bridge, 1);
-    assert_eq!(
-        (board.kind.as_deref(), board.envelope.as_deref()),
-        (None, None),
-        "the shell has nothing to draw it with, and does not pretend otherwise"
-    );
-    assert!(board.available_kinds.is_empty());
 
-    // The page enforces a frame's limits itself, so it is told them, and only
-    // for a platform that ships modules at all.
+    // The page enforces a frame's limits itself, so it is told them, for each
+    // platform: every panel is a module.
     let limits = smelter
         .module_limits
         .expect("a platform with assets carries its limits");
@@ -323,15 +323,15 @@ async fn a_panel_drawn_only_by_its_module_is_offered_with_where_to_mount_it() {
         .iter()
         .find(|platform| platform.id == PLATFORM)
         .expect("the platform is in the catalogue");
-    assert_eq!(orebank.module_limits, None);
+    assert!(orebank.module_limits.is_some());
 }
 
 #[tokio::test]
 async fn a_surface_follows_the_platforms_of_its_module_panels_and_fetches_nothing() {
     // The shell draws no data (HLIN-A-0017): a surface holds no panel, only
     // the platforms whose modules are on its layout, so it can pass their
-    // `changed` on. A panel its platform offers with no module brings
-    // nothing to follow.
+    // `changed` on. Every panel is a module, so each panel's platform is
+    // followed, and no other.
     let config = Arc::new(config());
     let issuer = Arc::new(hlin_identity::Issuer::generate("hlin"));
     let store: Arc<dyn Store> = Arc::new(MemoryStore::new());
@@ -394,10 +394,8 @@ async fn a_surface_follows_the_platforms_of_its_module_panels_and_fetches_nothin
         .expect("a surface");
 
     assert!(running.shows(OTHER), "the module's platform is followed");
-    assert!(
-        !running.shows(PLATFORM),
-        "a panel with no module brings nothing to follow"
-    );
+    assert!(running.shows(PLATFORM), "and so is the other panel's");
+    assert!(!running.shows("nobody"), "and no platform it does not hold");
 }
 
 // -- Layouts --------------------------------------------------------------

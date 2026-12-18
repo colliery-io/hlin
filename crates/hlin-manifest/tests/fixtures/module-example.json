@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "contract_version": "1.0.0",
   "platform": { "id": "checklist", "name": "Checklist", "icon": "check" },
   "assets": "/ui/",
@@ -12,9 +12,6 @@
       "key": "items",
       "title": "To do",
       "ui": { "entry": "/ui/items/index.html", "bridge": 1 },
-      "kind": "table",
-      "envelope": "records.v1",
-      "data": "/panels/items",
       "params": [
         { "param": "select", "id": "list", "label": "List", "options": "/options/lists" }
       ]
@@ -27,9 +24,7 @@
     {
       "key": "open-count",
       "title": "Open items",
-      "kind": "stat",
-      "envelope": "scalar.v1",
-      "data": "/panels/open-count"
+      "ui": { "entry": "/ui/open-count/index.html", "bridge": 1 }
     }
   ],
   "health": "/health"

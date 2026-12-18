@@ -90,32 +90,14 @@ pub enum PanelDefect {
         /// Which field.
         field: &'static str,
     },
-    /// The panel declared neither a module nor data, so nothing can draw it.
-    NothingToDraw,
-    /// The panel declared part of what the shell needs to draw it, but not
-    /// all. `kind`, `envelope` and `data` come together or not at all: a
-    /// module's fallback that is missing a piece is not a fallback.
-    MissingField {
-        /// The first field missing.
-        field: &'static str,
+    /// The panel declared no module. A panel is always its platform's module
+    /// (decision HLIN-A-0017): the shell has nothing else to draw it with.
+    NoModule {
+        /// The panel's key, so the refusal names it.
+        key: String,
     },
-    /// The panel is drawn only by its module, and the module cannot be hosted.
-    /// A panel that also declares data is not rejected for this; it is drawn by
-    /// the shell instead (see [`PanelOutcome::module`]).
+    /// The panel's module cannot be hosted, so nothing can draw the panel.
     Module(ModuleDefect),
-    /// The data endpoint could not be resolved against the platform base.
-    InvalidDataPath {
-        /// The path as declared.
-        declared: String,
-        /// Why it was rejected.
-        defect: PathDefect,
-    },
-    /// The panel declared an envelope that is not a panel envelope. `options.v1`
-    /// is the shape a `select` control reads, and no view kind draws one.
-    NotAPanelEnvelope {
-        /// The envelope the panel declared.
-        declared: String,
-    },
     /// A parameter declaration was unusable.
     InvalidParam(ParamDefect),
     /// The same parameter was declared twice on one panel.
@@ -148,20 +130,11 @@ impl fmt::Display for PanelDefect {
                 write!(formatter, "panel key `{key}` is declared more than once")
             }
             Self::EmptyField { field } => write!(formatter, "`{field}` is empty"),
-            Self::NothingToDraw => formatter
-                .write_str("a panel must declare `ui`, or `kind`, `envelope` and `data`, or both"),
-            Self::MissingField { field } => write!(
+            Self::NoModule { key } => write!(
                 formatter,
-                "`{field}` is missing; `kind`, `envelope` and `data` are declared together"
+                "panel `{key}` declares no `ui`; a panel is always its platform's module"
             ),
             Self::Module(defect) => write!(formatter, "module: {defect}"),
-            Self::InvalidDataPath { declared, defect } => {
-                write!(formatter, "data path `{declared}`: {defect}")
-            }
-            Self::NotAPanelEnvelope { declared } => write!(
-                formatter,
-                "`{declared}` is not an envelope a panel can declare"
-            ),
             Self::InvalidParam(defect) => write!(formatter, "parameter: {defect:?}"),
             Self::DuplicateParam {
                 param,
@@ -192,9 +165,8 @@ impl fmt::Display for PanelDefect {
 
 /// Why a declared module cannot be hosted.
 ///
-/// A module is refused on its own, apart from what it belongs to. A panel that
-/// also declares data is still drawn, by the shell; a navigation entry is still
-/// a link. Only a panel with nothing else to draw it goes with its module.
+/// A module is refused on its own, apart from what it belongs to. A navigation
+/// entry is still a link; a panel goes with its module.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModuleDefect {
     /// The platform declared no usable `assets` prefix, so there is nowhere
@@ -222,6 +194,9 @@ pub enum ModuleDefect {
         /// The majors this shell supports.
         supported: Vec<u32>,
     },
+    /// A page declared a parameter it cannot have. A page may declare
+    /// `time_range` only: it has no place for a per-page control.
+    InvalidPageParam(ParamDefect),
 }
 
 impl fmt::Display for ModuleDefect {
@@ -249,6 +224,7 @@ impl fmt::Display for ModuleDefect {
                     supported.join(", ")
                 )
             }
+            Self::InvalidPageParam(defect) => write!(formatter, "page parameter: {defect:?}"),
         }
     }
 }
@@ -263,12 +239,9 @@ pub struct PanelOutcome {
     pub key: String,
     /// Why it was rejected, if it was.
     pub defect: Option<PanelDefect>,
-    /// Why its module cannot be hosted, if it declares one that cannot.
-    ///
-    /// Set whether or not the panel itself was rejected. A panel that also
-    /// declares data is accepted with this set, and the shell draws it: that
-    /// is the fallback the specification promises for a malformed module
-    /// (HLIN-S-0007, *Fallback*).
+    /// Why its module cannot be hosted, if it declares one that cannot. When
+    /// set, the panel is rejected too, as [`PanelDefect::Module`], unless an
+    /// earlier defect was found first.
     pub module: Option<ModuleDefect>,
 }
 
@@ -308,8 +281,7 @@ pub struct Validation {
     ///
     /// Informational for the reason `unusable_events` is: without assets the
     /// platform's modules cannot be hosted, and each one says so in its own
-    /// outcome, but its data panels and its links are exactly as good as they
-    /// were.
+    /// outcome, but its links are exactly as good as they were.
     pub unusable_assets: Option<PrefixDefect>,
 
     /// Every declared route prefix that cannot be used. The shell forwards
@@ -407,7 +379,8 @@ pub fn validate(manifest: &Manifest, expected_platform_id: &str) -> Validation {
         .iter()
         .enumerate()
         .filter_map(|(index, entry)| {
-            let defect = module_defect(entry.ui.as_ref()?, assets)?;
+            let defect = module_defect(entry.ui.as_ref()?, assets)
+                .or_else(|| page_param_defect(&entry.params))?;
             Some(RejectedNavigationModule {
                 index,
                 path: entry.path.clone(),
@@ -475,6 +448,33 @@ fn module_defect(ui: &ModuleUi, assets: Option<&str>) -> Option<ModuleDefect> {
             declared: ui.bridge,
             supported: SUPPORTED_BRIDGE_MAJORS.to_vec(),
         });
+    }
+    None
+}
+
+/// Why a page's parameters cannot be used, if they cannot.
+///
+/// A page may declare `time_range`, the surface's one time range, which the
+/// shell sends to its module. A `select` is a control drawn on a panel, and a
+/// page has none, so it is refused.
+fn page_param_defect(declared: &[crate::manifest::ParamDecl]) -> Option<ModuleDefect> {
+    let mut seen: Vec<(String, Option<String>)> = Vec::new();
+    for declaration in declared {
+        if declaration.param != params::TIME_RANGE {
+            return Some(ModuleDefect::InvalidPageParam(ParamDefect::NotOnPage {
+                param: declaration.param.clone(),
+            }));
+        }
+        if let Err(defect) = params::validate(&declaration.param, &declaration.config) {
+            return Some(ModuleDefect::InvalidPageParam(defect));
+        }
+        let identity = declaration.identity();
+        if seen.contains(&identity) {
+            return Some(ModuleDefect::InvalidPageParam(ParamDefect::Duplicate {
+                param: identity.0,
+            }));
+        }
+        seen.push(identity);
     }
     None
 }
@@ -568,48 +568,15 @@ fn panel_defect(
         return Some(PanelDefect::EmptyField { field: "title" });
     }
 
-    let data_fields = [
-        ("kind", panel.kind.is_some()),
-        ("envelope", panel.envelope.is_some()),
-        ("data", panel.data.is_some()),
-    ];
-    let declares_data = data_fields.iter().any(|(_, present)| *present);
-    if panel.ui.is_none() && !declares_data {
-        return Some(PanelDefect::NothingToDraw);
+    // A panel is always its platform's module (HLIN-A-0017). Fields of
+    // schema version 1 that described data the shell drew (`kind`, `envelope`,
+    // `data`) are unknown fields now: they neither help nor hurt.
+    if panel.ui.is_none() {
+        return Some(PanelDefect::NoModule {
+            key: panel.key.clone(),
+        });
     }
-    // Past here, a panel without a module declares at least some data, so the
-    // one rule covers both: whatever data is declared is declared whole.
-    if declares_data && let Some((field, _)) = data_fields.iter().find(|(_, present)| !present) {
-        return Some(PanelDefect::MissingField { field });
-    }
-
-    if let Some(data) = panel.drawn_by_shell() {
-        if data.kind.trim().is_empty() {
-            return Some(PanelDefect::EmptyField { field: "kind" });
-        }
-        if data.envelope.trim().is_empty() {
-            return Some(PanelDefect::EmptyField { field: "envelope" });
-        }
-        if let Err(defect) = path::normalize(data.data) {
-            return Some(PanelDefect::InvalidDataPath {
-                declared: data.data.to_string(),
-                defect,
-            });
-        }
-
-        // An envelope this shell has never heard of is not rejected here: the
-        // vocabulary grows, and a panel naming a newer envelope should fail
-        // when its data arrives rather than vanish from the picker. What is
-        // rejected is a name the shell knows to be the wrong *kind* of thing.
-        if let Some(crate::envelope::Role::Parameter) = crate::envelope::role(data.envelope) {
-            return Some(PanelDefect::NotAPanelEnvelope {
-                declared: data.envelope.to_string(),
-            });
-        }
-    } else if let Some(defect) = module {
-        // Drawn only by its module, and the module cannot be hosted: there is
-        // nothing left to offer. A panel with data does not come here, because
-        // the shell can still draw it.
+    if let Some(defect) = module {
         return Some(PanelDefect::Module(defect.clone()));
     }
 
