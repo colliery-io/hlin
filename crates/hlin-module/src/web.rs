@@ -94,6 +94,40 @@ impl Host for WebHost {
     fn now_millis(&self) -> u64 {
         js_sys::Date::now() as u64
     }
+
+    fn every(&self, period: std::time::Duration, tick: Box<dyn Fn()>) {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let tick = Closure::<dyn Fn()>::new(tick);
+        let millis = i32::try_from(period.as_millis()).unwrap_or(i32::MAX);
+        let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(
+            tick.as_ref().unchecked_ref(),
+            millis,
+        );
+        // The timer lives as long as the frame does.
+        tick.forget();
+    }
+}
+
+/// Connects to the shell, draws `app` in the body, and says `ready`, naming
+/// the kit the module is drawn with (`"aurora@0.6"`).
+///
+/// The whole `main` of a simple module. `app` gets the [`Module`], and runs
+/// once `init` has arrived, so the context and the theme are there.
+pub fn start<F, V>(kit: &'static str, app: F)
+where
+    F: FnOnce(Module) -> V + 'static,
+    V: leptos::IntoView + 'static,
+{
+    // Not Leptos's `spawn_local`: its executor starts when something is
+    // mounted, and nothing is until `init` has arrived.
+    wasm_bindgen_futures::spawn_local(async move {
+        let module = connect().await;
+        let drawn = module.clone();
+        leptos::mount::mount_to_body(move || app(drawn));
+        module.ready(Some(kit));
+    });
 }
 
 /// Connects to the shell's page and waits for `init`.

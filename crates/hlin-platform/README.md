@@ -29,8 +29,6 @@ token and from your own data.
 ## A platform of one panel
 
 ```rust,no_run
-use std::sync::Arc;
-
 use axum::{Json, Router, extract::State, routing::{get, post}};
 use hlin_manifest::manifest::Manifest;
 use hlin_platform::{BASE, ModuleFiles, Platform, Refusal, Reply, Viewer, Write};
@@ -66,10 +64,9 @@ async fn main() -> anyhow::Result<()> {
     if let Some(defect) = hlin_platform::defects(&manifest) {
         anyhow::bail!("the shell would refuse this manifest: {defect}");
     }
-    // The keys of the shell, which sign its tokens. Fetch them from the
-    // shell's `.well-known/hlin-keys.json` with the HTTP client you use.
-    let keys = serde_json::from_str(&std::fs::read_to_string("hlin-keys.json")?)?;
-    let verifier = Arc::new(hlin_identity::Verifier::with_keys("hlin", keys));
+    // Trust the tokens of the shell: its keys are at
+    // `{shell}/.well-known/hlin-keys.json`.
+    let verifier = hlin_platform::shell_verifier("http://127.0.0.1:8080");
     let platform = Platform::new(manifest, Tasks::new(), verifier)
         .with_module("tasks", ModuleFiles::read("module/dist".as_ref())?);
     let api = Router::new().route("/api/tasks", get(list)).route("/api/tasks/add", post(add));
@@ -82,6 +79,10 @@ async fn main() -> anyhow::Result<()> {
 
 The shell's `base_url` for this platform is `http://127.0.0.1:8090/hlin`. The
 tests of this crate run the same platform (`tests/one_panel.rs`).
+
+`hlin_platform` also gives `hlin_identity` and `hlin_manifest`, so a platform
+names one Hlin crate on the server side. To start from a template that has
+this server and a module, see `templates/panel` in the repository of Hlin.
 
 ## What you add
 
