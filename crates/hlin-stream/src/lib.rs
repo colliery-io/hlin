@@ -11,7 +11,8 @@
 //! browser watching a surface. [`layout`] is what the two say to each other
 //! about the surface itself: the layout being composed, and the catalogue of
 //! panels it can be composed from. [`streamed`] is how the shell hands its
-//! page a module's streamed response, with the reason it ended.
+//! page a module's streamed response, with the reason it ended. [`panel`] is
+//! the state a panel is in, and what a person can ask of the shell.
 //!
 //! What travels from the shell to a browser.
 //!
@@ -25,11 +26,12 @@
 //! interoperate.
 
 pub mod layout;
+pub mod panel;
 pub mod streamed;
 
+use crate::panel::{Cause, PanelState};
 use chrono::{DateTime, Utc};
 use hlin_manifest::Envelope;
-use hlin_view::{Cause, PanelState};
 use serde::{Deserialize, Serialize};
 
 /// The version of this protocol the shell speaks.

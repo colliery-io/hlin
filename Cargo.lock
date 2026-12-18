@@ -1683,7 +1683,6 @@ version = "0.1.1"
 dependencies = [
  "chrono",
  "hlin-manifest",
- "hlin-view",
  "serde",
  "serde_json",
 ]
@@ -1715,6 +1714,7 @@ name = "hlin-view"
 version = "0.1.1"
 dependencies = [
  "hlin-manifest",
+ "hlin-stream",
  "serde",
  "serde_json",
  "thiserror 2.0.19",

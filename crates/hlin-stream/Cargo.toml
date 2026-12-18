@@ -10,7 +10,6 @@ description = "The wire types Hlin's shell and browser share: the stream protoco
 
 [dependencies]
 hlin-manifest = { workspace = true }
-hlin-view = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
