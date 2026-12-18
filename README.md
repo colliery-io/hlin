@@ -140,6 +140,10 @@ examples/
   frontend-demo         hlin-ui mounted with the demo pack
   frontend-aurora       hlin-ui mounted with Aurora
   frontend-gallery      both packs in one binary, chosen from the address
+
+templates/
+  panel                 a platform of one panel, for `angreal init`: a server
+                        on hlin-platform and a module drawn with Aurora
 ```
 
 Nothing in `crates/` names a design system. A front end is a binary that picks a

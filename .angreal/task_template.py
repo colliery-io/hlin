@@ -33,7 +33,7 @@ PANEL_STATUS = {
     "address": "/api/status/uptime",
     "unit": "%",
     "every_seconds": 60,
-    "port": 8090,
+    "port": 8100,
     "hlin_path": "",
 }
 PANEL_STATUS_MODULE = os.path.join(PANEL_ROOT, "crates", "widgets", "status", "module")
@@ -108,7 +108,7 @@ def template_check(release=False, keep=False):
                 address="/api/data",
                 unit="",
                 every_seconds=30,
-                port=8090,
+                port=8100,
                 hlin_path=PANEL_ROOT,
             )
             project = _render(work, values)
