@@ -2456,8 +2456,9 @@ dependencies = [
 name = "hlin-widget-status-module"
 version = "0.1.1"
 dependencies = [
- "hlin-widget-module",
- "hlin-widget-status-components",
+ "colliery-io-aurora",
+ "hlin-module",
+ "leptos",
 ]
 
 [[package]]
