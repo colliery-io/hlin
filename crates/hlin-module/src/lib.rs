@@ -49,6 +49,33 @@
 //! }
 //! ```
 //!
+//! # A simple panel
+//!
+//! A panel that fetches one address and draws the answer needs [`start`] and
+//! [`Module::follow`]. The panel fetches again on each new context (the time
+//! range or a parameter), on each `changed` for the panel, and each `every`
+//! while it is visible. The shell polls no data, so the timer is the
+//! module's (HLIN-A-0017, point 3a). The template `templates/panel` of the
+//! repository starts from this.
+//!
+//! ```no_run
+//! use std::time::Duration;
+//!
+//! use hlin_module::{Request, start};
+//! use leptos::prelude::*;
+//!
+//! fn main() {
+//!     start("my-kit@1", |module| {
+//!         let count = module.follow::<f64>(Some(Duration::from_secs(30)), |_| Request::get("/api/count"));
+//!         move || match count.get() {
+//!             None => "Loading".to_string(),
+//!             Some(Ok(count)) => count.to_string(),
+//!             Some(Err(words)) => words,
+//!         }
+//!     });
+//! }
+//! ```
+//!
 //! # Writes
 //!
 //! A write carries an idempotency key, and the shell never retries it. The SDK
@@ -98,6 +125,7 @@
 //! the module sends and feeds [`Module::receive`] what the shell would say.
 
 mod key;
+mod panel;
 mod request;
 mod stream;
 // A debug build's alone: a release build carries none of it.
@@ -120,9 +148,10 @@ use leptos::prelude::*;
 use send_wrapper::SendWrapper;
 
 pub use hlin_bridge;
+pub use panel::shell_words;
 pub use request::{Answer, BridgeError, Refused, Reply, Request};
 pub use stream::{BodyReader, CREDIT_WINDOW, StreamError, StreamReply};
-pub use web::{WebHost, connect};
+pub use web::{WebHost, connect, start};
 
 /// Everything the SDK needs from the world outside the module's own logic.
 ///
@@ -137,6 +166,11 @@ pub trait Host {
     fn random_bytes(&self, buffer: &mut [u8]);
     /// Milliseconds since the Unix epoch, for idempotency keys.
     fn now_millis(&self) -> u64;
+    /// Calls `tick` each `period`, for as long as the module lives. For
+    /// [`Module::refresh`]. The default never calls it.
+    fn every(&self, period: std::time::Duration, tick: Box<dyn Fn()>) {
+        let _ = (period, tick);
+    }
 }
 
 /// Who this module is, from `init`.
@@ -205,6 +239,8 @@ struct Inner {
     read_only: ArcRwSignal<bool>,
     limits: ArcRwSignal<Limits>,
     changes: ArcRwSignal<Option<Change>>,
+    /// How many `changed` for this module's own panel have arrived.
+    own_changes: ArcRwSignal<u64>,
 }
 
 type SuspendHook = Rc<dyn Fn() -> Option<Vec<u8>>>;
@@ -256,6 +292,7 @@ impl Module {
                 read_only: ArcRwSignal::new(false),
                 limits: ArcRwSignal::new(Limits::default()),
                 changes: ArcRwSignal::new(None),
+                own_changes: ArcRwSignal::new(0),
             })),
         }
     }
@@ -576,11 +613,18 @@ impl Module {
             }
             ShellMessage::Visibility(visibility) => self.inner.visible.set(visibility.visible),
             ShellMessage::Changed(changed) => {
-                let seq = {
+                let (seq, own) = {
                     let mut state = self.inner.state.borrow_mut();
                     state.changes_seen += 1;
-                    state.changes_seen
+                    let own = state
+                        .identity
+                        .as_ref()
+                        .is_some_and(|identity| identity.panel == changed.panel);
+                    (state.changes_seen, own)
                 };
+                if own {
+                    self.inner.own_changes.update(|count| *count += 1);
+                }
                 self.inner.changes.set(Some(Change {
                     seq,
                     panel: changed.panel,

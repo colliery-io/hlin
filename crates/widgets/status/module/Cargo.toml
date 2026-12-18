@@ -6,13 +6,17 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "The status light's Hlin module: its components, mounted in a frame the shell hosts"
+description = "The status light's Hlin module, made from the template templates/panel (number)"
 publish = false
 
 [[bin]]
 name = "hlin-widget-status-module"
 path = "src/main.rs"
 
+# The module is made from the template `templates/panel` (its `number`
+# example), as the proof that the template stays true (HLIN-T-0130).
+# `angreal template check` renders it again and compares the files.
 [dependencies]
-hlin-widget-status-components = { path = "../components" }
-hlin-widget-module = { workspace = true }
+hlin-module = { workspace = true }
+colliery-io-aurora = "0.6.1"
+leptos = { workspace = true, features = ["csr"] }

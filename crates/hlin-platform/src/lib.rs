@@ -26,10 +26,16 @@
 
 pub mod files;
 pub mod idempotency;
+pub mod keys;
 pub mod platform;
 
 pub use files::ModuleFiles;
+// The two crates a platform needs with this one, so that it names one Hlin
+// crate on the server side.
+pub use hlin_identity;
 pub use hlin_identity::Claims;
+pub use hlin_manifest;
+pub use keys::{ISSUER, shell_verifier};
 pub use platform::{
     BASE, Change, MAX_BODY_BYTES, Platform, Refusal, Reply, SignedIn, Viewer, Write, base_defect,
     defects, display_name, events, health,

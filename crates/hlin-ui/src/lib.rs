@@ -16,10 +16,10 @@
 //! }
 //! ```
 //!
-//! Two halves live here for two different reasons. [`content`], [`draft`], [`grid`],
-//! [`route`] and [`state`] are free of the DOM and are tested on the host,
+//! Two halves live here for two different reasons. [`content`], [`draft`], [`grid`]
+//! and [`route`] are free of the DOM and are tested on the host,
 //! because the rules that are easiest to get wrong — where a dragged panel
-//! lands, which frame is stale, when a silent stream becomes an absent one,
+//! lands, which frame is stale,
 //! which page an address names — should not need a browser to check.
 //! Everything else is wiring around them.
 
@@ -48,7 +48,6 @@ pub mod draft;
 pub mod grid;
 pub mod route;
 pub mod scheme;
-pub mod state;
 
 // The browser half. Compiled everywhere, so a consumer building for `wasm32`
 // gets it and the host build still type-checks what it can.
@@ -64,4 +63,3 @@ pub const CHROME_CSS: &str = include_str!("../app.css");
 
 pub use app::{App, Bar, Shell, SurfaceView};
 pub use draft::LayoutDraft;
-pub use state::SurfaceState;

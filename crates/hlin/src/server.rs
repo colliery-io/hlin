@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
 
@@ -65,7 +65,6 @@ pub fn router(state: AppState) -> Router {
             get(published_keys),
         )
         .route("/api/stream/{surface_id}", get(stream))
-        .route("/api/stream/{surface_id}/params", post(set_params))
         // A module said it changed something; every surface showing that
         // platform's modules hears it (HLIN-S-0007, `changed`).
         .route(
@@ -195,8 +194,6 @@ async fn client_config(
 ) -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "protocol_version": crate::stream::PROTOCOL_VERSION,
-        "stream_loss_grace_seconds": state.config.timings.stream_loss_grace().num_seconds(),
-        "refresh_ms": state.config.timings.refresh_ms,
         "principal": { "sub": principal.sub, "name": principal.name, "email": principal.email },
         // So the front end can stop offering what cannot succeed. A browser
         // that learned this by trying would show an Edit button, let somebody
@@ -347,70 +344,45 @@ async fn platforms(State(state): State<AppState>) -> Json<Vec<PlatformReport>> {
 // -- The stream ------------------------------------------------------------
 
 use axum::extract::Path;
-use axum::http::{HeaderMap, StatusCode};
-use axum::response::IntoResponse;
+use axum::http::StatusCode;
 use axum::response::sse::{Event, KeepAlive, Sse};
-use axum::routing::post;
 use futures::stream::Stream;
 use std::convert::Infallible;
 use tokio::sync::broadcast;
 
-/// Serve a surface's frames as server-sent events.
+/// Serve a surface's `changed` frames as server-sent events.
 ///
-/// One stream per surface, carrying every panel on it: a browser holding
-/// twelve connections is what this design exists to avoid (HLIN-S-0003
-/// REQ-1.1).
+/// One stream per surface, for every module on it: a browser holding twelve
+/// connections is what this design exists to avoid (HLIN-S-0003 REQ-1.1). It
+/// carries no panel state and no data (decision HLIN-A-0017), so a browser
+/// that connects or reconnects has nothing to catch up on.
 async fn stream(
     State(state): State<AppState>,
     crate::identity::Caller(principal): crate::identity::Caller,
     Path(surface_id): Path<String>,
-    headers: HeaderMap,
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, StatusCode> {
     let live = state
         .surfaces
-        .for_surface(&surface_id, &principal, &state, &headers)
+        .for_surface(&surface_id, &principal, &state)
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
 
     let mut receiver = live.subscribe();
-    // Everything the browser needs to be correct, before any new frame
-    // arrives; a reconnecting browser needs no replay.
-    let current = live.current().await;
 
     let stream = async_stream::stream! {
-        for frame in current {
-            yield Ok(sse(&frame));
-        }
-
         loop {
             match receiver.recv().await {
                 Ok(frame) => yield Ok(sse(&frame)),
 
                 // A subscriber that fell more than the buffer behind. Skipping
-                // is correct rather than merely tolerable: a browser applies
-                // the newest generation and drops the rest, so the frames it
-                // missed are ones it would have discarded.
-                //
-                // `while let Ok(..)` treated this like a closed channel and
-                // ended the stream. The surface then healed by accident —
-                // `EventSource` reconnects and `current_frames` resends
-                // everything — which hid the cost: under sustained slowness
-                // that is a reconnect loop, each one a `for_surface` call and a
-                // full-state send, for a client that only needed to skip ahead.
+                // is right: a module that missed a `changed` is one refetch
+                // behind, and the ones still coming say the same thing.
                 Err(broadcast::error::RecvError::Lagged(missed)) => {
                     tracing::debug!(
                         surface = surface_id,
                         missed,
                         "a browser fell behind; skipping to what is current"
                     );
-
-                    // Sent because the skipped frames may have carried a state
-                    // change this browser has now missed entirely. Cheaper than
-                    // the reconnect this used to cause, and leaves the browser
-                    // whole rather than merely caught up.
-                    for frame in live.current().await {
-                        yield Ok(sse(&frame));
-                    }
                 }
 
                 // The surface has stopped. Ending the stream is right: the
@@ -429,25 +401,4 @@ async fn stream(
 
 fn sse(frame: &crate::stream::Frame) -> Event {
     Event::default().event(frame.event()).data(frame.to_json())
-}
-
-/// A control moved.
-async fn set_params(
-    State(state): State<AppState>,
-    crate::identity::Caller(principal): crate::identity::Caller,
-    Path(surface_id): Path<String>,
-    headers: HeaderMap,
-    Json(request): Json<crate::stream::ParamsRequest>,
-) -> impl IntoResponse {
-    match state
-        .surfaces
-        .for_surface(&surface_id, &principal, &state, &headers)
-        .await
-    {
-        Ok(live) => {
-            live.set_params(request).await;
-            StatusCode::ACCEPTED
-        }
-        Err(_) => StatusCode::NOT_FOUND,
-    }
 }

@@ -134,6 +134,10 @@ crates/
   widgets/              twenty small platforms, each with its components,
                         its own UI and its module, and the three crates
                         they share (hlin-widget-support, -module, -ui)
+
+templates/
+  panel                 a platform of one panel, for `angreal init`: a server
+                        on hlin-platform and a module drawn with Aurora
 ```
 
 The shell draws no platform data (decision HLIN-A-0017): each panel is a

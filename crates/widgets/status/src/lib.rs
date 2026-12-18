@@ -10,6 +10,7 @@
 //! | Method | Path | What |
 //! |---|---|---|
 //! | `GET` | `/api/status` | Your service: its light, since when, the last hour, the last day |
+//! | `GET` | `/api/status/uptime` | Your service's uptime over the last day, in percent: the number its module draws |
 //! | `PUT` | `/api/status/service` | `{ "service": id }`: watch another |
 //!
 //! Plus what every widget serves (`hlin_widget_support::router`).
@@ -187,11 +188,19 @@ pub fn widget() -> Widget {
 pub fn api() -> Router<Platform<Lights>> {
     Router::new()
         .route("/api/status", get(read))
+        .route("/api/status/uptime", get(uptime))
         .route("/api/status/service", put(choose))
 }
 
 async fn read(State(platform): State<Platform<Lights>>, Viewer(claims): Viewer) -> Response {
     axum::Json(platform.read(|lights| lights.reading(&claims.sub, now()))).into_response()
+}
+
+/// The number that the module draws. The module is made from the template
+/// `templates/panel` (its `number` example), as the proof that the template
+/// stays true (HLIN-T-0130).
+async fn uptime(State(platform): State<Platform<Lights>>, Viewer(claims): Viewer) -> Response {
+    axum::Json(platform.read(|lights| lights.reading(&claims.sub, now()).uptime)).into_response()
 }
 
 async fn choose(State(platform): State<Platform<Lights>>, write: Write) -> Response {

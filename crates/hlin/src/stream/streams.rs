@@ -30,7 +30,7 @@ use super::events::{self, Changed, Ended};
 
 /// How many events a slow surface may fall behind before it misses some.
 ///
-/// A surface that far behind is better served by the poll underneath than by a
+/// A surface that far behind is better served by skipping ahead than by a
 /// longer replay it will mostly discard — the same reasoning the browser stream
 /// uses for its own buffer, for the same reason.
 const BACKLOG: usize = 256;
@@ -48,8 +48,8 @@ pub struct StreamHealth {
 
     /// Whether the shell is subscribed right now.
     ///
-    /// The thing that decides whether any of this platform's panels are polled
-    /// at the relaxed interval, so it is the number that matters.
+    /// Whether this platform's modules hear its changes as they happen, so it
+    /// is the number that matters.
     pub connected: bool,
 
     /// When the stream last delivered anything at all, heartbeats included.
@@ -379,8 +379,8 @@ async fn follow_forever(
             while let Some(changed) = heard.recv().await {
                 held.lock().await.last_heard = Some(Utc::now());
                 // Fails only when no surface is subscribed at this instant,
-                // which is ordinary and costs nothing: the poll underneath is
-                // what makes an event safe to miss.
+                // which is ordinary and costs nothing: an event is news a
+                // module is free to miss.
                 let _ = events.send(changed);
             }
         }
@@ -436,14 +436,10 @@ async fn follow_forever(
             return;
         }
 
-        // Deliberately at info rather than as an error. Every panel of this
-        // platform is back on its declared cadence while this is true, so
-        // nothing a viewer can see is wrong — this is the shell losing an
-        // optimisation, not a fault.
-        tracing::info!(
-            platform = platform_id,
-            "not receiving events, polling instead: {ended}"
-        );
+        // Deliberately at info rather than as an error. This platform's
+        // modules fetch on their own schedule while this is true, and its
+        // return is told to every panel — this is not a fault.
+        tracing::info!(platform = platform_id, "not receiving events: {ended}");
         if held_up {
             wait = events::RESUBSCRIBE_FIRST;
         }

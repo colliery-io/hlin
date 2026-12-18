@@ -100,6 +100,17 @@ async fn choosing_is_announced() {
     assert_eq!(events.changed().await, Some(json!({ "panel": PANEL })));
 }
 
+#[tokio::test]
+async fn the_module_reads_the_uptime_as_a_number() {
+    let status = status().await;
+    let alice = person("u-alice", "Alice");
+    let whole = status.get(&alice, "/api/status").await;
+    let uptime = status.get(&alice, "/api/status/uptime").await;
+    assert_eq!(uptime.status, 200, "{}", uptime.body);
+    assert!(uptime.body.is_f64(), "{}", uptime.body);
+    assert_eq!(uptime.body, whole.body["uptime"]);
+}
+
 // -- Its own UI (HLIN-I-0013) ---------------------------------------------
 
 /// The light as its own UI reaches it: `/api/` from the root, as the demo's

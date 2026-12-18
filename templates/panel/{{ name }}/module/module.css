@@ -1,0 +1,40 @@
+/* The colours of Aurora, from the theme of the surface. The SDK puts the
+ * `--hlin-*` colours that the shell sends on <html>. A colour that the shell
+ * does not send keeps the value of Aurora. `html:root`, so that this wins
+ * over the `:root` of Aurora, which the module adds later. */
+
+html:root {
+  --bg: var(--hlin-surface, #0e1116);
+  --panel: var(--hlin-raised, #161a21);
+  --control: var(--hlin-raised, #1b2129);
+  --border: var(--hlin-border, #232a34);
+  --border-control: var(--hlin-border, #2a3340);
+  --fg: var(--hlin-text, #e6e9ee);
+  --fg-bright: var(--hlin-text, #f1f4f8);
+  --muted: var(--hlin-dim, #8b95a3);
+  --faint: var(--hlin-faint, #5b6573);
+  --ice: var(--hlin-accent, #7fb2ff);
+  --bad: var(--hlin-bad, #f06464);
+  --ok: var(--hlin-good, #4bd07f);
+  --inset: var(--hlin-surface, #0a0c10);
+  --panel-2: var(--hlin-raised, #1b2029);
+  --border-soft: var(--hlin-border, #1c222b);
+  --border-fainter: var(--hlin-border, #181d25);
+  --edge: var(--hlin-border, #2a3340);
+  --fg-2: var(--hlin-text, #c9ced6);
+  --fainter: var(--hlin-faint, #474f5b);
+  --on-accent: var(--hlin-on-accent, #0b0e13);
+}
+
+body {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* The first row of a table is its head. */
+.cl-table tr:first-child td {
+  color: var(--muted);
+  font-weight: 600;
+}

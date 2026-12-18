@@ -8,6 +8,7 @@
 //! Rules that would otherwise fail at the first request are checked here, when
 //! an operator is watching, and refused with the platform named.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -714,49 +715,25 @@ pub struct Timings {
     #[serde(default = "default_timeout_seconds")]
     pub upstream_timeout_seconds: u64,
 
-    /// How often a panel on a watched surface is refetched.
+    /// Settings this shell no longer reads, kept so an old file still loads.
     ///
-    /// In milliseconds because a live panel is a sub-second thing and the rest
-    /// of this struct is not. The driver in `stream::live` looks for work on a
-    /// tick derived from this, so a value below about ten milliseconds buys
-    /// nothing but load.
-    #[serde(default = "default_refresh_ms")]
-    pub refresh_ms: u64,
-
-    /// The fastest any panel may be refetched, however often its platform asks
-    /// (decision HLIN-A-0009).
-    ///
-    /// An absolute bound rather than a fraction of `refresh_ms`, and that
-    /// distinction is the whole point of the field. Deriving it from the
-    /// shell's own interval means a shell polling every thirty seconds clamps a
-    /// panel that asked for 125ms to seven and a half — so the slower the
-    /// shell's default, the less a fast panel is allowed to say, which is
-    /// exactly backwards. Measured on the demo before this was fixed: two
-    /// frames in ten seconds where eighty were expected.
-    ///
-    /// What this protects is the shell's own load, and that does not get more
-    /// or less urgent because the default interval changed.
-    #[serde(default = "default_refresh_floor_ms")]
-    pub refresh_floor_ms: u64,
-
-    /// How long data may go unrefreshed before a panel says so on its face.
-    ///
-    /// Worth keeping proportional to `refresh_ms` rather than absolute: at
-    /// eight refreshes a second, the ninety seconds that suits a half-minute
-    /// poll is seven hundred missed frames spent looking healthy.
-    #[serde(default = "default_staleness_ms")]
-    pub staleness_ms: u64,
-
-    /// The first wait after a platform fails, and the longest one backoff
-    /// grows to. A failing platform is asked on this schedule rather than on
-    /// `refresh_ms`, so a fast surface does not become a fast retry storm.
-    #[serde(default = "default_retry_from_ms")]
-    pub retry_from_ms: u64,
-
-    /// The ceiling backoff grows to.
-    #[serde(default = "default_retry_ceiling_ms")]
-    pub retry_ceiling_ms: u64,
+    /// The shell draws no platform data (decision HLIN-A-0017), so the
+    /// timings of data — `refresh_ms`, `refresh_floor_ms`, `staleness_ms`,
+    /// `retry_from_ms` and `retry_ceiling_ms` — went with the aggregator. A
+    /// file that still sets them starts, and [`Config::load`] warns once for
+    /// each ([`Timings::ignored`]).
+    #[serde(flatten, skip_serializing)]
+    pub ignored: BTreeMap<String, toml::Value>,
 }
+
+/// The timings an older shell read, for the data it fetched and drew.
+pub const RETIRED_TIMINGS: [&str; 5] = [
+    "refresh_ms",
+    "refresh_floor_ms",
+    "staleness_ms",
+    "retry_from_ms",
+    "retry_ceiling_ms",
+];
 
 fn default_poll_seconds() -> u64 {
     30
@@ -770,37 +747,13 @@ fn default_timeout_seconds() -> u64 {
     10
 }
 
-fn default_refresh_ms() -> u64 {
-    30_000
-}
-
-fn default_refresh_floor_ms() -> u64 {
-    100
-}
-
-fn default_staleness_ms() -> u64 {
-    90_000
-}
-
-fn default_retry_from_ms() -> u64 {
-    30_000
-}
-
-fn default_retry_ceiling_ms() -> u64 {
-    300_000
-}
-
 impl Default for Timings {
     fn default() -> Self {
         Self {
             poll_seconds: default_poll_seconds(),
             debounce_observations: default_debounce(),
             upstream_timeout_seconds: default_timeout_seconds(),
-            refresh_ms: default_refresh_ms(),
-            refresh_floor_ms: default_refresh_floor_ms(),
-            staleness_ms: default_staleness_ms(),
-            retry_from_ms: default_retry_from_ms(),
-            retry_ceiling_ms: default_retry_ceiling_ms(),
+            ignored: BTreeMap::new(),
         }
     }
 }
@@ -816,75 +769,20 @@ impl Timings {
         Duration::from_secs(self.upstream_timeout_seconds)
     }
 
-    /// What a watched surface should do about time.
-    ///
-    /// This exists because the refresh interval used to be a constant in
-    /// `stream::aggregator`, reachable from nowhere, while this struct claimed
-    /// every interval was overridable. A shell serving a panel that changes
-    /// eight times a second and one that changes nightly should not be made to
-    /// treat them the same, and until a platform can say which it is
-    /// (HLIN-A-0002 territory: the manifest has no cadence field), the operator
-    /// saying so per shell is the honest interim.
-    pub fn policy(&self) -> crate::stream::aggregator::Policy {
-        use chrono::Duration as Signed;
-
-        let millis = |value: u64| Signed::milliseconds(value.min(i64::MAX as u64) as i64);
-        let default = crate::stream::aggregator::Policy::default();
-
-        crate::stream::aggregator::Policy {
-            refresh: millis(self.refresh_ms),
-            // The floor a panel's own cadence is clamped to, and the floor an
-            // event-prompted fetch is held to as well. Absolute rather than a
-            // fraction of the shell's interval: deriving it made a fast panel
-            // *slower* the slower the shell's default was, which is exactly
-            // backwards (decision HLIN-A-0009).
-            refresh_floor: millis(self.refresh_floor_ms),
-            staleness: millis(self.staleness_ms),
-            retry_from: millis(self.retry_from_ms),
-            retry_ceiling: millis(self.retry_ceiling_ms),
-            // Neither of these is exposed, for the same reason. Settling is
-            // about how fast a hand moves a picker, and coalescing is about not
-            // turning one notification into a burst — both properties of people
-            // and arithmetic rather than of a deployment.
-            settle: default.settle,
-            coalesce: default.coalesce,
-        }
-    }
-
-    /// How long a browser that has lost the stream waits before calling the
-    /// shell unreachable.
-    ///
-    /// Derived from `staleness_ms` rather than set separately, and floored, for
-    /// one reason: these are two halves of the same judgement. The shell decides
-    /// when a platform's data has aged; the browser decides when the shell's
-    /// absence has. A shell tuned for live data marked a panel stale after two
-    /// seconds while the browser waited thirty to say anything about the shell,
-    /// and a person watching had no way to know why the two behaved so
-    /// differently.
-    ///
-    /// Bounded at both ends, because the two judgements are related without
-    /// being the same. Staleness is about a platform's data aging, and ninety
-    /// seconds of that is reasonable for a panel refreshed every thirty. Stream
-    /// loss is about the shell being gone, and ninety seconds of a person
-    /// staring at a dashboard before anything says so is not.
-    ///
-    /// The floor is because an `EventSource` reconnects on its own within a few
-    /// seconds, and a shorter grace would report a shell as gone during an
-    /// ordinary reconnect. The ceiling is a person's patience.
-    pub fn stream_loss_grace(&self) -> chrono::Duration {
-        let seconds = (self.staleness_ms / 1000).clamp(5, 30);
-        chrono::Duration::seconds(seconds as i64)
-    }
-
-    /// How often the driver should look for work, given that policy.
-    ///
-    /// The driver used to tick at a flat hundred milliseconds, which quantised
-    /// every refresh up to the next tenth of a second: a 125ms refresh fired at
-    /// 200ms, and 10Hz was the ceiling no matter what was asked for. Deriving
-    /// the tick from the interval removes both the ceiling and the rounding,
-    /// and the floor keeps a misconfiguration from becoming a spin loop.
-    pub fn tick(&self) -> Duration {
-        Duration::from_millis((self.refresh_ms / 4).clamp(5, 100))
+    /// The settings in `[timings]` this shell does not read, each with why:
+    /// a timing of data the shell no longer fetches, or a name it never knew.
+    pub fn ignored(&self) -> Vec<(&str, &'static str)> {
+        self.ignored
+            .keys()
+            .map(|name| {
+                let why = if RETIRED_TIMINGS.contains(&name.as_str()) {
+                    "the shell fetches no platform data any more (HLIN-A-0017)"
+                } else {
+                    "not a setting of `[timings]`"
+                };
+                (name.as_str(), why)
+            })
+            .collect()
     }
 }
 
@@ -967,6 +865,17 @@ impl Config {
         })?;
 
         config.check()?;
+
+        // Accepted rather than refused, so an upgrade does not stop a shell
+        // whose file an older version wrote.
+        for (setting, why) in config.timings.ignored() {
+            tracing::warn!(
+                setting = format!("timings.{setting}"),
+                path = %path.display(),
+                "ignored: {why}"
+            );
+        }
+
         Ok(config)
     }
 
@@ -1324,54 +1233,67 @@ mod tests {
     /// no `[timings]` at all behaves as it did before any of this was settable.
     #[test]
     fn the_defaults_are_the_documented_intervals() {
-        let policy = Timings::default().policy();
+        let timings = Timings::default();
 
-        assert_eq!(policy.refresh, chrono::Duration::seconds(30));
-        assert_eq!(policy.staleness, chrono::Duration::seconds(90));
-        assert_eq!(policy.retry_from, chrono::Duration::seconds(30));
-        assert_eq!(policy.retry_ceiling, chrono::Duration::seconds(300));
+        assert_eq!(timings.poll(), Duration::from_secs(30));
+        assert_eq!(timings.upstream_timeout(), Duration::from_secs(10));
+        assert!(timings.ignored().is_empty());
     }
 
-    /// A configuration that omits the new keys still parses, which is what
-    /// keeps every existing `hlin.toml` working.
+    /// A configuration that omits keys still parses, which is what keeps every
+    /// existing `hlin.toml` working.
     #[test]
     fn a_configuration_without_them_still_parses() {
         let timings: Timings = toml::from_str("poll_seconds = 5").expect("it parses");
 
         assert_eq!(timings.poll_seconds, 5);
-        assert_eq!(timings.refresh_ms, 30_000);
+        assert_eq!(timings.upstream_timeout_seconds, 10);
     }
 
-    /// The tick has to be finer than the refresh, or the driver rounds every
-    /// interval up to its own period: the bug this replaced was a flat 100ms
-    /// tick turning a 125ms refresh into a 200ms one.
+    /// A file an older shell read still loads. The timings of data are
+    /// accepted and named as ignored, so an upgrade does not stop a shell and
+    /// the operator is told what no longer does anything.
     #[test]
-    fn the_tick_is_finer_than_the_refresh_it_serves() {
-        let timings = Timings {
-            refresh_ms: 125,
-            ..Default::default()
-        };
+    fn the_timings_of_data_an_old_file_sets_are_accepted_and_ignored() {
+        let timings: Timings = toml::from_str(
+            "poll_seconds = 10\nrefresh_ms = 125\nrefresh_floor_ms = 100\n\
+             staleness_ms = 2000\nretry_from_ms = 2000\nretry_ceiling_ms = 30000\n",
+        )
+        .expect("an old file still parses");
 
-        assert_eq!(timings.tick(), Duration::from_millis(31));
-        assert!(timings.tick().as_millis() * 2 < u128::from(timings.refresh_ms));
+        assert_eq!(timings.poll_seconds, 10);
+        let ignored: Vec<&str> = timings
+            .ignored()
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        let mut retired = RETIRED_TIMINGS.to_vec();
+        retired.sort_unstable();
+        assert_eq!(ignored, retired);
+        assert!(
+            timings
+                .ignored()
+                .iter()
+                .all(|(_, why)| why.contains("HLIN-A-0017"))
+        );
     }
 
-    /// Fast and slow both stay in range: a slow shell does not wake up every
-    /// eight seconds to find nothing, and a misconfigured fast one cannot turn
-    /// the driver into a spin loop.
+    /// Through the whole load, from a file on disk.
     #[test]
-    fn the_tick_is_bounded_at_both_ends() {
-        let tick = |refresh_ms| {
-            Timings {
-                refresh_ms,
-                ..Default::default()
-            }
-            .tick()
-        };
+    fn a_shell_file_with_the_old_timings_starts() {
+        let dir = std::env::temp_dir().join(format!("hlin-old-timings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("hlin.toml");
+        std::fs::write(
+            &path,
+            "[auth]\nstrategy = \"dev\"\n\n[timings]\nrefresh_ms = 125\nstaleness_ms = 2000\n",
+        )
+        .unwrap();
 
-        assert_eq!(tick(30_000), Duration::from_millis(100), "capped when slow");
-        assert_eq!(tick(1), Duration::from_millis(5), "floored when fast");
-        assert_eq!(tick(0), Duration::from_millis(5), "and when nonsensical");
+        let loaded = Config::load(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        let config = loaded.expect("an old file is accepted");
+        assert_eq!(config.timings.ignored().len(), 2);
     }
 }
 
@@ -1560,57 +1482,5 @@ mod trust_tests {
 
         let said = refused.to_string();
         assert!(said.contains("hlin-no-such-shell.json"), "{said}");
-    }
-}
-
-#[cfg(test)]
-mod grace_tests {
-    use super::*;
-
-    /// The two halves of one judgement. The shell decides when a platform's
-    /// data has aged; the browser decides when the shell's absence has. A shell
-    /// tuned for live data used to mark a panel stale after two seconds while
-    /// the browser waited a hardcoded thirty to say anything about the shell.
-    #[test]
-    fn the_browsers_grace_follows_the_shells_staleness() {
-        let slow = Timings {
-            staleness_ms: 90_000,
-            ..Default::default()
-        };
-        assert_eq!(
-            slow.stream_loss_grace(),
-            chrono::Duration::seconds(30),
-            "capped: ninety seconds of a person staring at a dashboard before \
-             anything says the shell is gone is not a grace, it is a hang"
-        );
-
-        let live = Timings {
-            staleness_ms: 20_000,
-            ..Default::default()
-        };
-        assert_eq!(
-            live.stream_loss_grace(),
-            chrono::Duration::seconds(20),
-            "between the bounds it follows the shell's own sense of current"
-        );
-    }
-
-    /// Floored, because the browser is judging a network rather than a
-    /// platform: an `EventSource` reconnects on its own within a few seconds,
-    /// and a shorter grace would report the shell as gone during an ordinary
-    /// reconnect.
-    #[test]
-    fn the_grace_never_drops_below_a_reconnect() {
-        for staleness_ms in [0, 500, 2_000, 4_999] {
-            let timings = Timings {
-                staleness_ms,
-                ..Default::default()
-            };
-            assert_eq!(
-                timings.stream_loss_grace(),
-                chrono::Duration::seconds(5),
-                "a {staleness_ms}ms staleness must still leave room to reconnect"
-            );
-        }
     }
 }

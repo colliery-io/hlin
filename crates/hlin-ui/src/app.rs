@@ -10,12 +10,13 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Duration, NaiveDateTime, TimeZone, Utc};
 use hlin_manifest::envelope::Choice;
+use hlin_stream::layout::SurfaceRange;
 use hlin_stream::layout::{
     CatalogPanel, CatalogPlatform, LayoutDocument, LayoutItem, Page, PageSelectorItem, Placement,
     PlatformPage, SelectorStyle,
 };
 use hlin_stream::panel::{Cause, Intent, PanelState};
-use hlin_stream::{Frame, ParamsRequest, TimeRange};
+use hlin_stream::{Frame, TimeRange};
 use leptos::ev::PointerEvent;
 use leptos::html;
 use leptos::prelude::*;
@@ -27,7 +28,6 @@ use crate::draft::LayoutDraft;
 use crate::frame::{ModuleFrame, ModuleView, Mount};
 use crate::grid;
 use crate::route::{self, PageTarget};
-use crate::state::SurfaceState;
 
 /// The time ranges the picker offers without anyone typing a date.
 const PRESETS: [(&str, i64); 4] = [("15m", 900), ("1h", 3600), ("6h", 21_600), ("24h", 86_400)];
@@ -102,6 +102,8 @@ pub struct Shell {
     custom: ReadSignal<Option<TimeRange>>,
     set_custom: WriteSignal<Option<TimeRange>>,
     asked_range: ReadSignal<Option<(TimeRange, u64)>>,
+    /// The range a person last chose, and how many choices there have been.
+    chosen: RwSignal<(u64, Option<SurfaceRange>)>,
     modules: RwSignal<BTreeMap<String, ModuleView>>,
     open: Memo<Option<PageTarget>>,
     wants_time: Memo<bool>,
@@ -126,6 +128,10 @@ pub struct Shell {
     reapply: Callback<()>,
     apply_preset: Callback<i64>,
     apply_range: Callback<TimeRange>,
+    /// A person chose this range: noted, so the layout keeps it.
+    chose: Callback<SurfaceRange>,
+    /// Show a layout's own range.
+    adopt_range: Callback<SurfaceRange>,
     close_page: Callback<()>,
 }
 
@@ -193,7 +199,6 @@ struct SurfaceScope {
     composed: bool,
     /// The ids of every surface around this one, and its own once known.
     ancestry: StoredValue<Vec<String>>,
-    state: ReadSignal<SurfaceState>,
     draft: ReadSignal<LayoutDraft>,
     set_draft: WriteSignal<LayoutDraft>,
     writing: ReadSignal<u32>,
@@ -319,7 +324,17 @@ pub fn App() -> impl IntoView {
         set_asked_range.set(Some((range, next)));
     };
 
-    let apply_preset = move |seconds: i64| {
+    // What a person last chose, numbered, so the surface whose layout keeps
+    // the range writes a choice once and never what it merely opened at.
+    let chosen = RwSignal::new((0u64, Option::<SurfaceRange>::None));
+    let chose = move |range: SurfaceRange| {
+        chosen.update(|(count, held)| {
+            *count += 1;
+            *held = Some(range);
+        });
+    };
+
+    let show_preset = move |seconds: i64| {
         set_chosen_range.set(seconds);
         set_custom.set(None);
         let to = Utc::now();
@@ -327,6 +342,20 @@ pub fn App() -> impl IntoView {
             from: to - Duration::seconds(seconds),
             to,
         });
+    };
+    let apply_preset = move |seconds: i64| {
+        show_preset(seconds);
+        chose(SurfaceRange::Last { seconds });
+    };
+
+    // A layout's own range, shown as it was kept, and not a choice.
+    let adopt_range = move |range: SurfaceRange| match range {
+        SurfaceRange::Last { seconds } if seconds > 0 => show_preset(seconds),
+        SurfaceRange::Last { .. } => {}
+        SurfaceRange::Between(range) => {
+            set_custom.set(Some(range));
+            apply_range(range);
+        }
     };
 
     // A parameter change that keeps whatever range is in force. Used when a
@@ -474,6 +503,7 @@ pub fn App() -> impl IntoView {
         custom,
         set_custom,
         asked_range,
+        chosen,
         modules,
         open,
         wants_time,
@@ -488,6 +518,8 @@ pub fn App() -> impl IntoView {
         reapply: Callback::new(move |()| reapply()),
         apply_preset: Callback::new(apply_preset),
         apply_range: Callback::new(apply_range),
+        chose: Callback::new(chose),
+        adopt_range: Callback::new(adopt_range),
         close_page: Callback::new(move |()| close_page()),
     };
     provide_context(shell);
@@ -622,7 +654,6 @@ fn SurfaceHost(
     let top = depth == 0;
     let is_shell = source == Source::Shell;
 
-    let (state, set_state) = signal(SurfaceState::new());
     let (draft, set_draft) = signal(LayoutDraft::empty());
     // Why this surface could not be fetched, where it is not the outermost:
     // the outermost says so in the shell's own trouble line.
@@ -823,28 +854,20 @@ fn SurfaceHost(
         }
 
         let applied = move |frame: Frame| {
-            // News for the modules: handed to the frames. A frame about a
-            // panel is ignored, because the shell draws no panel; only the
-            // surface's own frames move the state.
-            if let Frame::Changed(changed) = frame {
-                shell.changed(changed);
-                return;
-            }
-            set_state.update(|state| {
-                state.apply(&frame);
-            });
+            // News for the modules: handed to the frames. The stream carries
+            // nothing else (HLIN-A-0017).
+            let Frame::Changed(changed) = frame;
+            shell.changed(changed);
         };
         let lost = move || {
             shell.links.update(|links| {
                 links.insert(key, false);
             });
-            set_state.update(|state| state.on_stream_lost(Utc::now()));
         };
         let opened = move || {
             shell.links.update(|links| {
                 links.insert(key, true);
             });
-            set_state.update(|state| state.on_stream_restored());
         };
 
         if let Ok(source) =
@@ -854,32 +877,43 @@ fn SurfaceHost(
         }
     });
 
-    // The range in force, sent to this surface's stream: once the layout is
-    // known, and again whenever the range or a selection moves it.
+    // The first surface to open asks for the range the picker shows, so its
+    // modules are told one. The shell is not told: its stream carries
+    // `changed` only, and the range and the selections are the page's
+    // (HLIN-A-0017).
     Effect::new(move |_| {
-        let revision = revision.get();
-        let asked = shell.asked_range.get();
-        if revision == 0 {
+        if revision.get() == 0 {
             return;
         }
-        let Some((range, generation)) = asked else {
-            // The first surface to open asks for the range the picker shows.
+        if shell.asked_range.with(Option::is_none) {
             shell.reapply.run(());
+        }
+    });
+
+    // The range a layout keeps (HLIN-A-0017, point 5): on the surface Edit
+    // composes, what it opened at is adopted once it is known, and what a
+    // person chooses afterwards is written with it, where they may write. An
+    // anonymous viewer's choice stays in their page.
+    let adopted = StoredValue::new(false);
+    Effect::new(move |_| {
+        let _ = revision.get();
+        if !composed || adopted.get_value() {
+            return;
+        }
+        let Some(range) = draft.with_untracked(|draft| {
+            draft
+                .surface_id()
+                .is_some()
+                .then(|| draft.time_range())
+                .flatten()
+        }) else {
+            if draft.with_untracked(|draft| draft.surface_id().is_some()) {
+                adopted.set_value(true);
+            }
             return;
         };
-        set_state.update(|state| state.adopt_generation(generation));
-        let request = ParamsRequest {
-            protocol_version: hlin_stream::PROTOCOL_VERSION,
-            generation,
-            time_range: Some(range),
-            selections: draft.with_untracked(|draft| draft.selections()),
-        };
-        let surface_id = draft.with_untracked(|draft| draft.surface_id().map(str::to_string));
-        leptos::task::spawn_local(async move {
-            if let Some(surface_id) = surface_id {
-                let _ = crate::stream::set_params(&surface_id, &request).await;
-            }
-        });
+        adopted.set_value(true);
+        shell.adopt_range.run(range);
     });
 
     // What this surface's modules are told about their own panels, and whether
@@ -995,9 +1029,25 @@ fn SurfaceHost(
             shell.set_custom.set(Some(range));
             shell.set_chosen_range.set(0);
             shell.apply_range.run(range);
+            shell.chose.run(SurfaceRange::Between(range));
         }
     };
     let act = Callback::new(move |(who, intent)| act(who, intent));
+
+    // A range a person chose, written with the layout Edit composes.
+    let seen_choice = StoredValue::new(shell.chosen.get_untracked().0);
+    Effect::new(move |_| {
+        let (count, chosen) = shell.chosen.get();
+        if !composed || count == seen_choice.get_value() {
+            return;
+        }
+        seen_choice.set_value(count);
+        if draft.with_untracked(|draft| draft.time_range() == chosen || !draft.editable()) {
+            return;
+        }
+        set_draft.update(|draft| draft.set_time_range(chosen));
+        save();
+    });
 
     shell.owners.update_value(|owners| {
         owners.insert(key, Owner { depth, draft, act });
@@ -1037,7 +1087,6 @@ fn SurfaceHost(
         shell: is_shell,
         composed,
         ancestry,
-        state,
         draft,
         set_draft,
         writing,
@@ -1566,6 +1615,7 @@ pub fn Bar(
         wants_time,
         apply_preset,
         apply_range,
+        chose,
         ..
     } = shell();
     let own = scope();
@@ -1580,7 +1630,6 @@ pub fn Bar(
         }
     };
     let draft = Signal::derive(move || about().draft.get());
-    let surface = Signal::derive(move || about().state.get());
     let writing = Signal::derive(move || about().writing.get());
     let apply_preset = move |seconds: i64| apply_preset.run(seconds);
     let apply_range = move |range: TimeRange| apply_range.run(range);
@@ -1645,13 +1694,12 @@ pub fn Bar(
                     <CustomRange on_apply=move |range| {
                         set_custom.set(Some(range));
                         apply_range(range);
+                        chose.run(SurfaceRange::Between(range));
                     } />
                 </div>
             </Show>
 
-            <span class="applied" class:pending=move || !surface.with(SurfaceState::applied)>
-                {move || if surface.with(SurfaceState::applied) { "applied" } else { "applying…" }}
-            </span>
+            <span class="spacer"></span>
 
             // Only while there is something outstanding. A surface with nothing
             // owed should not carry a permanent badge saying so.

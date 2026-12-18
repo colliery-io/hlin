@@ -135,18 +135,6 @@ impl PlatformView {
             .into_iter()
             .find(|panel| panel.key == key)
     }
-
-    /// The panel served by an endpoint.
-    ///
-    /// Two panels may share one endpoint, which is what makes deduplication
-    /// worth doing; they must agree on the envelope, since that is what the
-    /// shell insists the response matches. The first is therefore as good as
-    /// any.
-    pub fn panel_by_endpoint(&self, endpoint: &str) -> Option<&hlin_manifest::Panel> {
-        self.accepted_panels()
-            .into_iter()
-            .find(|panel| panel.data.as_deref() == Some(endpoint))
-    }
 }
 
 /// Everything the shell knows about every platform.
@@ -175,8 +163,7 @@ impl Registry {
                 tracing::warn!(
                     platform = platform.id,
                     "using {}: every viewer reaches this platform as the same caller, so its \
-                     own per-user rules cannot apply, no viewer can be told they lack access, \
-                     and requests are deduplicated across everyone",
+                     own per-user rules cannot apply, and no viewer can be told they lack access",
                     credentialer.name()
                 );
             }

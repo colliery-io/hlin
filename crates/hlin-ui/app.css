@@ -100,19 +100,19 @@ body {
 .bar .brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .bar .brand-logo { height: 22px; width: auto; display: block; }
 .bar .tagline { color: var(--hlin-dim); font-size: 12px; }
-.bar .applied { margin-left: auto; font-size: 12px; color: var(--hlin-dim); }
-.bar .applied.pending { color: var(--hlin-warn); }
+/* Pushes what follows to the right of the bar. */
+.bar .spacer { margin-left: auto; }
 /* Only on screen while a write is outstanding, next to the stream's own state:
    both answer "is what I am looking at true?", from the two directions. */
 .bar .saving { font-size: 12px; color: var(--hlin-warn); }
 .bar .link { font-size: 12px; color: var(--hlin-good); }
 .bar .link.down { color: var(--hlin-bad); }
 .bar .viewer { font-size: 12px; color: var(--hlin-dim); white-space: nowrap; }
-/* The light, dark and system switch (HLIN-A-0017). At the right: on the
-   bar's line when there is room, at the right of a second line when the bar
-   wraps. The pressed button is the choice. */
+/* The light, dark and system switch (HLIN-A-0017). The last item of the
+   bar, after the spacer, so at the right of its line. The pressed button is
+   the choice. */
 .bar .scheme-switch {
-  display: flex; margin-left: auto;
+  display: flex;
   border: 1px solid var(--hlin-border); border-radius: 4px; overflow: hidden;
 }
 .bar .scheme-switch button {

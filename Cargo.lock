@@ -1662,7 +1662,6 @@ name = "hlin-stream"
 version = "0.1.1"
 dependencies = [
  "chrono",
- "hlin-manifest",
  "serde",
  "serde_json",
 ]
@@ -2407,8 +2406,9 @@ dependencies = [
 name = "hlin-widget-status-module"
 version = "0.1.1"
 dependencies = [
- "hlin-widget-module",
- "hlin-widget-status-components",
+ "colliery-io-aurora",
+ "hlin-module",
+ "leptos",
 ]
 
 [[package]]
