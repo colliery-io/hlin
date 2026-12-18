@@ -17,7 +17,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::files::ModuleFiles;
+use hlin_platform::ModuleFiles;
 
 /// The files of a build compiled into the binary, by name.
 pub type Embedded = fn() -> Vec<(String, Vec<u8>)>;

@@ -70,6 +70,22 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **`hlin-platform`, the server side of a platform** (HLIN-T-0129,
+  HLIN-A-0017 point 8). A public crate, on axum: the base path, the manifest,
+  the module files, the token check (with `hlin-identity`), idempotency, the
+  event stream and refusals in words. Its README has a platform of one panel.
+  The name is a proposal until the owner confirms it.
+  - The code came from `hlin-widget-support`: `Platform`, `Viewer`, `Write`,
+    `Reply`, `Refusal`, `ModuleFiles`, `display_name` and the idempotency
+    memory. `Platform::new` takes a `Manifest`, and `with_module` serves a
+    panel's module. `Change` and `Reply::announcing` name the panel and
+    selections of a change. `SignedIn` replaces the private local user.
+  - Each widget imports these from `hlin-platform`. `hlin-widget-support`
+    keeps `Widget`, the layout of a widget's origin, `run`, `dist!` and the
+    test helpers.
+  - The checklist and the feed use its idempotency memory and its module
+    files, and keep no copy. The checklist's replay header is now
+    `Idempotency-Replayed`, as the feed's is (was `Idempotent-Replayed`).
 - The admin role (HLIN-T-0117, HLIN-A-0016). An admin may set the org
   default, make a surface `public`, and delete a published or public surface
   someone else owns. Admins are named in `[admin] principals`, by

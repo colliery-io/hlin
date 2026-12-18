@@ -1,38 +1,26 @@
-//! A widget's built module, served as files under its `assets` prefix
-//! ([[HLIN-S-0007]], *Assets*), and its own UI, served at its root.
+//! The files of a built module, served under the `assets` prefix of the
+//! manifest (HLIN-A-0014).
 //!
-//! Trunk builds `module/` beside each widget crate into `module/dist/`, and
-//! this serves that directory's files under `{hlin base}/ui/{panel}/`. The
-//! shell fetches them as itself, with no viewer identity, and serves them to a
-//! sandboxed frame from its own origin, so there is nothing to this side but a
-//! file server: code is the same for everybody, and who is looking matters
-//! only to the API. A widget's own UI (`ui/dist/`) is served by the same
-//! rules, at the root ([`crate::site()`]).
+//! The shell fetches these files as itself, with no viewer identity, and
+//! serves them to a sandboxed frame from its own origin. The code is the same
+//! for each person, so this is only a file server. Who asks matters only to
+//! the API.
 //!
-//! The feed's file server (`hlin-sample-feed`), moved here so twenty widgets
-//! do not carry twenty copies. The decisions it made hold for all of them:
+//! The rules:
 //!
-//! - **Read from disk at start, unless embedded on purpose.** Embedding by
-//!   default would make every widget binary depend on a WebAssembly build, so
-//!   `cargo check` and `cargo test` of the workspace would need Trunk and
-//!   twenty finished builds first. Read at start, a checkout builds and tests
-//!   without Trunk, and a widget started with no module built still serves its
-//!   manifest; the shell finds the entry missing and says the panel cannot be
-//!   shown. A container turns on the widget's `embed`
-//!   feature after building both, and ships one file ([`crate::Dist`]).
-//!   Either way the files are held in memory and looked up by exact name, so
-//!   no path a caller sends ever reaches the filesystem.
-//! - **Hashed names are `immutable`.** Trunk puts a content hash in the name of
-//!   everything it builds but the entry document, so a new build is a new
-//!   name. The entry and `boot.js`, whose names never change, are `no-cache`,
-//!   which the shell would impose on the entry anyway. The hash is a `u64`
-//!   written in hex *without leading zeros*, so one build in sixteen has a
-//!   fifteen-digit hash, and one in 256 fourteen: kanban's was, and its 0.6 MB
-//!   of wasm was downloaded again on every visit ([[HLIN-T-0088]]).
-//! - **Every file has an `ETag`**, from its content, and a matching
-//!   `If-None-Match` is answered `304`. The shell passes both through, so a
-//!   `no-cache` file the browser already has costs a round trip rather than
-//!   the file, and a name misjudged as unhashed costs no more than that.
+//! - **The files are in memory.** [`ModuleFiles::read`] reads a directory
+//!   once, at start, or [`ModuleFiles::from_files`] takes files that the
+//!   binary already holds. A file is found by its exact name, so no path that
+//!   a caller sends ever reaches the filesystem.
+//! - **Hashed names are `immutable`.** Trunk puts a content hash in the name
+//!   of each file that it builds, except the entry document. So a new build
+//!   is a new name. The entry and `boot.js` keep their names, so they are
+//!   `no-cache`. The hash is a `u64` in hex *without leading zeros*, so one
+//!   build in sixteen has a hash of fifteen digits.
+//! - **Each file has an `ETag`**, from its content, and a matching
+//!   `If-None-Match` gets `304`. The shell passes both through, so a
+//!   `no-cache` file that the browser already has costs a round trip and not
+//!   the file.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -64,11 +52,10 @@ impl ModuleFiles {
         Self::default()
     }
 
-    /// Every file directly in `dir`, which is how Trunk lays out a build.
+    /// Each file directly in `dir`, which is how Trunk lays out a build.
     ///
-    /// Subdirectories are not served, and neither is a name starting with a
-    /// dot: that is where `angreal demo up` keeps the stamp that says which
-    /// sources a build came from, which is nobody's business but the build's.
+    /// Subdirectories are not served. A name that starts with a dot is not
+    /// served: a build tool can keep its own notes there.
     pub fn read(dir: &Path) -> std::io::Result<Self> {
         let mut files = Vec::new();
         for entry in std::fs::read_dir(dir)? {
@@ -185,7 +172,7 @@ fn content_type(name: &str) -> &'static str {
 ///
 /// The hash is a `u64` in hex with no leading zeros, so up to sixteen digits
 /// and usually sixteen. Eight or more: fewer is one build in four billion,
-/// and a short all-hex word at the end of a crate's name (`-feed`, `-cafe`)
+/// and a short all-hex word at the end of a crate's name (`-beef`, `-cafe`)
 /// must not pass for one.
 fn is_hashed(name: &str) -> bool {
     let stem = name.split('.').next().unwrap_or(name);
@@ -201,28 +188,24 @@ mod tests {
 
     #[test]
     fn trunks_hashed_output_is_immutable_and_the_names_that_never_change_are_not() {
-        assert!(is_hashed("hlin-widget-counter-module-ad726f0dc22e8941.js"));
-        assert!(is_hashed(
-            "hlin-widget-counter-module-ad726f0dc22e8941_bg.wasm"
-        ));
+        assert!(is_hashed("tasks-module-ad726f0dc22e8941.js"));
+        assert!(is_hashed("tasks-module-ad726f0dc22e8941_bg.wasm"));
         assert!(is_hashed("module-0123456789abcdef.css"));
         assert!(!is_hashed("index.html"));
         assert!(!is_hashed("boot.js"));
-        assert!(!is_hashed("hlin-widget-counter-module.js"));
+        assert!(!is_hashed("tasks-module.js"));
     }
 
     #[test]
     fn a_hash_trunk_wrote_without_its_leading_zero_is_still_a_hash() {
-        // Kanban's build, verbatim: fifteen digits, because the hash began
-        // with a zero. Served `no-cache` and with no validator, it was
-        // downloaded whole on every visit (HLIN-T-0088).
-        assert!(is_hashed(
-            "hlin-widget-kanban-module-ef8fd81f1008991_bg.wasm"
-        ));
-        assert!(is_hashed("hlin-widget-kanban-module-ef8fd81f1008991.js"));
+        // A real build: fifteen digits, because the hash began with a zero.
+        // Served `no-cache` and with no validator, it was downloaded whole on
+        // each visit (HLIN-T-0088).
+        assert!(is_hashed("board-module-ef8fd81f1008991_bg.wasm"));
+        assert!(is_hashed("board-module-ef8fd81f1008991.js"));
         assert!(!is_hashed("module-c9b6122.css"));
-        assert!(!is_hashed("hlin-sample-feed.js"));
-        assert!(!is_hashed("hlin-widget-cafe.js"));
+        assert!(!is_hashed("tasks-beef.js"));
+        assert!(!is_hashed("tasks-cafe.js"));
     }
 
     #[test]
@@ -312,7 +295,7 @@ mod tests {
 
     #[test]
     fn a_build_is_read_from_its_directory_without_its_subdirectories_or_its_stamp() {
-        let dir = std::env::temp_dir().join(format!("widget-module-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("platform-module-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("nested")).unwrap();
         std::fs::write(dir.join("index.html"), "<!doctype html>").unwrap();
         std::fs::write(dir.join(".built-from"), "abc").unwrap();

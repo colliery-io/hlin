@@ -31,7 +31,8 @@ use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use chrono::{Datelike, Duration, NaiveDate, Utc, Weekday};
-use hlin_widget_support::{Claims, Platform, Refusal, Viewer, Widget, display_name};
+use hlin_platform::{Claims, Platform, Refusal, Viewer, display_name};
+use hlin_widget_support::Widget;
 use serde::Serialize;
 
 /// The panel key, which is also the platform's default id.

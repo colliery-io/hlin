@@ -1,8 +1,9 @@
 //! The reactions, called the way the shell calls them.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_reactions::{EMOJI, MOST_EACH, NAMES_SHOWN, PANEL, Reactions, api, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
 
 async fn reactions() -> Running {

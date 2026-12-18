@@ -2,27 +2,40 @@
 //!
 //! The shell never retries a write, but a person may: the module sends the
 //! same `Idempotency-Key` when they press the button again after a timeout
-//! ([[HLIN-S-0007]], *The request proxy*). By then the first attempt may well
-//! have landed. So this platform remembers which keys it has acted on and what
-//! it answered, and answers a repeat with the same thing instead of posting a
-//! second copy.
+//! (HLIN-A-0013, point 6). By then the first attempt may have landed. So a
+//! platform remembers which keys it acted on and what it answered, and it
+//! answers a repeat with the same answer. It does not act twice.
 //!
-//! Three choices worth copying, or at least deciding on deliberately:
+//! [`crate::Platform::write`] uses this memory for every write. A platform that
+//! does not use [`crate::Platform`] can use [`Remembered`] directly, under the
+//! same lock as its own state.
+//!
+//! Three choices:
 //!
 //! - **Keys are per person.** The same key from two people is two writes. A
-//!   key is chosen by the client, and one person must never be able to read
-//!   another's answer by guessing theirs.
+//!   client chooses the key, and one person must never read the answer of
+//!   another person by a guess of their key.
 //! - **A key is bound to its request.** The same key on a different method,
-//!   path or body is a client bug, answered 422, rather than silently replaying
-//!   an answer to a question that was not asked.
-//! - **Only writes that happened are remembered.** A refusal or a malformed
-//!   request changed nothing, so a retry is simply decided again. That way a
-//!   person who is unmuted, or who fixes a typo in a too-long post, is not held
-//!   to an answer about a write that never occurred.
+//!   path or body is a client bug. It gets 422. It does not get the answer to
+//!   a different request.
+//! - **The caller decides what to remember.** [`crate::Platform::write`]
+//!   remembers only writes that happened: a refusal changed nothing, so a
+//!   retry is decided again. A platform that calls [`Remembered::remember`]
+//!   itself can also remember a refusal.
 
 use std::collections::{HashMap, VecDeque};
 
+use axum::Json;
+use axum::http::{HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 use serde_json::Value;
+
+/// The header that a write's idempotency key arrives in.
+pub const IDEMPOTENCY_KEY: &str = "idempotency-key";
+
+/// The header on an answer given again from memory. Nothing depends on it,
+/// but it shows a retry to the person who reads the traffic.
+pub const REPLAYED: &str = "idempotency-replayed";
 
 /// How many keys are remembered before the oldest is forgotten.
 ///
@@ -34,7 +47,7 @@ pub const REMEMBERED: usize = 1024;
 /// The longest key accepted, in bytes.
 pub const MAX_KEY_BYTES: usize = 255;
 
-/// Which request a key was first used for.
+/// Which request a key was first used for: its method, path and body.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fingerprint {
     method: String,
@@ -60,6 +73,26 @@ pub struct Answer {
     pub status: u16,
     /// The body, if the answer had one.
     pub body: Option<Value>,
+}
+
+impl Answer {
+    /// The answer as a response. `replayed` marks an answer given again
+    /// from memory with the [`REPLAYED`] header.
+    ///
+    /// A status that is not a valid HTTP status becomes 500.
+    pub fn respond(self, replayed: bool) -> Response {
+        let status = StatusCode::from_u16(self.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        let mut response = match self.body {
+            Some(body) => (status, Json(body)).into_response(),
+            None => status.into_response(),
+        };
+        if replayed {
+            response
+                .headers_mut()
+                .insert(REPLAYED, HeaderValue::from_static("true"));
+        }
+        response
+    }
 }
 
 /// What a key says about a request.
@@ -106,9 +139,9 @@ impl Remembered {
 
 /// Whether a key is one this platform will remember.
 ///
-/// Visible ASCII and not too long, which every key the SDK mints is. Anything
-/// else is refused rather than stored, since it is a key a client made up and
-/// there is no reason to hold on to it.
+/// Visible ASCII, and not longer than [`MAX_KEY_BYTES`]. Each key that the SDK
+/// makes is like this. Refuse any other key: a client made it up, and there is
+/// no reason to keep it.
 pub fn acceptable(key: &str) -> bool {
     !key.is_empty() && key.len() <= MAX_KEY_BYTES && key.bytes().all(|byte| byte.is_ascii_graphic())
 }

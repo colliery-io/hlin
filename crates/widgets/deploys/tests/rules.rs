@@ -3,9 +3,10 @@
 use std::time::Duration;
 
 use chrono::Utc;
+use hlin_platform::ModuleFiles;
 use hlin_widget_deploys::{Deploys, Line, PANEL, RECENT, api, line, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 
 /// Fast enough that a test sees lines arrive, slow enough to tell apart.
 const TICK: Duration = Duration::from_millis(50);

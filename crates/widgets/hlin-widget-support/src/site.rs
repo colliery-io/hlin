@@ -3,7 +3,7 @@
 //!
 //! | Path | What | Who is asking |
 //! |---|---|---|
-//! | `/hlin/…` | Hlin's surface ([`crate::platform`]'s table): manifest, module, `api`, event stream | The shell's `hlin-token`, verified |
+//! | `/hlin/…` | Hlin's surface ([`hlin_platform::Platform::routes`]): manifest, module, `api`, event stream | The shell's `hlin-token`, verified |
 //! | `/api/…` | The same `api` handlers and event stream, for the widget's own UI | The platform's own sign-in: in the demo, `--local-user` |
 //! | anything else | The widget's own UI: a file of its build, or `index.html` for a route | Anyone |
 //!
@@ -21,13 +21,12 @@ use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use hlin_identity::Claims;
+use hlin_platform::{Claims, ModuleFiles, Platform, Refusal, SignedIn, events, health};
 
-use crate::files::ModuleFiles;
-use crate::platform::{LocalUser, Platform, Refusal, health, hlin_routes, own_routes};
+use crate::widget::EVENTS;
 
 /// Where Hlin's surface is, unless configured otherwise.
-pub const HLIN_BASE: &str = "/hlin";
+pub const HLIN_BASE: &str = hlin_platform::BASE;
 
 /// How a widget's origin is laid out.
 #[derive(Debug, Clone)]
@@ -58,8 +57,8 @@ impl Site {
     /// Why this base cannot be Hlin's, if it cannot: it must be a path from
     /// the root, not the root itself, and not the widget's own `/api`.
     pub fn base_defect(base: &str) -> Option<&'static str> {
-        if !base.starts_with('/') || base == "/" || base.ends_with('/') {
-            Some("the Hlin base is a path from the root with no trailing slash, like /hlin")
+        if let Some(defect) = hlin_platform::base_defect(base) {
+            Some(defect)
         } else if under(base, "/api") {
             Some("the Hlin base cannot be under /api, which is the widget's own")
         } else {
@@ -83,15 +82,14 @@ pub fn site<S: Send + 'static>(
     if let Some(defect) = Site::base_defect(&site.hlin_base) {
         panic!("{defect}: {:?}", site.hlin_base);
     }
-    let hlin = hlin_routes(&platform, api.clone())
-        .fallback(not_found)
-        .with_state(platform.clone());
+    let hlin = platform.routes(api.clone());
 
     let local = site
         .local_user
         .as_deref()
         .map(|name| local_claims(name, platform.id()));
-    let own = own_routes(api)
+    let own = api
+        .route(&format!("/{EVENTS}"), get(events::<S>))
         .layer(axum::middleware::from_fn(move |request, next| {
             as_local_user(local.clone(), request, next)
         }))
@@ -140,7 +138,7 @@ pub fn local_claims(name: &str, audience: &str) -> Claims {
 async fn as_local_user(local: Option<Claims>, mut request: Request, next: Next) -> Response {
     match local {
         Some(claims) => {
-            request.extensions_mut().insert(LocalUser(claims));
+            request.extensions_mut().insert(SignedIn(claims));
             next.run(request).await
         }
         None => Refusal::new(
@@ -149,10 +147,6 @@ async fn as_local_user(local: Option<Claims>, mut request: Request, next: Next) 
         )
         .into_response(),
     }
-}
-
-async fn not_found() -> StatusCode {
-    StatusCode::NOT_FOUND
 }
 
 /// Whether `path` is `prefix` or below it, by segment: `/hlinx` is not under

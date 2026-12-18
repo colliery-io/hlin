@@ -2,9 +2,11 @@
 //! chosen by the test rather than the clock.
 
 use chrono::{DateTime, TimeZone, Utc};
+use hlin_platform::Claims;
+use hlin_platform::ModuleFiles;
+use hlin_widget_support::Site;
+use hlin_widget_support::Widget;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{Claims, Widget};
-use hlin_widget_support::{ModuleFiles, Site};
 use hlin_widget_weather::{
     CITIES, HOURS_AHEAD, PANEL, Sky, Units, Weather, api, city, reading, widget,
 };

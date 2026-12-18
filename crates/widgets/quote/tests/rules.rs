@@ -1,9 +1,10 @@
 //! The quote: its rotation at chosen hours, and the widget called the way the
 //! shell calls it.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_quote::{PANEL, QUOTES, Quotes, api, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
 
 async fn quote() -> Running {

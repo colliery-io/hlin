@@ -87,6 +87,7 @@ hlin-stream = { path = "crates/hlin-stream", version = "0.1.1" }
 hlin-ui = { path = "crates/hlin-ui", version = "0.1.1" }
 hlin-bridge = { path = "crates/hlin-bridge", version = "0.1.1" }
 hlin-module = { path = "crates/hlin-module", version = "0.1.1" }
+hlin-platform = { path = "crates/hlin-platform", version = "0.1.1" }
 hlin-widget-support = { path = "crates/widgets/hlin-widget-support", version = "0.1.1" }
 hlin-widget-module = { path = "crates/widgets/hlin-widget-module", version = "0.1.1" }
 hlin-widget-ui = { path = "crates/widgets/hlin-widget-ui", version = "0.1.1" }
@@ -107,6 +108,7 @@ hlin-ui = { path = "crates/hlin-ui" }
 hlin-sample-platform = { path = "crates/hlin-sample-platform" }
 hlin-bridge = { path = "crates/hlin-bridge" }
 hlin-module = { path = "crates/hlin-module" }
+hlin-platform = { path = "crates/hlin-platform" }
 
 # The shell compresses what it serves, and hashes it to know whether it has
 # already (HLIN-T-0091), and the demo's shell is a debug build. Over the

@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "What a platform needs to host a module, in one place: the scaffolding the twenty widget platforms share"
+description = "What the twenty widget platforms share on top of hlin-platform: the widget description, the layout of their origin, main in one call, and test helpers"
 publish = false
 
 [features]
@@ -19,7 +19,7 @@ testing = ["dep:reqwest", "dep:futures"]
 embed = ["dep:rust-embed"]
 
 [dependencies]
-async-stream = "0.3"
+hlin-platform = { workspace = true }
 hlin-manifest = { workspace = true }
 hlin-identity = { workspace = true, features = ["axum"] }
 axum = { workspace = true }
@@ -27,13 +27,9 @@ tokio = { workspace = true }
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-# The `from` and `to` on a series fallback's request, as RFC 3339.
-chrono = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 anyhow = { workspace = true }
-# The module files' `ETag`s, from their content.
-sha2 = { workspace = true }
 # A real socket, as the shell would reach it, so the identity check sees the
 # method and path the request actually arrived with.
 reqwest = { workspace = true, optional = true }

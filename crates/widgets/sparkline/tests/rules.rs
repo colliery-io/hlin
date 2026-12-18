@@ -1,11 +1,12 @@
 //! The sparkline: its ranges and points at chosen instants, and the widget
 //! called the way the shell calls it.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_sparkline::{
     Asked, LONGEST_DAYS, METRICS, PANEL, POINTS, Sparklines, api, step_for, widget,
 };
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
 
 const MINUTE: i64 = 60_000;

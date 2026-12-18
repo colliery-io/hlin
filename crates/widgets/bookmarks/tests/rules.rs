@@ -1,8 +1,9 @@
 //! The bookmarks, called the way the shell calls them.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_bookmarks::{Bookmarks, LONGEST_TITLE, MOST, PANEL, api, host, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::{Value, json};
 
 async fn bookmarks() -> Running {

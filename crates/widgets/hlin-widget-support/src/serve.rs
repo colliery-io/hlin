@@ -6,9 +6,9 @@ use std::sync::Arc;
 use axum::Router;
 use clap::{CommandFactory, FromArgMatches, Parser};
 
+use hlin_platform::{ModuleFiles, Platform};
+
 use crate::dist::{Builds, Dist};
-use crate::files::ModuleFiles;
-use crate::platform::Platform;
 use crate::site::{HLIN_BASE, Site, site};
 use crate::widget::Widget;
 
@@ -191,7 +191,8 @@ pub async fn serve<S: Send + 'static>(
         common.port
     );
 
-    let platform = Platform::new(id, widget, state, verifier, module);
+    let platform =
+        Platform::new(widget.manifest(&id), state, verifier).with_module(widget.panel, module);
     let layout = Site {
         hlin_base: common.hlin_base,
         local_user: common.local_user,

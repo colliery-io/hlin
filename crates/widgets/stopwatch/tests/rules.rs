@@ -1,9 +1,10 @@
 //! The stopwatch: its rules at chosen instants, and the widget called the way
 //! the shell calls it.
 
+use hlin_platform::ModuleFiles;
 use hlin_widget_stopwatch::{MOST_LAPS, PANEL, Stopwatches, api, reading, widget};
+use hlin_widget_support::Site;
 use hlin_widget_support::testing::{self, Running, person};
-use hlin_widget_support::{ModuleFiles, Site};
 use serde_json::json;
 
 async fn stopwatch() -> Running {

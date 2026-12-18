@@ -13,7 +13,8 @@
 //! bridge's `suspend` and `restored` state, which stays in the page.
 
 use axum::Router;
-use hlin_widget_support::{Platform, Widget};
+use hlin_platform::Platform;
+use hlin_widget_support::Widget;
 
 /// The panel key, which is also the platform's default id.
 pub const PANEL: &str = "converter";

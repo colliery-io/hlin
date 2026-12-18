@@ -21,8 +21,8 @@ use futures::StreamExt;
 use hlin_identity::{BoundRequest, Issuer, Principal, Verifier};
 use serde_json::Value;
 
-use crate::files::ModuleFiles;
-use crate::platform::Platform;
+use hlin_platform::{ModuleFiles, Platform};
+
 use crate::site::{Site, site};
 use crate::widget::Widget;
 
@@ -89,7 +89,8 @@ pub async fn start_site<S: Send + 'static>(
     let issuer = Issuer::generate("hlin");
     let id = widget.panel.to_string();
     let verifier = Arc::new(Verifier::with_keys("hlin", issuer.jwks()));
-    let platform = Platform::new(id.clone(), widget, state, verifier, module);
+    let platform =
+        Platform::new(widget.manifest(&id), state, verifier).with_module(widget.panel, module);
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
         .await
