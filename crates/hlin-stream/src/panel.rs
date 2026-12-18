@@ -1,7 +1,7 @@
 //! What state a panel is in, and what a person can ask of the shell from one.
 //!
-//! Here rather than in `hlin-view` because the shell, its page and a module's
-//! frame all use them, and `hlin-view` is the shell-drawn path, which goes
+//! Here because the shell, its page and a module's frame all use them. They
+//! were in `hlin-view`, the shell-drawn path, which is removed
 //! (HLIN-A-0017). Every panel is in exactly one state at all times; the set is
 //! closed on purpose, so that "rendering is total over its inputs" can be
 //! tested.

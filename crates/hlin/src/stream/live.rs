@@ -559,7 +559,7 @@ impl LiveSurface {
             let frame = if offered {
                 surface.clear_registry_state(&instance, now)
             } else {
-                surface.set_registry_state(&instance, hlin_view::Cause::Unknown, now)
+                surface.set_registry_state(&instance, hlin_stream::panel::Cause::Unknown, now)
             };
             if let Some(frame) = frame {
                 frames.push(frame);

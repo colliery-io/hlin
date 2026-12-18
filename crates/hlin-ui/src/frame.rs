@@ -48,9 +48,6 @@ use crate::bridge::{self, Allowance, Due, Liveness, Mounted, Registered, Registr
 pub struct ModuleView {
     /// Where the module is, from the bridge.
     pub state: PanelState,
-    /// The module is unavailable for a reason about itself, and the panel
-    /// declares data, so the shell draws that instead.
-    pub fallen_back: bool,
     /// What the module last asked to have shown in its panel's frame, if
     /// anything.
     pub notice: Option<ModuleNotice>,
@@ -60,7 +57,6 @@ impl Default for ModuleView {
     fn default() -> Self {
         Self {
             state: PanelState::Loading,
-            fallen_back: false,
             notice: None,
         }
     }
@@ -123,9 +119,6 @@ pub struct Mount {
     pub entry: String,
     /// The bridge major the manifest declared.
     pub bridge: u32,
-    /// Whether the panel declares data to fall back to. Never for a page: a
-    /// page has no shell-drawn fallback, and is `unavailable` and says so.
-    pub declares_data: bool,
     /// Whether this is a navigation entry's page, open at full width, rather
     /// than a panel (*Pages*). A page is told so in `init.page`, is never
     /// unmounted to meet the budget, and so never has anything `restored`.
@@ -186,10 +179,8 @@ struct Host {
 
 impl Host {
     fn view(&self) -> ModuleView {
-        let state = bridge::with_reach(self.liveness.state(), self.platform_down);
         ModuleView {
-            state,
-            fallen_back: bridge::falls_back(state, self.mount.declares_data),
+            state: bridge::with_reach(self.liveness.state(), self.platform_down),
             notice: self.notice.clone(),
         }
     }
@@ -370,11 +361,11 @@ pub fn start(published: RwSignal<BTreeMap<String, ModuleView>>) {
     }
     shown.forget();
 
-    // A pack may draw differently for a dark system, and modules follow the
-    // page. A pack's stylesheet is fixed for the life of the page, so the
-    // other thing that moves the tokens is a change to `<html>` itself: a
-    // theme switch sets an attribute there (Aurora's `data-theme`, or a
-    // class, or an inline `color-scheme`), and which one is the pack's
+    // The shell's defaults, and a theme, may differ for a dark system, and
+    // modules follow the page. The stylesheets are fixed for the life of the
+    // page, so the other thing that moves the colours is a change to `<html>`
+    // itself: a theme switch sets an attribute there (Aurora's `data-theme`,
+    // or a class, or an inline `color-scheme`), and which one is the theme's
     // business, so any attribute counts.
     if let Ok(Some(dark)) = window.match_media("(prefers-color-scheme: dark)") {
         let changed = Closure::<dyn FnMut()>::new(retheme);
@@ -471,12 +462,12 @@ fn tell_context(instance: &str) {
 
 // -- The theme ---------------------------------------------------------------
 
-/// The page's theme, as the mounted pack drew it: the chrome's colour roles
-/// the pack filled (or the shell's defaults, where it filled none), and light
-/// or dark as the page's own surface reads.
+/// The page's theme, as the page resolves it: the chrome's colour roles that
+/// the theme stylesheet set (or the shell's defaults, where it set none), and
+/// light or dark as the page's own surface reads.
 ///
 /// Each role is sent as the colour the browser resolves it to, not as the text
-/// the pack declared. A pack may write a role as an expression that only means
+/// the stylesheet declared. A theme may write a role as an expression that only means
 /// something on its own page — Aurora writes `light-dark(<light>, <dark>)`,
 /// which picks by the page's `color-scheme` — and neither a module's frame nor
 /// the scheme judged below can read that.
@@ -547,7 +538,7 @@ fn colour_probe(document: &web_sys::Document) -> Option<web_sys::HtmlElement> {
 }
 
 /// The colour `role` resolves to on the page, as the browser computes it
-/// (`rgb(...)`), whatever the pack wrote to get there.
+/// (`rgb(...)`), whatever the stylesheet wrote to get there.
 ///
 /// Only called for a role the page sets: an unset one would make the probe's
 /// `color` fall back to the inherited text colour, and read as a value.
@@ -602,10 +593,7 @@ pub fn host(container: web_sys::Element, mount: Mount, title: String) {
         // Never mounted: the page could not talk to it.
         publish(
             &mount.instance,
-            settled(
-                PanelState::Unavailable(Cause::Malformed),
-                mount.declares_data,
-            ),
+            settled(PanelState::Unavailable(Cause::Malformed)),
         );
         return;
     }
@@ -1175,10 +1163,9 @@ fn init_for(instance: &str) -> Option<Init> {
 
 // -- Publishing --------------------------------------------------------------
 
-fn settled(state: PanelState, declares_data: bool) -> ModuleView {
+fn settled(state: PanelState) -> ModuleView {
     ModuleView {
         state,
-        fallen_back: bridge::falls_back(state, declares_data),
         notice: None,
     }
 }

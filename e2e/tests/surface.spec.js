@@ -70,12 +70,15 @@ test.describe('a person composes a surface', () => {
     const names = (await platforms.allTextContents()).map((name) => name.trim()).sort();
     expect(names.map((name) => name.split(/\s/)[0])).toEqual(['Orebank', 'Smelter', 'Stampmill']);
 
-    // Every panel the platforms offer, and no more. Counted from the catalog
-    // rather than written down here: a hardcoded number asserts nothing about
-    // the picker beyond how many panels the sample platform happened to have
-    // on the day it was written, and fails the moment one is added.
+    // Every module panel the platforms offer, and no more: the shell draws no
+    // data (HLIN-A-0017), so a panel with no module is not offered. Counted
+    // from the catalog rather than written down here, so a panel added to a
+    // platform does not break it.
     const catalogued = await (await request.get('/api/panels')).json();
-    const offered = catalogued.reduce((total, platform) => total + platform.panels.length, 0);
+    const offered = catalogued.reduce(
+      (total, platform) => total + platform.panels.filter((panel) => panel.ui).length,
+      0,
+    );
     await expect(catalog.locator('button.offer')).toHaveCount(offered);
 
     await shot(page, 2, 'picker-open');
@@ -260,44 +263,6 @@ test.describe('a person composes a surface', () => {
       .toHaveValue(original, {
         // Back to whatever its platform calls it, not to a blank heading.
       });
-  });
-
-  test('switching a kind changes how the panel is drawn', async ({ page }) => {
-    await openSurface(page, layoutId);
-    await page.locator('button.mode').click();
-
-    // The timeseries panel: its envelope accepts more than one rendering, which
-    // is the whole reason a viewer is offered the choice.
-    const series = page.locator('section.panel[data-panel*="throughput"]').first();
-    await expect(series).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
-
-    const choices = series.locator('select.kind');
-    const options = await choices.locator('option').allTextContents();
-    expect(options.length).toBeGreaterThan(2);
-
-    // A table is a `<table>` in any pack worth the name, so this one selector
-    // is safe to assert on. What a sparkline looks like is entirely the pack's
-    // business, so that half is asserted as "it changed" instead.
-    await choices.selectOption('table');
-    await expect(series.locator('table')).toBeVisible({ timeout: 30_000 });
-
-    await shot(page, 9, 'kind-switched-to-table');
-
-    const drawn = await series.innerHTML();
-
-    await choices.selectOption('sparkline');
-    await expect(series.locator('table')).toHaveCount(0, { timeout: 30_000 });
-    await expect.poll(async () => (await series.innerHTML()) !== drawn).toBe(true);
-
-    // Changing a kind writes the layout, and every write drops the surface, so
-    // the panel is briefly a skeleton while the shell rebuilds and refetches.
-    // Waiting for `ready` is waiting for that to settle; asserting before it
-    // does is asserting about a loading state.
-    await expect(series).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
-    await expect.poll(() => drewSomething(series), { timeout: 30_000 }).toBe(true);
-
-    await settled(page);
-    await shot(page, 10, 'kind-switched-to-sparkline');
   });
 
   test('the time picker marks a preset and settles', async ({ page }) => {

@@ -92,23 +92,59 @@ test.describe('a module told where it is, asking for things', () => {
     const context = byKey(page, 'module-context');
     await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
 
-    // The chrome's eleven colour roles, as the mounted pack filled them, and
-    // the scheme the page actually reads as. Each is sent as the colour the
-    // page resolves it to, whatever the pack wrote to get there.
+    // The chrome's eleven colour roles, as the page resolves them (the
+    // shell's defaults, or a theme), and the scheme the page actually reads
+    // as. Each is sent as the colour the page resolves it to, whatever the
+    // stylesheet wrote to get there.
     await expect(inside(context).locator('#theme')).toHaveText(/^(light|dark), 11 tokens$/);
     const accent = await resolved(page, '--hlin-accent');
     expect(accent).toMatch(/^rgba?\(/);
     await expect(inside(context).locator('#theme')).toHaveAttribute('data-accent', accent);
   });
 
+  test('with no theme, the shell gives each colour a default, light and dark', async ({ page }) => {
+    for (const [scheme, surface, order] of [
+      ['light', 'rgb(248, 249, 250)', 231],
+      ['dark', 'rgb(16, 18, 20)', 232],
+    ]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      // The gallery's default theme is none; `frontend-demo` has none.
+      await page.goto(`/s/${layoutId}?theme=default`);
+      await page.locator('header.bar').waitFor({ state: 'visible' });
+      const themed = await page.evaluate(
+        () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() !== '',
+      );
+      test.skip(themed, 'this front end has a theme');
+
+      // Every role has a value, from the shell's own stylesheet.
+      for (const role of [
+        '--hlin-surface', '--hlin-raised', '--hlin-border', '--hlin-text', '--hlin-dim',
+        '--hlin-faint', '--hlin-accent', '--hlin-on-accent', '--hlin-good', '--hlin-warn',
+        '--hlin-bad',
+      ]) {
+        expect(await resolved(page, role), role).toMatch(/^rgba?\(/);
+      }
+      expect(await resolved(page, '--hlin-surface')).toBe(surface);
+      await expect(page.locator('body')).toHaveCSS('background-color', surface);
+
+      // And a module is told the same colours, and the scheme.
+      const context = byKey(page, 'module-context');
+      await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
+      const theme = inside(context).locator('#theme');
+      await expect(theme).toHaveText(new RegExp(`^${scheme}, 11 tokens$`));
+      await expect(theme).toHaveAttribute('data-accent', await resolved(page, '--hlin-accent'));
+      await shot(page, order, `default-${scheme}`);
+    }
+  });
+
   test("a module follows Aurora's theme switch, and the choice outlives a reload", async ({
     page,
   }) => {
-    // Ignored by a front end that draws only with Aurora, and the way to ask
-    // for it in the gallery.
-    await page.goto(`/s/${layoutId}?pack=aurora`);
+    // Ignored by a front end that is only Aurora, and the way to ask for it
+    // in the gallery.
+    await page.goto(`/s/${layoutId}?theme=aurora`);
     await page.locator('header.bar').waitFor({ state: 'visible' });
-    // Only where Aurora is drawing: `frontend-demo` has no switch to offer.
+    // Only where the Aurora theme is on: `frontend-demo` has no switch.
     // Judged by Aurora's own token rather than by the switch, so a switch
     // that went missing under Aurora still fails here.
     const aurora = await page.evaluate(
@@ -126,7 +162,7 @@ test.describe('a module told where it is, asking for things', () => {
     ]) {
       await toggle.getByRole('button', { name: choice }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-      // The chrome, drawn in the pack's roles, and the module in its frame,
+      // The chrome, drawn in the theme's roles, and the module in its frame,
       // told the same colours without a reload.
       const surface = await resolved(page, '--hlin-surface');
       await expect(page.locator('body')).toHaveCSS('background-color', surface);

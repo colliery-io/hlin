@@ -12,7 +12,7 @@ use chrono::{DateTime, Duration, TimeZone, Utc};
 use hlin::stream::frame::{Frame, WireCause, WireState};
 use hlin::stream::{Instance, Outcome, Policy, Request, Surface, TimeRange};
 use hlin_manifest::Envelope;
-use hlin_view::{Cause, PanelState};
+use hlin_stream::panel::{Cause, PanelState};
 
 fn at(seconds: i64) -> DateTime<Utc> {
     Utc.timestamp_opt(1_757_244_600 + seconds, 0).unwrap()

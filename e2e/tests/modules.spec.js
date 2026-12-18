@@ -7,12 +7,12 @@
 //
 // What is claimed: a module mounts in a frame the page made, says `ready`, and
 // can ask its own platform something through the shell as the person looking;
-// a module that stops answering is dimmed, then given up on, and a panel that
-// declares data is then drawn by Hlin instead; a module that never starts is
-// given up on the same way; and a frame survives the gestures that move its
+// a module that stops answering is dimmed, then given up on, and the panel is
+// then `unavailable` with a retry, never data drawn by Hlin (HLIN-A-0017); a
+// module that never starts is given up on the same way; and a frame survives the gestures that move its
 // panel, with nothing inside it able to take the pointer while they do.
 //
-// Pack-agnostic: every assertion is on the shell's own markup or inside the
+// Theme-agnostic: every assertion is on the shell's own markup or inside the
 // module's frame, so it runs whichever demo flavour is up.
 
 const { test, expect } = require('@playwright/test');
@@ -173,7 +173,7 @@ test.describe('a platform module in a sandboxed frame', () => {
     await page.request.put(`/api/layouts/${layoutId}`, { data: current });
   });
 
-  test('a module that stops answering goes stale, then unavailable, and its data is drawn instead', async ({
+  test('a module that stops answering goes stale, then unavailable, with a retry', async ({
     page,
   }) => {
     await openSurface(page, layoutId);
@@ -186,14 +186,16 @@ test.describe('a platform module in a sandboxed frame', () => {
     await expect(probe(page).locator('iframe')).toHaveCount(1);
     await shot(page, 61, 'module-stale');
 
-    // Three in a row: given up on. The frame goes, and because the panel
-    // declares data, Hlin draws that and says why.
-    await expect(probe(page)).toHaveAttribute('data-module', 'fallback', { timeout: 10_000 });
+    // Three in a row: given up on. The frame goes, and the shell draws its
+    // own placeholder, with the cause and a retry. It draws no data.
+    await expect(probe(page)).toHaveAttribute('data-module', 'unavailable', { timeout: 10_000 });
     await expect(probe(page)).toHaveAttribute('data-module-cause', 'unreachable');
+    await expect(probe(page)).toHaveAttribute('data-state', 'unavailable');
     await expect(probe(page).locator('iframe')).toHaveCount(0);
-    await expect(probe(page).locator('.module-note')).toContainText('Drawn by Hlin');
-    await expect(probe(page)).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
-    await shot(page, 62, 'module-fallback');
+    await expect(probe(page).locator('.module-unavailable')).toHaveAttribute('data-cause', 'unreachable');
+    await expect(probe(page).locator('.module-note')).toContainText('not responding');
+    await expect(probe(page).locator('table')).toHaveCount(0);
+    await shot(page, 62, 'module-unavailable');
 
     // A person can ask for the module back, which is the only way out of
     // `unavailable`: a new frame, a new handshake.
@@ -202,7 +204,7 @@ test.describe('a platform module in a sandboxed frame', () => {
     await expect(probe(page).locator('iframe')).toHaveCount(1);
   });
 
-  test('a module that never says ready is given up on, and its data is drawn instead', async ({
+  test('a module that never says ready is given up on, and is unavailable', async ({
     page,
   }) => {
     await openSurface(page, layoutId);
@@ -212,10 +214,10 @@ test.describe('a platform module in a sandboxed frame', () => {
     await expect(silent(page).locator('iframe')).toHaveCount(1);
     await expect(inside(silent(page)).locator('body')).toContainText('never says it is ready');
 
-    await expect(silent(page)).toHaveAttribute('data-module', 'fallback', { timeout: 20_000 });
+    await expect(silent(page)).toHaveAttribute('data-module', 'unavailable', { timeout: 20_000 });
     await expect(silent(page)).toHaveAttribute('data-module-cause', 'unreachable');
     await expect(silent(page).locator('iframe')).toHaveCount(0);
-    await expect(silent(page)).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+    await expect(silent(page).locator('.retry-module')).toBeVisible();
 
     // The probe beside it was never affected.
     await expect(probe(page)).toHaveAttribute('data-module', 'ready');

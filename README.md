@@ -120,11 +120,9 @@ What remains open is recorded in those specifications rather than here.
 crates/
   hlin                  shell binary: discovery, registry, aggregation, layouts, store
   hlin-manifest         contract crate: schema, panel entries, lifecycle, envelopes
-  hlin-view             view registry: kinds, the acceptance matrix, and DesignPack
   hlin-stream           the wire types the shell and the browser share
   hlin-identity         minting, publishing and verifying the forwarded identity
-  hlin-ui               the composition machinery, generic over its design pack
-  hlin-pack-demo        a design pack, implementing the rendering interface
+  hlin-ui               the shell's page: composition, module frames, placeholders
   hlin-sample-platform  the reference platform a real one is copied from
   hlin-bridge           the messages between the shell's page and a module
   hlin-module           the SDK a Leptos module is built with
@@ -135,17 +133,17 @@ crates/
                         they share (hlin-widget-support, -module, -ui)
 
 examples/
-  frontend-demo         hlin-ui mounted with the demo pack
-  frontend-aurora       hlin-ui mounted with Aurora
-  frontend-gallery      both packs in one binary, chosen from the address
+  frontend-demo         hlin-ui with no theme
+  frontend-aurora       hlin-ui with the Aurora theme
+  frontend-gallery      both themes in one binary, chosen from the address
 ```
 
-Nothing in `crates/` names a design system. A front end is a binary that picks a
-pack and mounts `hlin-ui`, which is why the first two differ by one line.
+The shell draws no platform data (decision HLIN-A-0017): each panel is a
+platform's module. A front end is a binary that mounts `hlin-ui` with a theme
+stylesheet or none, which is why the first two differ by one line.
 
-Dependency direction is `hlin` → `hlin-view` → `hlin-manifest`. The contract
-crate depends on nothing else in the workspace, and the design system stays
-outside all three.
+Dependency direction is `hlin` → `hlin-stream` → `hlin-manifest`. The contract
+crate depends on nothing else in the workspace.
 
 `hlin-stream` exists because the browser cannot take the shell's dependencies:
 `sqlx`, `tokio` and `axum` do not build for `wasm32`. Putting the wire types in
@@ -442,20 +440,19 @@ helm install hlin oci://ghcr.io/colliery-io/charts/hlin \
 not brand: the identity provider's own sign-in pages, which are the
 provider's to style, and the names of the binary, the image and the crates.
 
-### Bringing your own design pack
+### Bringing your own theme
 
-Panels are drawn by whichever design pack the front end was built with, and the
-image ships one. To draw them with yours, write a pack — anything implementing
-`DesignPack` from [`hlin-view`](https://crates.io/crates/hlin-view) — and a
-front end that mounts it:
+The shell draws no platform data: each panel is the platform's module. The
+shell's own chrome takes its colours from the `--hlin-*` custom properties
+(see the reference of the shell's class names). The brand stylesheet can set
+them. A front end can also mount the app with a theme stylesheet:
 
 ```rust
 use hlin_ui::app::App;
 use leptos::prelude::*;
-use your_pack::YourPack;
 
 fn main() {
-    leptos::mount::mount_to_body(|| view! { <App pack=YourPack /> });
+    leptos::mount::mount_to_body(|| view! { <App theme=include_str!("theme.css") /> });
 }
 ```
 
@@ -738,7 +735,7 @@ you can see the same surface drawn two ways without a rebuild:
 ```bash
 angreal ui build --which frontend-gallery
 ./target/debug/hlin serve --config demo/hlin-gallery.toml
-# then /s/{layout}?pack=aurora  and  /s/{layout}?pack=demo
+# then /s/{layout}?theme=aurora  and  /s/{layout}?theme=default
 ```
 
 That one is a demonstration rather than a deployment pattern. Both design
