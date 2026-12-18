@@ -50,7 +50,7 @@ test.describe('the shell, end to end', () => {
       request,
       alpha,
       asPanels([
-        { platform_id: 'orebank', panel_key: 'queue-depth', position: { x: 0, y: 0, w: 12, h: 3 } },
+        { platform_id: 'orebank', panel_key: 'module-probe', position: { x: 0, y: 0, w: 12, h: 6 } },
       ]),
     );
     await writeItems(request, outer, [
@@ -78,7 +78,7 @@ test.describe('the shell, end to end', () => {
     await tabs.locator('a.selector-page', { hasText: 'Proof alpha' }).click();
     const address = new RegExp(`/\\?main=/s/${outer}&main\\.inner=/s/${alpha}$`);
     await expect(page).toHaveURL(address);
-    const panel = item(page, 'main').locator('section.panel[data-panel="orebank/queue-depth"]');
+    const panel = item(page, 'main').locator('section.panel[data-panel="orebank/module-probe"]');
     await expect(panel).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
     await shot(page, 1, 'proof-nested');
 
@@ -92,7 +92,7 @@ test.describe('the shell, end to end', () => {
       item(theirs, 'main').locator('nav.page-selector[data-target="inner"] a.selector-page[aria-current="page"]'),
     ).toHaveText('Proof alpha');
     await expect(
-      item(theirs, 'main').locator('section.panel[data-panel="orebank/queue-depth"]'),
+      item(theirs, 'main').locator('section.panel[data-panel="orebank/module-probe"]'),
     ).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
     await elsewhere.close();
   });

@@ -5,7 +5,7 @@ use hlin_sample_platform::{Config, IdentityMode, router};
 #[command(
     name = "hlin-sample-platform",
     version,
-    about = "A reference platform for Hlin: serves a manifest and synthetic panel data"
+    about = "A reference platform for Hlin: serves a manifest and the modules that draw its panels"
 )]
 struct Cli {
     /// The platform's id, which is also its `platform.id` in the manifest.
@@ -39,10 +39,6 @@ struct Cli {
     /// The cookie carrying the principal, when `--auth session`.
     #[arg(long, default_value = "hlin_demo_session")]
     session_cookie: String,
-
-    /// A group required to read the worker-health panel, so a 403 is demoable.
-    #[arg(long)]
-    restrict_health_to: Option<String>,
 
     /// Where the shell publishes the keys that verify its tokens.
     #[arg(long)]
@@ -137,10 +133,8 @@ async fn main() -> anyhow::Result<()> {
         );
     }
 
-    // The one piece of this platform that is not a function of the clock, and
-    // the reason it has anything to report on its event stream.
+    // Who to tell when a note is pinned: the event stream's subscribers.
     let changes = hlin_sample_platform::changes::Changes::new();
-    hlin_sample_platform::changes::drive(changes.clone());
 
     let built = match hlin_sample_platform::built::Built::read(&cli.module_dir) {
         Ok(files) if files.has_entry() => {
@@ -161,7 +155,6 @@ async fn main() -> anyhow::Result<()> {
         name: cli.name.clone(),
         breaking: cli.breaking,
         identity,
-        restricted_panel_group: cli.restrict_health_to.clone(),
         changes,
         annotations: std::sync::Arc::new(hlin_sample_platform::annotations::Annotations::new()),
         built,

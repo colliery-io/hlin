@@ -632,11 +632,6 @@ def demo_up(with_=None, release=False):
             "--module-dir",
             os.path.join(cwd, SAMPLE_MODULE, "dist"),
         ]
-        if platform["name"] == "orebank":
-            # One panel behind a group, so `forbidden` has something to be
-            # demonstrated by.
-            argv += ["--restrict-health-to", "oncall"]
-
         pid = _start(platform["name"], argv, platform["port"])
         print(f"  {platform['name']} on {platform['port']} (pid {pid})", flush=True)
 
@@ -1618,38 +1613,22 @@ def _compose_down():
 
 #: The surface `demo compose` builds, in reading order.
 #:
-#: Chosen to make three claims at once rather than to fill a grid. Panels come
-#: from two platforms that know nothing about each other. Every view kind in the
-#: vocabulary appears. And two of them name a design-system component Hlin has
-#: no word for, so the same surface shows both what the vocabulary covers and
-#: what a design system adds on top of it.
+#: Every panel is drawn by its platform's own module (HLIN-A-0017), from two
+#: platforms that know nothing about each other. The silent and hostile
+#: modules stay off it: they are test subjects, not something to look at.
 COMPOSITION = [
-    # The two that ask for an Aurora component, first, because they are the
-    # thing worth looking at.
-    # The graph gets the extra row: a DAG that runs off the bottom of its panel
-    # is a worse advertisement for component forwarding than no DAG at all.
-    ("orebank", "saturation", 0, 0, 3, 4),
-    ("orebank", "pipeline", 3, 0, 6, 4),
-    ("stampmill", "saturation", 9, 0, 3, 4),
-    # Then the vocabulary, doing what it does.
-    ("orebank", "live-rate", 0, 4, 3, 4),
-    # Four rows, not three: a chart with axes, a unit and a legend loses its
-    # bottom axis in three, and the bottom axis is where the time is.
-    ("stampmill", "live-throughput", 3, 4, 6, 4),
-    ("orebank", "worker-health", 9, 4, 3, 4),
-    ("stampmill", "queue-depth", 0, 8, 6, 4),
-    ("orebank", "throughput", 6, 8, 6, 4),
-    # Last and full width, because it is the one to touch: pick a cluster and
-    # watch the answer change while you watch it. It was missing from this list
-    # entirely, so the panel that demonstrates a control demonstrated it to
-    # nobody.
-    # Six wide, like the other charts. A chart keeps its aspect when it scales,
-    # so a full-width panel does not give it a wider picture — it gives it the
-    # same picture with empty margins either side.
-    ("orebank", "throughput-by-cluster", 0, 12, 6, 4),
-    # The drill-down, beside the graph whose colours it explains: click a stage,
-    # see what has just happened to it.
-    ("orebank", "stage-activity", 6, 12, 6, 4),
+    # The probe told the time range and a cluster, from both platforms: move
+    # the time picker and both hear it.
+    ("orebank", "module-context", 0, 0, 6, 8),
+    ("stampmill", "module-context", 6, 0, 6, 8),
+    # Notes pinned to moments, read and written as the viewer. A note pinned
+    # here shows in every other browser on the same panel, through the
+    # platform's event stream.
+    ("orebank", "annotations", 0, 8, 6, 8),
+    ("stampmill", "annotations", 6, 8, 6, 8),
+    # The plain probe: who the platform sees, and what the shell tells it.
+    ("orebank", "module-probe", 0, 16, 6, 6),
+    ("stampmill", "module-probe", 6, 16, 6, 6),
 ]
 
 
@@ -1659,9 +1638,8 @@ COMPOSITION = [
     about="build a surface worth looking at, from both platforms",
     tool=angreal.ToolDescription(
         """
-        Compose a curated surface across both sample platforms and print its
-        URL: every view kind, plus two panels that ask for a design-system
-        component Hlin has no vocabulary for.
+        Compose a surface of module panels across both sample platforms and
+        print its URL. Every panel is drawn by its platform's module.
 
         ## When to use
         - After `angreal demo up`, to have something to open
@@ -1696,14 +1674,14 @@ def demo_compose():
         print("no panels to compose. Are both platforms up?")
         return 1
 
-    layout = _post("/api/layouts", {"title": "Everything, composed"})
+    layout = _post("/api/layouts", {"title": "Modules, composed"})
     if layout is None:
         return 1
 
     written = _put(
         f"/api/layouts/{layout}",
         {
-            "title": "Everything, composed",
+            "title": "Modules, composed",
             "visibility": "personal",
             "items": [
                 {
@@ -1720,14 +1698,8 @@ def demo_compose():
     if written is None:
         return 1
 
-    print(f"\n{len(wanted)} panels from two platforms that share nothing:\n")
+    print(f"\n{len(wanted)} module panels from two platforms that share nothing:\n")
     print(f"  {SHELL}/s/{layout}")
-    print(f"  {SHELL}/s/{layout}?pack=aurora   (with the gallery frontend)")
-    print(
-        "\n`saturation` and `pipeline` ask for a component by name.\n"
-        "Aurora draws them as a meter and a graph; a pack without those\n"
-        "components draws the stat and the table they also are."
-    )
     return 0
 
 

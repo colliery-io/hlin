@@ -30,6 +30,16 @@ All notable changes to this project will be documented in this file.
   be shown. A platform built on `hlin-widget-support` drops `fallback` from
   its `Widget` and `Widget<S>` becomes `Widget`; one that follows the time
   range sets `over_time: true`, which declares `time_range`.
+- **The reference platform offers module panels and module pages only**
+  (HLIN-T-0131, HLIN-A-0017). `hlin-sample-platform` drops its 13 data
+  panels, the `api/hlin/*` data routes, the data generator, the timed change
+  driver, the Overview link with no module and `--restrict-health-to`.
+  `module-probe` and `module-silent` lose their data form. Its contract is
+  3.0.0. `{name}-clusters` stays, for `module-context`. The event stream
+  announces `annotations` after a note is pinned. `--breaking` drops
+  `module-only`; `angreal demo walkthrough` asserts the violation through
+  `/api/platforms` and the shell log, and `angreal demo compose` builds a
+  surface of module panels.
 - `PanelState`, `Cause` and `Intent` are defined in `hlin_stream::panel`
   (HLIN-T-0123). `hlin-view` re-exports them, so `hlin_view::PanelState`
   still works. `hlin-stream` no longer depends on `hlin-view`; `hlin-view`

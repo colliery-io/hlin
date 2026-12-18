@@ -37,7 +37,7 @@ test.describe('an open shell', () => {
     expect(visitor.value.length).toBeGreaterThan(20);
   });
 
-  test('shows a public surface, with data on it', async ({ page }) => {
+  test('shows a public surface, with a panel on it', async ({ page }) => {
     await page.goto('/');
 
     const panel = page.locator('[data-panel]').first();
