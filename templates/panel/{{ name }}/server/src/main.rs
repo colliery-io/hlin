@@ -55,7 +55,8 @@ async fn answer(Viewer(_): Viewer, Query(range): Query<HashMap<String, i64>>) ->
     let to = range.get("to_ms").copied().unwrap_or_else(now_ms);
     let from = range.get("from_ms").copied().unwrap_or(to - 3_600_000);
     let step = ((to - from) / 60).max(1);
-    let wave = |at: i64| 50.0 + 30.0 * (at as f64 / 600_000.0).sin();
+    // A wave that turns once in about six hours.
+    let wave = |at: i64| 50.0 + 30.0 * (at as f64 / 3_600_000.0).sin();
     let values: Vec<f64> = (0..60).map(|i| wave(from + i * step)).collect();
     Json(json!(values))
 }
