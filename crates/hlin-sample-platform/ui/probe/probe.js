@@ -326,8 +326,8 @@
       case 'changed':
         heard += 1;
         document.getElementById('changes').setAttribute('data-count', String(heard));
-        // Kept per source, because the platform's own events arrive every few
-        // seconds and would bury a module's between two looks.
+        // Kept per source, so a platform's event and a module's are told
+        // apart between two looks.
         document
           .getElementById('changes')
           .setAttribute('data-' + message.data.from, message.data.panel);

@@ -16,7 +16,6 @@ path = "src/lib.rs"
 
 [dependencies]
 hlin-manifest = { workspace = true }
-hlin-view = { workspace = true }
 hlin-stream = { workspace = true }
 # The module bridge's wire types, shared with the SDK a module is built with,
 # so the page and the module cannot disagree about a message.
@@ -38,5 +37,4 @@ console_error_panic_hook = "0.1"
 
 [dev-dependencies]
 hlin-manifest = { workspace = true }
-hlin-view = { workspace = true }
 hlin-stream = { workspace = true }

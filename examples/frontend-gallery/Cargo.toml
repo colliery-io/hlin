@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Hlin's frontend, holding two design systems and choosing at runtime"
+description = "Hlin's frontend, holding two themes and choosing one at runtime"
 publish = false
 
 [[bin]]
@@ -15,11 +15,8 @@ path = "src/main.rs"
 
 [dependencies]
 hlin-ui = "0.1.1"
-hlin-view = "0.1.1"
-# Both packs, compiled in. That is the point of this example and the reason it
-# is an example: a real front end ships one.
-hlin-pack-demo = "0.1.1"
-colliery-io-aurora = { version = "0.6.1", features = ["hlin"] }
+# Aurora's stylesheet and its switch, for `?theme=aurora`.
+colliery-io-aurora = "0.6.1"
 leptos = { workspace = true, features = ["csr"] }
 web-sys = { version = "0.3", features = ["Window", "Location", "Document", "Element"] }
 console_error_panic_hook = "0.1"

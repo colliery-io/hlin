@@ -1,0 +1,32 @@
+/* Aurora as a theme of the shell: the shell's colour roles, set to Aurora's
+ * tokens. The front end puts it on the page after Aurora's own stylesheet,
+ * which defines the tokens, and before the brand stylesheet.
+ *
+ * The roles follow Aurora's light and dark, so the frame follows Aurora's
+ * Light / Dark / System switch, and each module is sent the colours it
+ * resolves to. */
+
+:root {
+  --hlin-surface: var(--bg);
+  --hlin-raised: var(--panel);
+  --hlin-border: var(--border);
+
+  --hlin-text: var(--fg);
+  --hlin-dim: var(--muted);
+  --hlin-faint: var(--faint);
+
+  --hlin-accent: var(--ice);
+  --hlin-on-accent: var(--on-accent);
+
+  --hlin-good: var(--ok);
+  --hlin-warn: var(--gold);
+  --hlin-bad: var(--bad);
+}
+
+/* The shell's frame inherits nothing from a page, so the type is set here,
+ * or the chrome is not Aurora. */
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+}

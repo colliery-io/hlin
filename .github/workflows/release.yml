@@ -263,14 +263,13 @@ jobs:
           # retried, only yanked and bumped.
           #
           #   hlin-manifest, hlin-identity         nothing internal
-          #   hlin-bridge, hlin-view, hlin-stream  on manifest (stream on view)
+          #   hlin-bridge, hlin-stream             on manifest
           #   hlin-module                          on bridge
-          #   hlin-ui                              on bridge, view and stream
-          #   hlin-pack-demo                       on manifest and view
+          #   hlin-ui                              on bridge and stream
           #   the three samples                    on identity and manifest
           #   hlin                                 on everything
-          for crate in hlin-manifest hlin-identity hlin-bridge hlin-view \
-                       hlin-stream hlin-module hlin-ui hlin-pack-demo \
+          for crate in hlin-manifest hlin-identity hlin-bridge \
+                       hlin-stream hlin-module hlin-ui \
                        hlin-sample-platform hlin-sample-checklist \
                        hlin-sample-feed hlin; do
 

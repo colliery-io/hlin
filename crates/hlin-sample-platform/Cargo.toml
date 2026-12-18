@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "A reference platform for Hlin: serves a manifest and synthetic panel data"
+description = "A reference platform for Hlin: serves a manifest and the modules that draw its panels"
 
 [[bin]]
 name = "hlin-sample-platform"

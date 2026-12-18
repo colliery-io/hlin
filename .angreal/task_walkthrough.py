@@ -4,6 +4,11 @@
 promises to, which is the harder and more interesting claim, and the one a
 person watching a demo cannot check for themselves.
 
+Every panel is drawn by a module (HLIN-A-0017), so the shell fetches no data
+for any of them. What is asserted here is what the shell itself knows: which
+platforms answer, what each offers, and the contract it caught a platform
+breaking (HLIN-A-0002). What a module draws is for the browser tests.
+
 Every step is an assertion with a sentence attached. The first one that fails
 stops the run and exits non-zero, so a regression arrives named rather than as a
 screenshot of something looking wrong.
@@ -31,8 +36,11 @@ cwd = os.path.join(angreal.get_root(), "..")
 SUBJECT = "stampmill"
 CONTROL = "orebank"
 
-#: The panel the breaking manifest drops.
-DROPPED = "queue-depth"
+#: The module panel the breaking manifest drops.
+DROPPED = "module-only"
+
+#: The control platform's module panel, which must stay offered throughout.
+CONTROL_PANEL = "module-probe"
 
 
 class Failed(Exception):
@@ -83,61 +91,30 @@ def send(method, path, body=None, timeout=10):
             return error.code, raw
 
 
-def frames(surface_id, seconds=8):
-    """Read the stream for a while and return the panel frames that arrived.
-
-    Server-sent events are line-oriented, so this needs no library: an `event:`
-    line names the type and a `data:` line carries the JSON.
-    """
-    collected = []
-    deadline = time.time() + seconds
-    try:
-        with urllib.request.urlopen(
-            f"{SHELL}/api/stream/{surface_id}", timeout=seconds + 2
-        ) as stream:
-            event = None
-            for raw in stream:
-                line = raw.decode("utf-8").rstrip("\n")
-                if line.startswith("event:"):
-                    event = line[6:].strip()
-                elif line.startswith("data:") and event == "panel":
-                    try:
-                        collected.append(json.loads(line[5:].strip()))
-                    except ValueError:
-                        pass
-                if time.time() > deadline:
-                    break
-    except (urllib.error.URLError, OSError, TimeoutError):
-        pass
-    return collected
+def platform(name):
+    """What `/api/platforms` says about one platform, or None."""
+    return next((p for p in get("/api/platforms") if p["id"] == name), None)
 
 
-def latest(collected):
-    """The last frame seen for each panel instance."""
-    newest = {}
-    for frame in collected:
-        newest[frame["instance"]] = frame
-    return newest
+def offers(name, key):
+    """Whether the shell has `name` offering the panel `key`."""
+    found = platform(name)
+    return bool(found) and any(panel["key"] == key for panel in found["panels"])
 
 
-def wait_for_panels(surface_id, wanted, seconds=90):
-    """Poll the stream until every named panel is in the state asked of it.
+def wait_until(condition, seconds=90):
+    """Poll until `condition()` holds, or the time is up.
 
-    `wanted` maps an instance id to a predicate. Bounded and polled rather than
-    slept through, because the shell's own timings — a ten second poll, a
-    two-observation debounce, a thirty second backoff — mean the right answer
-    can be half a minute away, and a fixed sleep would be either flaky or slow.
+    Bounded and polled rather than slept through, because the shell's own
+    timings (a ten second manifest poll, a two-observation debounce) mean the
+    right answer can be half a minute away.
     """
     deadline = time.time() + seconds
-    seen = {}
     while time.time() < deadline:
-        seen = latest(frames(surface_id, seconds=6))
-        if all(
-            instance in seen and predicate(seen[instance])
-            for instance, predicate in wanted.items()
-        ):
-            return seen
-    return seen
+        if condition():
+            return True
+        time.sleep(2)
+    return False
 
 
 def shell_log():
@@ -213,9 +190,10 @@ def start_subject(breaking=False):
     about="drive the running demo and assert what should happen",
     tool=angreal.ToolDescription(
         """
-        Compose a surface from both platforms, then kill one, break its
-        contract, and put it back, asserting the shell's behaviour at every
-        step. Exits non-zero on the first assertion that fails.
+        Compose a surface of module panels from both platforms, then kill
+        one, break its contract by dropping a module panel, and put it back,
+        asserting what the shell knows at every step. Exits non-zero on the
+        first assertion that fails.
 
         ## When to use
         - After `angreal demo up`
@@ -275,40 +253,33 @@ def _walk():
         f"{SUBJECT}: {len(by_id[SUBJECT]['panels'])} panels"
     )
 
-    step(2, "a surface is composed from both platforms")
+    step(2, "a surface is composed from module panels of both platforms")
 
-    # A layout of its own, never the principal's home one.
-    #
-    # This used to take whatever `/api/layouts/home` returned and write its two
-    # panels over it. That is the most recently touched layout, which after
-    # `angreal demo compose` is the surface somebody was just told to open — so
-    # running the walkthrough silently replaced a nine-panel demo with a
-    # two-panel one, and the person who opened the link saw a working shell
-    # showing almost nothing. `demo compose` already creates its own; this now
-    # does the same.
+    # A layout of its own, never the principal's home one, so running this
+    # does not replace a surface somebody was just told to open.
     status, layout = send("POST", "/api/layouts", {"title": "Walkthrough"})
     check(status in (200, 201), f"creating a layout should succeed, and answered {status}")
     layout_id = layout["id"]
 
-    control_panel = "records-per-second"
     check(
-        any(panel["key"] == DROPPED for panel in by_id[SUBJECT]["panels"]),
+        offers(SUBJECT, DROPPED),
         f"{SUBJECT} should offer {DROPPED}, which the rest of this depends on",
     )
+    check(offers(CONTROL, CONTROL_PANEL), f"{CONTROL} should offer {CONTROL_PANEL}")
 
     layout["title"] = "Walkthrough"
     layout["items"] = [
         {
             "type": "panel",
             "platform_id": CONTROL,
-            "panel_key": control_panel,
-            "position": {"x": 0, "y": 0, "w": 6, "h": 3},
+            "panel_key": CONTROL_PANEL,
+            "position": {"x": 0, "y": 0, "w": 6, "h": 4},
         },
         {
             "type": "panel",
             "platform_id": SUBJECT,
             "panel_key": DROPPED,
-            "position": {"x": 6, "y": 0, "w": 6, "h": 3},
+            "position": {"x": 6, "y": 0, "w": 6, "h": 4},
         },
     ]
 
@@ -316,97 +287,32 @@ def _walk():
     check(status == 200, f"writing the layout should succeed, and answered {status}")
     stored = [item for item in written["items"] if item["type"] == "panel"]
     check(len(stored) == 2, "both panels should have been stored")
-
-    control_id = stored[0]["id"]
-    subject_id = stored[1]["id"]
     check(
-        control_id and subject_id,
+        all(item["id"] for item in stored),
         "the shell should have given each panel an identity, since the browser sent none",
     )
-    say(f"   layout {layout_id}, panels from {CONTROL} and {SUBJECT}")
+    say(f"   layout {layout_id}: {CONTROL}/{CONTROL_PANEL} and {SUBJECT}/{DROPPED}")
 
-    step(3, "the stream delivers ready frames for panels from both platforms")
-
-    ready = lambda frame: frame["state"] == "ready"  # noqa: E731
-    seen = wait_for_panels(layout_id, {control_id: ready, subject_id: ready}, seconds=90)
-
-    check(
-        seen.get(control_id, {}).get("state") == "ready",
-        f"{CONTROL}'s panel should be ready, and is {seen.get(control_id, {}).get('state')}",
-    )
-    check(
-        seen.get(subject_id, {}).get("state") == "ready",
-        f"{SUBJECT}'s panel should be ready, and is {seen.get(subject_id, {}).get('state')}",
-    )
-    check(
-        seen[control_id].get("envelope"),
-        "a ready panel should carry its envelope, or there is nothing to draw",
-    )
-    say("   both ready, both carrying data")
-
-    step(4, "changing the time range advances the generation")
-
-    before = seen[control_id]["generation"]
-    now = time.time()
-    status, _ = send(
-        "POST",
-        f"/api/stream/{layout_id}/params",
-        {
-            "protocol_version": 1,
-            "generation": before + 1,
-            "time_range": {
-                "from": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 21600)),
-                "to": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
-            },
-            "selections": {},
-        },
-    )
-    check(status == 202, f"a parameter change should be accepted, and answered {status}")
-
-    moved = wait_for_panels(
-        layout_id,
-        {control_id: lambda frame: frame["generation"] > before and frame["state"] == "ready"},
-        seconds=60,
-    )
-    check(
-        moved[control_id]["generation"] > before,
-        f"frames should answer the new generation, and are still at {before}",
-    )
-    say(f"   generation {before} -> {moved[control_id]['generation']}, new frames arrived")
-
-    step(5, f"stopping {SUBJECT} makes its panels unreachable, and only its panels")
+    step(3, f"stopping {SUBJECT} makes it unreachable, and only it")
 
     stop_subject()
 
-    gone = wait_for_panels(
-        layout_id,
-        {
-            subject_id: lambda frame: frame["state"] == "unavailable"
-            and frame.get("cause") == "unreachable",
-            control_id: lambda frame: frame["state"] in ("ready", "stale"),
-        },
-        seconds=120,
+    check(
+        wait_until(lambda: not (platform(SUBJECT) or {}).get("reachable", True), seconds=120),
+        f"{SUBJECT} should be unreachable once it stops answering",
     )
     check(
-        gone.get(subject_id, {}).get("state") == "unavailable",
-        f"{SUBJECT}'s panel should be unavailable, and is "
-        f"{gone.get(subject_id, {}).get('state')}",
+        (platform(CONTROL) or {}).get("reachable"),
+        f"{CONTROL} should still be reachable; one platform failing must not "
+        "take the others with it",
     )
-    check(
-        gone[subject_id].get("cause") == "unreachable",
-        f"the cause should be unreachable rather than {gone[subject_id].get('cause')}; "
-        "a platform that is not answering is not a platform sending nonsense",
-    )
-    check(
-        gone.get(control_id, {}).get("state") in ("ready", "stale"),
-        f"{CONTROL}'s panel should be unaffected, and is "
-        f"{gone.get(control_id, {}).get('state')}; one platform failing must not "
-        "take the surface with it",
-    )
-    say(f"   {SUBJECT} unreachable, {CONTROL} {gone[control_id]['state']}")
+    say(f"   {SUBJECT} unreachable, {CONTROL} reachable")
 
-    step(6, f"{SUBJECT} comes back having dropped a panel without a major bump")
+    step(4, f"{SUBJECT} comes back having dropped {DROPPED} without a major bump")
 
+    # The registry keeps the last violation, so one from an earlier run must
+    # not count: only one recorded from here on does.
+    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
     check(start_subject(breaking=True), f"{SUBJECT} should restart with --breaking")
 
     check(
@@ -426,14 +332,15 @@ def _walk():
     say(f"   {named.strip()[-160:]}")
 
     # And in a place an operator can still find it tomorrow. A log line is a
-    # signal only for somebody who happens to be watching when it fires; the
-    # question the whole mechanism exists to answer is whether this platform
-    # has ever done this, and that needs an answer that outlives the log.
-    platforms = get("/api/platforms")
-    subject = next((p for p in platforms if p["id"] == SUBJECT), None)
-    check(subject is not None, f"{SUBJECT} should be listed by /api/platforms")
+    # signal only for somebody who happens to be watching when it fires.
+    # Waited for, because the log line can be written a moment before the
+    # registry's view is.
+    def fresh():
+        found = (platform(SUBJECT) or {}).get("last_violation")
+        return found if found and found.get("at", "")[:19] >= since else None
 
-    recorded = (subject or {}).get("last_violation")
+    wait_until(fresh, seconds=30)
+    recorded = fresh()
     check(
         recorded,
         "the violation should be readable from /api/platforms, not only from the log",
@@ -445,40 +352,32 @@ def _walk():
         )
         say(f"   recorded: declared {recorded['declared']}, seen {recorded['seen']} time(s)")
 
-    step(7, "the removed panel says it is gone, rather than saying nothing")
+    step(5, f"{DROPPED} is no longer offered, and the surface still holds it")
 
-    withdrawn = wait_for_panels(
-        layout_id,
-        {
-            subject_id: lambda frame: frame["state"] == "unavailable"
-            and frame.get("cause") == "unknown"
-        },
-        seconds=120,
-    )
     check(
-        withdrawn.get(subject_id, {}).get("cause") == "unknown",
-        f"the withdrawn panel's cause should be unknown, and is "
-        f"{withdrawn.get(subject_id, {}).get('cause')}; a panel that was taken away "
-        "is not the same as one that is broken",
+        wait_until(lambda: not offers(SUBJECT, DROPPED), seconds=60),
+        f"{SUBJECT} should no longer offer {DROPPED}",
     )
+    kept = get(f"/api/layouts/{layout_id}")
     check(
-        withdrawn[subject_id].get("detail"),
-        "and it should carry a sentence a viewer can read",
+        any(
+            item.get("panel_key") == DROPPED
+            for item in kept["items"]
+            if item["type"] == "panel"
+        ),
+        "the layout should keep the panel: a panel that was taken away says so on "
+        "the surface, rather than vanishing with a person's work",
     )
-    say(f"   \"{withdrawn[subject_id]['detail']}\"")
+    say(f"   {DROPPED} withdrawn; the layout still holds it")
 
-    step(8, f"{SUBJECT} restarts normally and the panel comes back")
+    step(6, f"{SUBJECT} restarts normally and {DROPPED} comes back")
 
     stop_subject()
     check(start_subject(breaking=False), f"{SUBJECT} should restart")
 
-    restored = wait_for_panels(
-        layout_id, {subject_id: lambda frame: frame["state"] == "ready"}, seconds=180
-    )
     check(
-        restored.get(subject_id, {}).get("state") == "ready",
-        f"the panel should be ready again, and is "
-        f"{restored.get(subject_id, {}).get('state')}; a shell that noticed a panel "
+        wait_until(lambda: offers(SUBJECT, DROPPED), seconds=180),
+        f"{SUBJECT} should offer {DROPPED} again; a shell that noticed a panel "
         "leaving and not it returning would need restarting after every deploy",
     )
-    say("   back to ready, with no restart of the shell")
+    say("   offered again, with no restart of the shell")
