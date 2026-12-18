@@ -79,12 +79,12 @@ test.describe('the shell at /', () => {
 
     await page.goto('/');
     const tabs = page.locator('nav.page-selector[data-style="tabs"][data-target="main"]');
-    await expect(tabs.locator('a.selector-page')).toHaveText(['About', 'Module page']);
-    await expect(item(page, 'main').locator('.demo-about')).toBeVisible();
-
-    await tabs.locator('a.selector-page', { hasText: 'Module page' }).click();
-    await expect(page).toHaveURL(/\/\?main=\/page\/orebank\/module-page$/);
+    await expect(tabs.locator('a.selector-page')).toHaveText(['Orebank', 'Stampmill']);
     await expect(item(page, 'main').locator('section.page[data-page="orebank/module-page"]')).toBeVisible();
+
+    await tabs.locator('a.selector-page', { hasText: 'Stampmill' }).click();
+    await expect(page).toHaveURL(/\/\?main=\/page\/stampmill\/module-page$/);
+    await expect(item(page, 'main').locator('section.page[data-page="stampmill/module-page"]')).toBeVisible();
     await shot(page, 2, 'shell-operator');
   });
 });

@@ -1,4 +1,7 @@
-# The demo shell.
+# The demo shell, in the Aurora theme.
+#
+# The same front end as every demo. The theme is a stylesheet the shell serves
+# from `[brand] theme`, with no rebuild (HLIN-A-0017).
 #
 # Two sample platforms, deliberately on different identity strategies, so the
 # demo shows a platform that needed no change beside one that verifies a signed
@@ -10,11 +13,14 @@ port = 8080
 # reachable from others sets it.
 issuer = "hlin"
 key_path = "demo/state/shell.key"
-frontend = "examples/frontend-aurora/dist"
 
 # Postgres is where contract memory lives, so a breaking change shipped across
 # a restart is still noticed. `angreal db up` provides one.
 database_url = "postgres://hlin:hlin@localhost:55432/hlin"
+
+# Aurora's stylesheet, with the shell's colour roles set to its tokens.
+[brand]
+theme = "themes/aurora.css"
 
 [auth]
 strategy = "dev"

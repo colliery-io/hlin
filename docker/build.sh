@@ -6,9 +6,9 @@
 # the RUN that uses it, so what the runtime stages copy is copied out of it
 # here, into /out.
 #
-# Always: the shell, and the two front ends an image is run with — the
-# gallery (the image's default, every pack at once) and the demo pack (what
-# the twenty-widget surface is drawn with). With TWENTY=1, also every widget
+# Always: the shell, and its one front end (`crates/hlin-frontend`). A theme
+# is a stylesheet the shell serves from its configuration, not a build
+# (HLIN-A-0017). With TWENTY=1, also every widget
 # of HLIN-I-0012: each one's module and own UI with Trunk, then its server
 # with those builds embedded (its `embed` feature), so its image is one file.
 #
@@ -36,15 +36,8 @@ fi
 # at once, each finding the compiling done and only running wasm-bindgen and
 # wasm-opt. The other way round, a Trunk per crate would queue on cargo's lock
 # and compile one after another (the same order `demo up --with twenty` uses).
-projects="examples/frontend-gallery"
-packages="-p frontend-gallery"
-# Aurora's own frontend only for the twenty widgets, which are drawn with it:
-# the released image serves the gallery and should not pay for a second
-# frontend it never uses.
-if [ "${TWENTY:-0}" = "1" ]; then
-  projects="$projects examples/frontend-aurora"
-  packages="$packages -p frontend-aurora"
-fi
+projects="crates/hlin-frontend"
+packages="-p hlin-frontend"
 for widget in $widgets; do
   for kind in module ui; do
     if [ -f "crates/widgets/$widget/$kind/Cargo.toml" ]; then
@@ -91,11 +84,5 @@ cp target/release/hlin "$out/bin/"
 for widget in $widgets; do
   cp "target/release/hlin-widget-$widget" "$out/bin/"
 done
-cp -R examples/frontend-gallery/dist "$out/frontend-gallery"
-if [ "${TWENTY:-0}" = "1" ]; then
-  cp -R examples/frontend-aurora/dist "$out/frontend-aurora"
-else
-  # Empty, so the runtime stage's COPY still has something to copy.
-  mkdir -p "$out/frontend-aurora"
-fi
+cp -R crates/hlin-frontend/dist "$out/frontend"
 ls -l "$out/bin"

@@ -6,6 +6,35 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **One front end, with no code hooks** (HLIN-T-0127, HLIN-A-0017 point 7).
+  The repository builds one front end, `crates/hlin-frontend`, and the image
+  ships it at `/home/hlin/frontend`. `examples/frontend-demo`,
+  `examples/frontend-aurora` and `examples/frontend-gallery` are removed, with
+  the gallery's `?theme=` address. An operator sets the look in configuration
+  only: `[brand] theme` is a stylesheet the shell serves at
+  `/brand/theme.css`, after its own and before `[brand] stylesheet`. It is
+  checked at start like the other brand files (css, at most 1 MiB) and read
+  again on each request. The image ships Aurora's theme at
+  `/usr/share/hlin/themes/aurora.css` (from `themes/aurora.css`: Aurora's
+  stylesheet, Apache-2.0, and `themes/aurora-roles.css`). The bar has a light,
+  dark and system switch, `.scheme-switch`, that sets `data-theme` on
+  `<html>` and keeps the choice in the browser; each module follows it. A
+  page is a surface or a platform's page: `{ "view": "<id>" }` is retired. A
+  surface that still names a view loads, and its content component shows a
+  placeholder with `data-cause="view-removed"` (was `no-such-view`).
+  `angreal ui build` and `ui watch` lose `--which`; `angreal demo up` loses
+  the `gallery` flavour, and `aurora`, `brand` and `twenty` set
+  `[brand] theme`. `demo/shell.json` opens platform pages.
+  - **Breaking, `hlin-ui`:** `App` takes no props: `theme`, `bar` and `views`
+    are removed. `hlin_ui::Views` and `Bar`'s `extra` prop are removed.
+    `content::open` takes no views, and `Opened::View` and
+    `Missing::NoSuchView` are removed (`Missing::ViewRemoved` is new). New:
+    `hlin_ui::scheme`, and `brand::THEME_PATH`.
+  - **Breaking, Helm chart:** `config.frontendImage`,
+    `config.frontendImagePullPolicy` and `config.frontendImagePath` are
+    removed, with the init container that copied a front end. New:
+    `config.brand.theme`, `aurora` for the theme the image ships, or a key in
+    `config.brand.existingConfigMap`.
 - **The page of the shell draws no platform data, and its theme is a
   stylesheet** (HLIN-T-0124, HLIN-A-0017). Each panel and each page is a
   platform's module. A panel whose module fails is `unavailable`, with its

@@ -145,11 +145,12 @@ USER hlin
 WORKDIR /home/hlin
 
 COPY --from=build /out/bin/hlin /usr/local/bin/hlin
-COPY --from=build /out/frontend-gallery ./frontend
-# Aurora alone, which the twenty-widget surface is drawn with, as
-# `demo up --with twenty` draws it. Empty unless built with TWENTY=1, so the
-# released image carries only the gallery.
-COPY --from=build /out/frontend-aurora ./frontend-aurora
+# The one front end (HLIN-A-0017, point 7). An operator changes its look with
+# configuration only: `[brand] theme` and `[brand] stylesheet`.
+COPY --from=build /out/frontend ./frontend
+# The themes the image ships, for `[brand] theme`: Aurora, at
+# /usr/share/hlin/themes/aurora.css.
+COPY themes/aurora.css /usr/share/hlin/themes/aurora.css
 COPY docker/hlin.toml /etc/hlin/hlin.toml
 
 # Where the signing key lands, so a restart keeps its `kid` and the tokens it
@@ -159,7 +160,7 @@ VOLUME ["/home/hlin/state"]
 EXPOSE 8080
 
 # Overridable: a deployment with its own platforms, its own identity provider
-# and its own design pack replaces this file and changes nothing else.
+# and its own brand and theme replaces this file and changes nothing else.
 ENV HLIN_CONFIG=/etc/hlin/hlin.toml
 
 ENTRYPOINT ["/bin/sh", "-c", "exec hlin serve --config \"$HLIN_CONFIG\""]

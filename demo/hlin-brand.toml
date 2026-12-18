@@ -10,16 +10,16 @@ port = 8080
 # reachable from others sets it.
 issuer = "hlin"
 key_path = "demo/state/shell.key"
-frontend = "examples/frontend-aurora/dist"
 
 # Postgres is where contract memory lives, so a breaking change shipped across
 # a restart is still noticed. `angreal db up` provides one.
 database_url = "postgres://hlin:hlin@localhost:55432/hlin"
 
-# Whose name, logo and colours the shell wears. Paths are files the shell
+# Whose name, logo, theme and colours the shell wears. Paths are files the shell
 # serves from its own origin, read again on every request.
 [brand]
 name = "Acme Operations"
+theme = "themes/aurora.css"
 logo = "demo/brand/logo.svg"
 favicon = "demo/brand/favicon.svg"
 stylesheet = "demo/brand/brand.css"

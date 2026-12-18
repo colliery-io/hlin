@@ -1,7 +1,7 @@
 // An operator's brand on the shell, with no rebuild (COLLIERY-I-0609).
 //
-// Against `angreal demo up --with brand`: the Aurora front end, with a
-// `[brand]` from demo/brand/. The claims are read off the page a person sees:
+// Against `angreal demo up --with brand`: the one front end, with a
+// `[brand]` from demo/brand/ and the Aurora theme. The claims are read off the page a person sees:
 // the name in the bar and the tab, the logo drawn, the brand's accent in the
 // chrome and in a module's frame, in light and in dark, and the favicon.
 //
@@ -79,7 +79,7 @@ test.describe('a white-labelled shell', () => {
     const context = page.locator(`section.panel[data-panel="${PLATFORM}/module-context"]`);
     await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
     const theme = context.frameLocator('iframe').locator('#theme');
-    const toggle = page.locator('header.bar .cl-theme-toggle');
+    const toggle = page.locator('header.bar .scheme-switch');
 
     for (const [choice, scheme, order] of [
       ['Light', 'light', 235],
@@ -100,7 +100,7 @@ test.describe('a white-labelled shell', () => {
   });
 });
 
-test('with no brand, the page is Hlin and the brand stylesheet is empty', async ({
+test('with no brand, the page is Hlin and the theme and brand stylesheets are empty', async ({
   page,
   request,
 }) => {
@@ -110,9 +110,11 @@ test('with no brand, the page is Hlin and the brand stylesheet is empty', async 
   await expect(page).toHaveTitle('Hlin');
   await expect(page.locator('header.bar img.brand-logo')).toHaveCount(0);
 
-  const sheet = await request.get('/brand/style.css');
-  expect(sheet.ok()).toBeTruthy();
-  expect(sheet.headers()['content-type']).toContain('text/css');
-  expect(await sheet.text()).toBe('');
+  for (const path of ['/brand/style.css', '/brand/theme.css']) {
+    const sheet = await request.get(path);
+    expect(sheet.ok(), path).toBeTruthy();
+    expect(sheet.headers()['content-type'], path).toContain('text/css');
+    expect(await sheet.text(), path).toBe('');
+  }
   expect((await request.get('/favicon.ico')).status()).toBe(404);
 });

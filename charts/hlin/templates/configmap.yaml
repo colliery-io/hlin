@@ -36,7 +36,7 @@ data:
     {{- end }}
 
     {{- with .Values.config.brand }}
-    {{- if or .name .existingConfigMap }}
+    {{- if or .name .existingConfigMap .theme }}
 
     # Whose name, logo and colours the shell wears.
     {{- with .existingConfigMap }}
@@ -45,6 +45,12 @@ data:
     [brand]
     {{- with .name }}
     name = {{ . | quote }}
+    {{- end }}
+    {{- if eq .theme "aurora" }}
+    # The theme the image ships.
+    theme = "/usr/share/hlin/themes/aurora.css"
+    {{- else if .theme }}
+    theme = "/etc/hlin-brand/{{ .theme }}"
     {{- end }}
     {{- with .logo }}
     logo = "/etc/hlin-brand/{{ . }}"

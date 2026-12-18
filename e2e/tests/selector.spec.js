@@ -5,8 +5,9 @@
 // content component shows (`?main=/s/…`, and `main.inner=…` inside it), so a
 // reload, a link and the back button all land on the same page.
 //
-// Pack-agnostic: every front end here registers the view `about`, and every
-// assertion is on the shell's own markup.
+// Every assertion is on the shell's own markup. The page `{ view: 'about' }`
+// is retired (HLIN-A-0017): a surface that still names it loads, and the
+// content component shows a placeholder with the reason.
 
 const { test, expect } = require('@playwright/test');
 const { shot, freshLayout, discardLayout, openSurface, asPanels } = require('./helpers');
@@ -90,7 +91,7 @@ test.describe('the page selector', () => {
 
     // Before anything is chosen, the target's own first page is current.
     await expect(rail.locator('a.selector-page[aria-current="page"]')).toHaveText('About');
-    await expect(item(page, 'main').locator('.demo-about')).toBeVisible();
+    await expect(item(page, 'main').locator('.content-missing[data-cause="view-removed"]')).toBeVisible();
 
     // Choose the surface.
     await rail.locator('a.selector-page', { hasText: 'Alpha' }).click();
@@ -156,12 +157,12 @@ test.describe('the page selector', () => {
 
     await tabs.locator('a.selector-page', { hasText: 'About' }).click();
     await expect(page).toHaveURL(/\?main\.inner=\/v\/about$/);
-    await expect(item(page, 'main').locator('.demo-about')).toBeVisible();
+    await expect(item(page, 'main').locator('.content-missing[data-cause="view-removed"]')).toBeVisible();
 
     await page.reload();
     await expect(
       item(page, 'main').locator('nav.page-selector a.selector-page[aria-current="page"]'),
     ).toHaveText('About');
-    await expect(item(page, 'main').locator('.demo-about')).toBeVisible();
+    await expect(item(page, 'main').locator('.content-missing[data-cause="view-removed"]')).toBeVisible();
   });
 });

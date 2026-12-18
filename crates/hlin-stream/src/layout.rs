@@ -314,8 +314,7 @@ pub struct PageEntry {
     pub label: Option<String>,
 }
 
-/// A page: a surface, a platform module page, or a view a front end
-/// registers.
+/// A page: a surface or a platform module page (HLIN-A-0017, point 7).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Page {
@@ -323,7 +322,9 @@ pub enum Page {
     Surface(String),
     /// A platform module page: `{ "page": { "platform": "…", "path": "…" } }`.
     Page(PlatformPage),
-    /// A view a front end registers, by its id: `{ "view": "…" }`.
+    /// Retired: a view registered in code, `{ "view": "…" }`. Still read, so
+    /// a surface that names one loads; the shell shows a placeholder with the
+    /// reason (HLIN-A-0015, totality).
     View(String),
 }
 

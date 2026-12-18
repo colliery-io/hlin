@@ -77,11 +77,12 @@ signing with different keys fail one request in two rather than all of them.
 {{- fail "config.defaultSurface: set json or existingConfigMap, not both. Only one can be mounted, so the other would be silently ignored." }}
 {{- end }}
 {{- with .Values.config.brand }}
-{{- if and (or .logo .favicon .stylesheet) (not .existingConfigMap) }}
-{{- fail "config.brand: logo, favicon and stylesheet name keys in config.brand.existingConfigMap, which is not set." }}
+{{- $themeKey := and .theme (ne .theme "aurora") }}
+{{- if and (or .logo .favicon .stylesheet $themeKey) (not .existingConfigMap) }}
+{{- fail "config.brand: logo, favicon, stylesheet and a theme other than `aurora` name keys in config.brand.existingConfigMap, which is not set." }}
 {{- end }}
-{{- if and .existingConfigMap (not (or .logo .favicon .stylesheet)) }}
-{{- fail "config.brand.existingConfigMap is set, but none of logo, favicon or stylesheet names a key in it, so nothing from it would be used." }}
+{{- if and .existingConfigMap (not (or .logo .favicon .stylesheet $themeKey)) }}
+{{- fail "config.brand.existingConfigMap is set, but none of logo, favicon, stylesheet or theme names a key in it, so nothing from it would be used." }}
 {{- end }}
 {{- end }}
 {{- if eq .Values.config.auth.strategy "anonymous" }}

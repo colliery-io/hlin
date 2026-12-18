@@ -12,8 +12,8 @@
         {
           "label": "Pages",
           "pages": [
-            { "view": "about", "label": "About" },
-            { "page": { "platform": "orebank", "path": "module-page" } }
+            { "page": { "platform": "orebank", "path": "module-page" }, "label": "Orebank" },
+            { "page": { "platform": "stampmill", "path": "module-page" }, "label": "Stampmill" }
           ]
         }
       ]
@@ -22,7 +22,7 @@
       "type": "content",
       "id": "main",
       "position": { "x": 0, "y": 2, "w": 12, "h": 10 },
-      "initial": { "view": "about" }
+      "initial": { "page": { "platform": "orebank", "path": "module-page" } }
     }
   ]
 }

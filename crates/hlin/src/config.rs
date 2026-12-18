@@ -84,12 +84,10 @@ pub struct Config {
     #[serde(default)]
     pub database_url_env: Option<String>,
 
-    /// Where the built frontend is, which is also which frontend to serve.
+    /// Where the built front end is: the `dist` of `crates/hlin-frontend`.
     ///
-    /// A front end is a binary somebody built by choosing a design pack and
-    /// mounting `hlin-ui`. The shell serves whichever one it is pointed at and
-    /// has no opinion about which, so swapping the design system is a
-    /// configuration change here rather than a change to the shell.
+    /// One front end ships in the image (HLIN-A-0017, point 7). Its look is
+    /// configuration: `brand.theme` and `brand.stylesheet`, not a rebuild.
     #[serde(default = "default_frontend")]
     pub frontend: PathBuf,
 
@@ -167,7 +165,7 @@ fn default_issuer() -> String {
 }
 
 fn default_frontend() -> PathBuf {
-    PathBuf::from("examples/frontend-demo/dist")
+    PathBuf::from("crates/hlin-frontend/dist")
 }
 
 fn default_key_path() -> PathBuf {

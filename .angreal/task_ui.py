@@ -1,27 +1,23 @@
 """Frontend tasks.
 
-A front end is a binary that mounts `hlin-ui`, with a theme stylesheet or none.
-The shell draws no platform data (HLIN-A-0017). There is one per theme in
-`examples/`, and the shell serves whichever one its configuration points at.
-HLIN-T-0127 makes them one front end.
+One front end ships: `crates/hlin-frontend`, a binary that mounts `hlin-ui`
+(HLIN-A-0017, point 7). Its look is configuration (`brand.theme`,
+`brand.stylesheet`), served by the shell, so nobody rebuilds it to change one.
 
 `trunk` drives the build, because a `wasm32` target and a server binary do not
 share one crate cleanly.
 """
 
 import os
+import shutil
 import subprocess
 
 import angreal
 
 cwd = os.path.join(angreal.get_root(), "..")
-EXAMPLES = os.path.join(cwd, "examples")
 
-#: The front ends in this repository, one per theme. `frontend-demo` has no
-#: theme; `frontend-aurora` has Colliery's Aurora theme; `frontend-gallery`
-#: holds both and chooses at runtime (`?theme=aurora`).
-FRONTENDS = ["frontend-demo", "frontend-aurora", "frontend-gallery"]
-DEFAULT = "frontend-demo"
+#: The one front end.
+FRONTEND = os.path.join(cwd, "crates", "hlin-frontend")
 
 
 def _require_trunk():
@@ -35,81 +31,49 @@ def _require_trunk():
     return True
 
 
-def _at(name):
-    """Where a front end lives, or a message saying it does not."""
-    if name not in FRONTENDS:
-        print(f"no front end named `{name}`. One of: {', '.join(FRONTENDS)}")
-        return None
-    return os.path.join(EXAMPLES, name)
-
-
 ui = angreal.command_group(name="ui", about="commands for the frontend")
 
 
 @ui()
 @angreal.command(
     name="build",
-    about="build a frontend the shell can serve",
+    about="build the frontend the shell serves",
     tool=angreal.ToolDescription(
         """
-        Compile one of the front ends to WebAssembly, into its own `dist`
-        directory, which is where the shell looks when its configuration points
-        at it.
+        Compile the one front end (`crates/hlin-frontend`) to WebAssembly, into
+        its `dist` directory, which is where the shell looks by default.
 
         ## When to use
         - Before running the shell, if you want something to look at
-        - After changing anything in crates/hlin-ui or a theme
+        - After changing anything in crates/hlin-ui
 
-        `--which frontend-aurora` builds the one drawn by Aurora.
+        A theme is not built: it is a stylesheet the shell serves
+        (`brand.theme`).
         """,
         risk_level="safe",
     ),
 )
-@angreal.argument(
-    name="which",
-    long="which",
-    takes_value=True,
-    help="which front end to build (default: frontend-demo)",
-)
-def ui_build(which=None):
+def ui_build():
     if not _require_trunk():
         return 1
-    where = _at(which or DEFAULT)
-    if where is None:
-        return 1
-    return subprocess.run(["trunk", "build"], cwd=where).returncode
+    return subprocess.run(["trunk", "build"], cwd=FRONTEND).returncode
 
 
 @ui()
-@angreal.command(name="watch", about="rebuild a frontend as it changes")
-@angreal.argument(
-    name="which",
-    long="which",
-    takes_value=True,
-    help="which front end to watch (default: frontend-demo)",
-)
-def ui_watch(which=None):
+@angreal.command(name="watch", about="rebuild the frontend as it changes")
+def ui_watch():
     if not _require_trunk():
         return 1
-    where = _at(which or DEFAULT)
-    if where is None:
-        return 1
-    return subprocess.run(["trunk", "watch"], cwd=where).returncode
+    return subprocess.run(["trunk", "watch"], cwd=FRONTEND).returncode
 
 
 @ui()
-@angreal.command(name="clean", about="remove every built frontend")
+@angreal.command(name="clean", about="remove the built frontend")
 def ui_clean():
-    import shutil
-
-    removed = []
-    for name in FRONTENDS:
-        dist = os.path.join(EXAMPLES, name, "dist")
-        if os.path.isdir(dist):
-            shutil.rmtree(dist)
-            removed.append(name)
-
-    print(
-        f"removed the build of {', '.join(removed)}" if removed else "nothing to remove"
-    )
+    dist = os.path.join(FRONTEND, "dist")
+    if os.path.isdir(dist):
+        shutil.rmtree(dist)
+        print("removed the build of hlin-frontend")
+    else:
+        print("nothing to remove")
     return 0

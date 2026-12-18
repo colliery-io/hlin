@@ -11,7 +11,7 @@ target/
 
 # Built front ends. The image builds its own, from source, at a pinned
 # toolchain; a dist/ copied from a laptop is a binary of unknown provenance.
-examples/*/dist/
+crates/hlin-frontend/dist/
 crates/*/module/dist/
 crates/widgets/*/module/dist/
 crates/widgets/*/ui/dist/

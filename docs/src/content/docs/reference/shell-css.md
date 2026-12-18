@@ -16,8 +16,9 @@ version. Other names in the page can change at any time.
 ## The colours
 
 Every colour of the chrome is one of these custom properties. The shell gives
-each one a default, for light and for dark. A theme stylesheet can set them on
-`:root`, and your stylesheet can set them again. The shell sends each module
+each one a default, for light and for dark. The theme stylesheet
+(`brand.theme`) can set them on `:root`, and your stylesheet can set them
+again. The shell sends each module
 the colour that each property resolves to, so a module can match the frame.
 
 | Property | Is |
@@ -39,13 +40,27 @@ The defaults are dark when the system prefers dark and `<html>` does not have
 weight (`:where()`), so a rule on `:root` in a theme or in your stylesheet
 always wins.
 
-## Put your stylesheet on the page
+## Light, dark and system
 
-Name it in `[brand]` in `hlin.toml`. The shell puts it on the page after its
-own stylesheet and the theme, so your rules win.
+The bar has a switch with three buttons: Light, Dark and System. It is part
+of the shell. Light sets `data-theme="light"` on `<html>`, Dark sets
+`data-theme="dark"`, and System removes `data-theme`, so the page follows
+`prefers-color-scheme`. The browser keeps the choice for the next visit.
+
+The shell's defaults follow `data-theme`. Write a theme so that its colours
+also follow `data-theme`, and each module follows the switch: the shell sends
+each module the colours again when `<html>` changes.
+
+## Put a theme and your stylesheet on the page
+
+Name them in `[brand]` in `hlin.toml`. The shell puts the theme on the page
+after its own stylesheet, and your stylesheet after the theme, so your rules
+win. You do not rebuild the front end.
 
 ```toml
 [brand]
+# The theme the image ships: Aurora's stylesheet, with the colours set.
+theme = "/usr/share/hlin/themes/aurora.css"
 stylesheet = "/etc/hlin-brand/brand.css"
 ```
 
@@ -71,7 +86,7 @@ stylesheet = "/etc/hlin-brand/brand.css"
 | `button.mode`, `button.mode.active` | Edit, and Done while composing |
 | `.viewer` | Who is signed in |
 | `.sign-out` | Sign out |
-| `.extra` | The front end's own controls |
+| `.scheme-switch` | The light, dark and system switch. Each `button` has `data-scheme` (`light`, `dark`, `system`); `aria-pressed="true"` on the choice |
 
 ## A surface
 

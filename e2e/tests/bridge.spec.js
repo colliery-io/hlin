@@ -108,8 +108,8 @@ test.describe('a module told where it is, asking for things', () => {
       ['dark', 'rgb(16, 18, 20)', 232],
     ]) {
       await page.emulateMedia({ colorScheme: scheme });
-      // The gallery's default theme is none; `frontend-demo` has none.
-      await page.goto(`/s/${layoutId}?theme=default`);
+      // The theme is configuration (`[brand] theme`); the default demo has none.
+      await page.goto(`/s/${layoutId}`);
       await page.locator('header.bar').waitFor({ state: 'visible' });
       const themed = await page.evaluate(
         () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() !== '',
@@ -137,38 +137,35 @@ test.describe('a module told where it is, asking for things', () => {
     }
   });
 
-  test("a module follows Aurora's theme switch, and the choice outlives a reload", async ({
+  test("a module follows the shell's light, dark and system switch, and the choice outlives a reload", async ({
     page,
   }) => {
-    // Ignored by a front end that is only Aurora, and the way to ask for it
-    // in the gallery.
-    await page.goto(`/s/${layoutId}?theme=aurora`);
+    // The switch is the shell's (HLIN-A-0017), with a theme or without one.
+    // The system prefers light here, so `system` shows light.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(`/s/${layoutId}`);
     await page.locator('header.bar').waitFor({ state: 'visible' });
-    // Only where the Aurora theme is on: `frontend-demo` has no switch.
-    // Judged by Aurora's own token rather than by the switch, so a switch
-    // that went missing under Aurora still fails here.
-    const aurora = await page.evaluate(
-      () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() !== '',
-    );
-    test.skip(!aurora, 'this front end does not draw with Aurora');
     const context = byKey(page, 'module-context');
     await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
-    const toggle = page.locator('header.bar .cl-theme-toggle');
+    const toggle = page.locator('header.bar .scheme-switch');
+    await expect(toggle.getByRole('button')).toHaveText(['Light', 'Dark', 'System']);
     const theme = inside(context).locator('#theme');
 
     for (const [choice, scheme, order] of [
-      ['Light', 'light', 233],
-      ['Dark', 'dark', 234],
+      ['Dark', 'dark', 233],
+      ['Light', 'light', 234],
+      ['Dark', 'dark', 237],
     ]) {
       await toggle.getByRole('button', { name: choice }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-      // The chrome, drawn in the theme's roles, and the module in its frame,
-      // told the same colours without a reload.
+      await expect(toggle.getByRole('button', { name: choice })).toHaveAttribute('aria-pressed', 'true');
+      // The chrome, drawn in the roles, and the module in its frame, told the
+      // same colours without a reload.
       const surface = await resolved(page, '--hlin-surface');
       await expect(page.locator('body')).toHaveCSS('background-color', surface);
       await expect(theme).toHaveText(new RegExp(`^${scheme}, 11 tokens$`));
       await expect(theme).toHaveAttribute('data-accent', await resolved(page, '--hlin-accent'));
-      await shot(page, order, `aurora-${scheme}`);
+      await shot(page, order, `scheme-${scheme}`);
     }
 
     await page.reload();
@@ -180,6 +177,17 @@ test.describe('a module told where it is, asking for things', () => {
     );
     await expect(context).toHaveAttribute('data-module', 'ready', { timeout: 20_000 });
     await expect(theme).toHaveText(/^dark, 11 tokens$/);
+
+    // System: no `data-theme`, and the page follows the system again.
+    await toggle.getByRole('button', { name: 'System' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
+    await expect(theme).toHaveText(/^light, 11 tokens$/);
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
+    await expect(toggle.getByRole('button', { name: 'System' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('set-param from a module is stored with the layout, and sticks after a reload', async ({

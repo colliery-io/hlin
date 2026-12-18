@@ -5,10 +5,15 @@
 //! component and state transition that writes a sentence naming the product,
 //! because there is one page and one name for its life.
 //!
-//! The colours are not here. They come in the stylesheet the app links at
-//! [`STYLESHEET_PATH`], after the theme's, and nothing in this crate reads them.
+//! The colours are not here. They come in two stylesheets the shell serves
+//! from its configuration: the theme at [`THEME_PATH`], then the brand at
+//! [`STYLESHEET_PATH`]. Nothing in this crate reads them.
 
 use std::cell::RefCell;
+
+/// The theme stylesheet (`brand.theme`), served by the shell: empty when
+/// there is none, so it is linked always. It sets the `--hlin-*` colours.
+pub const THEME_PATH: &str = "/brand/theme.css";
 
 /// The operator's stylesheet, served by the shell: empty when there is none,
 /// so it is linked always.

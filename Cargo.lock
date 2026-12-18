@@ -1113,36 +1113,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "frontend-aurora"
-version = "0.1.1"
-dependencies = [
- "colliery-io-aurora",
- "console_error_panic_hook",
- "hlin-ui",
- "leptos",
-]
-
-[[package]]
-name = "frontend-demo"
-version = "0.1.1"
-dependencies = [
- "console_error_panic_hook",
- "hlin-ui",
- "leptos",
-]
-
-[[package]]
-name = "frontend-gallery"
-version = "0.1.1"
-dependencies = [
- "colliery-io-aurora",
- "console_error_panic_hook",
- "hlin-ui",
- "leptos",
- "web-sys",
-]
-
-[[package]]
 name = "fs_extra"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1506,6 +1476,16 @@ dependencies = [
  "serde",
  "serde_json",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "hlin-frontend"
+version = "0.1.1"
+dependencies = [
+ "colliery-io-aurora",
+ "console_error_panic_hook",
+ "hlin-ui",
+ "leptos",
 ]
 
 [[package]]

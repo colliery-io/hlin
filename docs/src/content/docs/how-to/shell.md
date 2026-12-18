@@ -1,6 +1,6 @@
 ---
 title: Build the shell at /
-description: Give people a shell of shell components, change it, and name the admins.
+description: Give people a shell of shell components, change how it looks, and name the admins.
 ---
 
 The shell at `/` is a surface of shell components (decision HLIN-A-0015). It
@@ -11,7 +11,7 @@ pages. A content component shows the page that a person chooses.
 
 Set nothing. Hlin draws a shell for each person:
 
-- A bar across the top.
+- A bar across the top. It has the light, dark and system switch.
 - A rail down the side. It lists the person's own surfaces, and each
   platform's pages that a module draws.
 - A content component, `main`. It shows the person's home surface first.
@@ -66,6 +66,39 @@ Obey these rules in the file:
 In the chart, set `config.defaultSurface.json` to the JSON, or set
 `config.defaultSurface.existingConfigMap` to a ConfigMap that holds it.
 
+## Change how the shell looks
+
+One front end ships in the image. You change how it looks with configuration
+only, and you do not rebuild it (decision HLIN-A-0017).
+
+1. Write the settings in `[brand]` in `hlin.toml`. Each setting is optional.
+
+   ```toml
+   [brand]
+   name = "Acme Operations"
+   # The colours, light and dark. The image ships Aurora's theme here.
+   theme = "/usr/share/hlin/themes/aurora.css"
+   logo = "/etc/hlin-brand/logo.svg"
+   favicon = "/etc/hlin-brand/favicon.png"
+   # Put on the page after the theme. Your rules win.
+   stylesheet = "/etc/hlin-brand/brand.css"
+   ```
+
+2. Start the shell. The shell does not start if a file cannot be read, is of
+   the wrong type, or is more than 1 MiB.
+
+The shell reads each file again on each request, so a changed file shows
+without a restart. The class names and the colours that a stylesheet may set
+are in [Shell class names](../../reference/shell-css/).
+
+The bar has a switch with three buttons: **Light**, **Dark** and **System**.
+The switch is part of the shell. Each module follows it.
+
+In the chart, set `config.brand.theme` to `aurora` for the theme that the
+image ships. To use your own theme, set `config.brand.existingConfigMap` to a
+ConfigMap, and set `config.brand.theme` to the key of the stylesheet in it.
+The other files are keys in the same ConfigMap.
+
 ## Link to a page
 
 The address names the page that each content component shows. There is one
@@ -76,7 +109,6 @@ query parameter for each content component:
 | `/` | The shell, with each content component on its first page |
 | `/?main=/s/{id}` | Surface `{id}` in `main` |
 | `/?main=/page/{platform}/{path}` | A platform's page in `main` |
-| `/?main=/v/{id}` | A view that the front end registers, in `main` |
 | `/?main=/s/{id}&main.inner=/s/{other}` | Surface `{other}` in the content component `inner` on surface `{id}` |
 | `/s/{id}` | Surface `{id}` alone, without the shell |
 | `/page/{platform}/{path}` | A platform's page at full width |
@@ -87,7 +119,7 @@ Reload, a link that you send, and the back button all open the same pages.
 
 1. Open the surface, and select **Edit**.
 2. On each page selector, use the controls:
-   - **Add a page…** adds one of your surfaces, a platform's page, or a view.
+   - **Add a page…** adds one of your surfaces or a platform's page.
    - Type in a page's box to give it a name. Clear the box to use the page's
      own name.
    - **↑** and **↓** move a page or a group. **✕** removes it.

@@ -1,6 +1,6 @@
 # The demo shell, refreshing eight times a second.
 #
-# Same platforms and same frontend as the gallery; only the timings differ. The
+# Same platforms and same frontend as the demo; only the timings differ. The
 # `live-rate` and `live-throughput` panels move on a scale of seconds, so at
 # this cadence the surface is visibly in motion rather than inferred to be.
 #
@@ -21,7 +21,6 @@ port = 8080
 # reachable from others sets it.
 issuer = "hlin"
 key_path = "demo/state/shell.key"
-frontend = "examples/frontend-gallery/dist"
 
 # Postgres is where contract memory lives, so a breaking change shipped across
 # a restart is still noticed. `angreal db up` provides one.

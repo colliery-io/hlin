@@ -11,7 +11,6 @@ members = [
     "crates/widgets/*/module",
     "crates/widgets/*/components",
     "crates/widgets/*/ui",
-    "examples/*",
 ]
 
 resolver = "2"
@@ -91,14 +90,10 @@ hlin-widget-support = { path = "crates/widgets/hlin-widget-support", version = "
 hlin-widget-module = { path = "crates/widgets/hlin-widget-module", version = "0.1.1" }
 hlin-widget-ui = { path = "crates/widgets/hlin-widget-ui", version = "0.1.1" }
 
-# The examples name Hlin's crates by version, from crates.io, because that is
-# what somebody outside this repository writes and an example that lies about
-# it is worth less than no example.
-#
-# Inside the repository they have to resolve to the source next door, or a
-# change to `hlin-ui` would stop reaching the demo and the browser suite —
-# silently, which is the worst way for a development loop to break. This is
-# what makes both true at once.
+# A crate here that names Hlin's crates by version, from crates.io, as somebody
+# outside this repository writes them, resolves to the source next door.
+# Otherwise a change to `hlin-ui` would stop reaching the demo and the browser
+# suite, silently.
 [patch.crates-io]
 hlin-manifest = { path = "crates/hlin-manifest" }
 hlin-identity = { path = "crates/hlin-identity" }

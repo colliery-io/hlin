@@ -1,21 +1,24 @@
 //! Whose name the shell wears: `[brand]` (COLLIERY-I-0609).
 //!
-//! An operator running the published image puts their own name, logo, favicon
-//! and colours on it from configuration, with no rebuild. Hlin's own name is
+//! An operator running the published image puts their own name, logo,
+//! favicon, theme and colours on it from configuration, with no rebuild
+//! (HLIN-A-0017, point 7: the shell team writes no code). Hlin's own name is
 //! the default, not a constant.
 //!
-//! The logo, the favicon and the stylesheet are files, not URLs. The shell
+//! The logo, the favicon, the theme and the stylesheet are files, not URLs. The shell
 //! serves them from its own origin, so a brand adds no third party to the
 //! page's CSP or to what the page needs to be up. They are checked when the
 //! shell starts and read again on every request, so a file replaced on disk (a
 //! ConfigMap updated in place) is served without a restart.
 //!
-//! The stylesheet is how colours change. `hlin-ui` links it after the design
-//! pack's own styles, so it may set the chrome's `--hlin-*` roles, the pack's
-//! own tokens, or anything else. Modules follow, because the shell sends them
-//! the colours the page resolves to. When there is no stylesheet, the route
-//! answers with an empty one, so the front end can link it always, without
-//! waiting to learn whether there is one.
+//! Two stylesheets change the colours. `hlin-ui` links the theme after the
+//! shell's own styles: a design system's stylesheet, such as Aurora's, with
+//! the `--hlin-*` roles set to its tokens. It links the brand stylesheet after
+//! the theme, so it may set the roles, the theme's own tokens, or anything
+//! else. Modules follow, because the shell sends them the colours the page
+//! resolves to. When a stylesheet is not configured, its route answers with
+//! an empty one, so the front end can link both always, without waiting to
+//! learn whether there is one.
 
 use std::path::{Path, PathBuf};
 
@@ -39,6 +42,8 @@ pub const MAX_NAME_CHARS: usize = 64;
 
 /// Where the front end finds each file.
 pub const STYLESHEET_PATH: &str = "/brand/style.css";
+/// The theme stylesheet, linked before the brand stylesheet.
+pub const THEME_PATH: &str = "/brand/theme.css";
 /// The logo, for the bar.
 pub const LOGO_PATH: &str = "/brand/logo";
 /// The favicon, where a browser asks for it unprompted.
@@ -61,7 +66,13 @@ pub struct BrandConfig {
     #[serde(default)]
     pub favicon: Option<PathBuf>,
 
-    /// CSS put on the page after the design pack's.
+    /// The theme: CSS put on the page after the shell's own. It sets the
+    /// `--hlin-*` colours, light and dark. The image ships one, Aurora, at
+    /// `/usr/share/hlin/themes/aurora.css`.
+    #[serde(default)]
+    pub theme: Option<PathBuf>,
+
+    /// CSS put on the page after the theme's.
     #[serde(default)]
     pub stylesheet: Option<PathBuf>,
 }
@@ -98,6 +109,11 @@ const STYLESHEET: Kind = Kind {
     extensions: &[("css", "text/css; charset=utf-8")],
 };
 
+const THEME: Kind = Kind {
+    setting: "brand.theme",
+    extensions: &[("css", "text/css; charset=utf-8")],
+};
+
 impl BrandConfig {
     /// The name to show.
     pub fn name(&self) -> &str {
@@ -126,6 +142,7 @@ impl BrandConfig {
         for (path, kind) in [
             (&self.logo, &LOGO),
             (&self.favicon, &FAVICON),
+            (&self.theme, &THEME),
             (&self.stylesheet, &STYLESHEET),
         ] {
             if let Some(path) = path {
@@ -177,6 +194,14 @@ pub async fn stylesheet(State(state): State<AppState>) -> Response {
     match &state.config.brand.stylesheet {
         Some(path) => serve(path, &STYLESHEET).await,
         None => file_response(STYLESHEET.extensions[0].1, Vec::new()),
+    }
+}
+
+/// `GET /brand/theme.css`: the theme stylesheet, or an empty one.
+pub async fn theme(State(state): State<AppState>) -> Response {
+    match &state.config.brand.theme {
+        Some(path) => serve(path, &THEME).await,
+        None => file_response(THEME.extensions[0].1, Vec::new()),
     }
 }
 
@@ -293,6 +318,7 @@ mod tests {
             name: Some("Acme".into()),
             logo: Some(logo.clone()),
             favicon: Some(icon),
+            theme: Some(sheet.clone()),
             stylesheet: Some(sheet.clone()),
         };
         good.check().unwrap();
@@ -311,10 +337,15 @@ mod tests {
         };
         assert!(swapped.check().unwrap_err().contains(".svg"));
         let swapped = BrandConfig {
-            stylesheet: Some(logo),
+            stylesheet: Some(logo.clone()),
             ..BrandConfig::default()
         };
         assert!(swapped.check().unwrap_err().contains("brand.stylesheet"));
+        let swapped = BrandConfig {
+            theme: Some(logo),
+            ..BrandConfig::default()
+        };
+        assert!(swapped.check().unwrap_err().contains("brand.theme"));
 
         let heavy = written("heavy.png", &vec![0u8; MAX_BYTES as usize + 1]);
         let heavy = BrandConfig {
