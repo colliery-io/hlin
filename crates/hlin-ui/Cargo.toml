@@ -36,5 +36,7 @@ futures = "0.3"
 console_error_panic_hook = "0.1"
 
 [dev-dependencies]
+# Runs render effects in a native test, as the browser would.
+any_spawner = { version = "0.3", features = ["futures-executor"] }
 hlin-manifest = { workspace = true }
 hlin-stream = { workspace = true }
