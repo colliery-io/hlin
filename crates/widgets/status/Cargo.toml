@@ -30,7 +30,7 @@ tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
-# When the light turned, as the status envelope writes it.
+# When the light turned, as the status answer writes it.
 chrono = { workspace = true }
 
 [dev-dependencies]

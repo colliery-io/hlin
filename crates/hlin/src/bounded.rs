@@ -1,10 +1,12 @@
 //! Reading a platform's answer without trusting how long it is.
 //!
-//! [[HLIN-S-0002]] makes any envelope over 1 MiB malformed, and the check for
+//! [[HLIN-S-0002]] made any envelope over 1 MiB malformed, and the check for
 //! that was correct — but it ran on a buffer that had already been allocated to
 //! whatever length the platform chose to send. `reqwest` has no body limit
 //! unless one is asked for, so the shell would happily allocate a gigabyte
-//! before deciding a megabyte was too much, once per panel per refresh.
+//! before deciding a megabyte was too much. The same holds for each body the
+//! shell reads now: a manifest, an `options.v1` document, a module asset, a
+//! module's answer, and the identity provider's.
 //!
 //! That is the one place a misbehaving platform could take the shell down with
 //! it, which is exactly backwards: the shell exists to degrade gracefully when

@@ -1,11 +1,11 @@
 /* An operator's stylesheet, for the branded demo (COLLIERY-I-0609).
  *
- * Served by the shell at /brand/style.css and linked after the design pack's,
- * so a rule here wins at equal specificity. This one moves Aurora's accent
- * from ice blue to Acme's magenta, in both themes, and the shell's own chrome
- * follows because Aurora fills `--hlin-accent` from `--ice`. A pack-agnostic
- * brand would set the `--hlin-*` roles instead; those are what every pack
- * fills.
+ * Served by the shell at /brand/style.css and linked after the theme
+ * (`[brand] theme`), so a rule here wins at equal specificity. This one moves
+ * Aurora's accent from ice blue to Acme's magenta, in both themes, and the
+ * shell's own chrome follows because Aurora's theme fills `--hlin-accent` from
+ * `--ice`. A brand for any theme would set the `--hlin-*` roles instead; those
+ * are what every theme fills.
  *
  * Modules and widgets in their frames follow too: the shell sends them the
  * colours the page resolves to. */
