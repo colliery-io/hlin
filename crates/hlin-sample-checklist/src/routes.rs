@@ -1,5 +1,5 @@
-//! The HTTP surface: a manifest, a JSON API for the platform's module, the
-//! shell-drawn panel's data, and an event stream.
+//! The HTTP surface: a manifest, a JSON API for the platform's module, and an
+//! event stream.
 //!
 //! Every route but the manifest and health check verifies identity, and every
 //! write verifies it *for that request*: [`HlinRequestIdentity`] refuses a

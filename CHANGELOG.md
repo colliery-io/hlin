@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The README and the docs follow HLIN-A-0017** (HLIN-T-0128). The README
+  describes one way to be in Hlin (a module for each panel and page), says
+  how a platform joins (`hlin-platform` and `templates/panel`), gives the
+  weight of a frame (HLIN-D-0009) and the success sentence of the vision. The
+  sections on panels drawn by the shell, view kinds and `hlin-view` are
+  removed. The docs home page, the demo brand stylesheet, the chart and code
+  comments no longer name a design pack, a view kind or a shell-drawn panel.
 - **One front end, with no code hooks** (HLIN-T-0127, HLIN-A-0017 point 7).
   The repository builds one front end, `crates/hlin-frontend`, and the image
   ships it at `/home/hlin/frontend`. `examples/frontend-demo`,
