@@ -389,7 +389,6 @@ pub fn widget() -> Widget {
         icon: "cloud",
         title: "Weather",
         description: "Made-up weather for a few cities, the same for everybody each hour",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

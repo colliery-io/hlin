@@ -166,7 +166,6 @@ pub fn widget() -> Widget {
         icon: "smile",
         title: "Reactions",
         description: "Emoji counters everybody shares",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

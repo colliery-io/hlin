@@ -82,21 +82,15 @@ fn items() -> Panel {
         key: ITEMS.to_string(),
         title: "To do".to_string(),
         description: Some("A shared list; pick which".to_string()),
-        kind: None,
         ui: Some(ModuleUi {
             entry: crate::module::ITEMS_ENTRY.to_string(),
             bridge: 1,
             extra: Default::default(),
         }),
-        envelope: None,
-        data: None,
         params: vec![ParamDecl {
             param: "select".to_string(),
             config: select,
         }],
-        refresh_ms: None,
-        pushed: true,
-        component: None,
         lifecycle: Lifecycle::default(),
         extra: Default::default(),
     }

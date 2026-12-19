@@ -227,7 +227,6 @@ pub fn widget() -> Widget {
         icon: "bookmark",
         title: "Bookmarks",
         description: "The team's links, shared",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

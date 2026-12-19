@@ -29,7 +29,7 @@ use tower::ServiceExt;
 
 /// Ships modules, and reports changes on an event stream.
 const MODULAR: &str = "checklist";
-/// Ships no modules: only panels the shell draws.
+/// Ships one module, and no event stream.
 const PLAIN: &str = "orebank";
 
 struct Manifests {
@@ -42,7 +42,7 @@ impl ManifestClient for Manifests {
     async fn fetch(&self, base_url: &str) -> Fetched {
         let manifest = if base_url == self.modular_base {
             r#"{
-              "schema_version": 1, "contract_version": "1.0.0",
+              "schema_version": 2, "contract_version": "1.0.0",
               "platform": { "id": "checklist", "name": "Checklist" },
               "assets": "/ui/", "routes": { "read": ["/api/"], "write": ["/api/"] },
               "events": "api/events",
@@ -56,11 +56,12 @@ impl ManifestClient for Manifests {
             }"#
         } else {
             r#"{
-              "schema_version": 1, "contract_version": "1.0.0",
+              "schema_version": 2, "contract_version": "1.0.0",
               "platform": { "id": "orebank", "name": "Orebank" },
+              "assets": "/ui/",
               "panels": [
-                { "key": "throughput", "title": "Throughput", "kind": "stat",
-                  "envelope": "scalar.v1", "data": "api/throughput" }
+                { "key": "throughput", "title": "Throughput",
+                  "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 } }
               ],
               "health": "api/health"
             }"#
@@ -512,12 +513,15 @@ async fn with_no_public_url_the_page_is_at_whichever_name_it_was_opened_by() {
 
 #[tokio::test]
 async fn a_change_for_a_platform_whose_module_is_not_on_the_layout_goes_nowhere() {
+    // Every panel is a module now (HLIN-A-0017), so a surface holding only
+    // `orebank` holds no module of `checklist`, and none of a platform the
+    // shell does not know.
     let base = platform_reporting().await;
     let shell = shell_with(config(&base), &base).await;
     let surface = layout(&shell.app, &[(PLAIN, "throughput")]).await;
     let mut frames = shell.state.streams.relayed();
 
-    for platform in [MODULAR, PLAIN, "nobody"] {
+    for platform in [MODULAR, "nobody"] {
         let (status, _) = call(
             &shell.app,
             from_the_page(

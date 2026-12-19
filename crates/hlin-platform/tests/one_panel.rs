@@ -18,7 +18,7 @@ type Tasks = Vec<String>;
 /// The manifest of the README.
 fn manifest() -> Manifest {
     serde_json::from_value(json!({
-        "schema_version": 1, "contract_version": "1.0.0",
+        "schema_version": 2, "contract_version": "1.0.0",
         "platform": { "id": "tasks", "name": "Tasks" },
         "panels": [{ "key": "tasks", "title": "Tasks",
                      "ui": { "entry": "/ui/tasks/index.html", "bridge": 1 } }],

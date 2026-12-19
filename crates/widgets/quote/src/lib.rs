@@ -177,7 +177,6 @@ pub fn widget() -> Widget {
         icon: "quote",
         title: "Quote of the hour",
         description: "A quote, moving on every hour",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

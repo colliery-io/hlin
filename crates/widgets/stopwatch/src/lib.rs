@@ -4,7 +4,7 @@
 //! else's. It lives on the platform rather than in the browser so it keeps
 //! running while its panel is scrolled out of view and unmounted, and reads
 //! the same in your other browser. Writes are announced, as every widget's
-//! are, so that other browser follows; the panel does not declare `pushed`.
+//! are, so that other browser follows.
 //!
 //! The platform keeps when it was started and how much it had banked before;
 //! the module adds the browser's own clock to that between fetches, so it
@@ -201,7 +201,6 @@ pub fn widget() -> Widget {
         icon: "timer",
         title: "Stopwatch",
         description: "Your own stopwatch, which keeps running while you look elsewhere",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

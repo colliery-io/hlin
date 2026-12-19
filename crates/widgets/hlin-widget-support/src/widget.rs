@@ -54,12 +54,6 @@ pub struct Widget {
     pub title: &'static str,
     /// What the panel shows, for the panel picker.
     pub description: &'static str,
-    /// Whether one person's change is something everybody sees.
-    ///
-    /// Declared as the panel's `pushed`. Every widget announces its writes
-    /// regardless (the same person in two browsers wants both to agree); only
-    /// a shared one promises it.
-    pub shared: bool,
     /// Whether the panel follows the surface's time range. It then declares
     /// `time_range`, which makes the shell show its time picker and send the
     /// range to the module in `context`.
@@ -92,22 +86,16 @@ impl Widget {
                 key: self.panel.to_string(),
                 title: self.title.to_string(),
                 description: Some(self.description.to_string()),
-                kind: None,
                 ui: Some(ModuleUi {
                     entry: self.entry(),
                     bridge: 1,
                     extra: Default::default(),
                 }),
-                envelope: None,
-                data: None,
                 params: if self.over_time {
                     vec![ParamDecl::bare(hlin_manifest::params::TIME_RANGE)]
                 } else {
                     vec![]
                 },
-                refresh_ms: None,
-                pushed: self.shared,
-                component: None,
                 lifecycle: Lifecycle::default(),
                 extra: Default::default(),
             }],
@@ -145,7 +133,6 @@ mod tests {
             icon: "hash",
             title: "Counter",
             description: "A number",
-            shared: true,
             over_time,
             built: "/nowhere",
         }
@@ -153,17 +140,12 @@ mod tests {
 
     #[test]
     fn a_widget_is_a_module_and_nothing_else() {
-        // HLIN-A-0017: the shell draws no data, so a panel has no `kind`,
-        // `envelope` or `data` to fall back to.
+        // HLIN-A-0017: a panel is its module, and nothing else.
         assert_eq!(widget(false).defects("counter"), None);
         let document = widget(false).manifest("counter");
         let panel = document.panel("count").unwrap();
         assert_eq!(panel.ui.as_ref().unwrap().entry, "/ui/count/index.html");
-        assert_eq!(panel.kind, None);
-        assert_eq!(panel.envelope, None);
-        assert_eq!(panel.data, None);
         assert!(panel.params.is_empty());
-        assert!(panel.pushed);
     }
 
     #[test]
@@ -177,7 +159,6 @@ mod tests {
             .map(|param| param.param.as_str())
             .collect();
         assert_eq!(params, [hlin_manifest::params::TIME_RANGE]);
-        assert_eq!(panel.data, None);
     }
 
     #[test]

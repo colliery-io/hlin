@@ -27,7 +27,6 @@ pub fn widget() -> Widget {
         icon: "calculator",
         title: "Unit converter",
         description: "Converts units in your browser; nothing is sent anywhere",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

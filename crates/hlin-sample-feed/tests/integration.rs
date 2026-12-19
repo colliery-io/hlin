@@ -218,14 +218,9 @@ fn modules_may_read_and_write_under_api_and_nothing_else() {
 }
 
 #[test]
-fn the_posts_panel_is_pushed() {
+fn the_feed_announces_its_changes_on_a_stream() {
     let document = manifest::build(PLATFORM);
-    let panel = document.panel(manifest::POSTS_PANEL).expect("declared");
-
-    assert!(
-        panel.pushed,
-        "the feed announces every change, so it says so"
-    );
+    assert!(document.panel(manifest::POSTS_PANEL).is_some());
     assert!(document.events.is_some());
 }
 
@@ -242,10 +237,8 @@ fn the_posts_panel_is_drawn_by_the_feeds_module_and_nothing_else() {
         hlin_manifest::path::falls_under(module::ASSETS, &ui.entry),
         "the shell serves only what is under the assets prefix"
     );
-    // HLIN-A-0017: the shell draws no platform data.
-    assert_eq!(panel.kind, None);
-    assert_eq!(panel.envelope, None);
-    assert_eq!(panel.data, None);
+    // HLIN-A-0017: a panel is its module, and declares nothing else.
+    assert!(panel.extra.is_empty());
 }
 
 #[tokio::test]

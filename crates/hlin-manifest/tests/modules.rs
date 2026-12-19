@@ -21,7 +21,7 @@ const MODULE_EXAMPLE: &str = include_str!("fixtures/module-example.json");
 fn platform(fields: &str, panels: &str) -> Manifest {
     parse_str(&format!(
         r#"{{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "1.0.0",
           "platform": {{ "id": "checklist", "name": "Checklist" }},
           {fields}
@@ -39,10 +39,9 @@ const MODULE_ONLY: &str = r#"
       "ui": { "entry": "/ui/board/index.html", "bridge": 1 } }
 "#;
 
-const BOTH: &str = r#"
+const ITEMS: &str = r#"
     { "key": "items", "title": "To do",
-      "ui": { "entry": "/ui/items/index.html", "bridge": 1 },
-      "kind": "table", "envelope": "records.v1", "data": "panels/items" }
+      "ui": { "entry": "/ui/items/index.html", "bridge": 1 } }
 "#;
 
 fn panel_defect(manifest: &Manifest, key: &str) -> Option<PanelDefect> {
@@ -99,7 +98,7 @@ fn the_module_example_round_trips() {
 }
 
 #[test]
-fn a_module_only_panel_does_not_grow_data_fields_when_written_back() {
+fn a_panel_does_not_grow_data_fields_when_written_back() {
     let manifest = platform(ASSETS, MODULE_ONLY);
     let written = serde_json::to_value(&manifest.panels[0]).expect("serialises");
     let object = written.as_object().expect("an object");
@@ -121,67 +120,36 @@ fn unknown_fields_inside_module_declarations_are_preserved() {
 }
 
 #[test]
-fn a_manifest_that_says_nothing_about_modules_is_unchanged() {
-    // The adoption story again: none of the manifests written before modules
-    // existed may read, validate, write back or fingerprint any differently.
-    let manifest = parse_str(SPEC_EXAMPLE).expect("parses");
-    assert_eq!(manifest.assets, None);
-    assert_eq!(manifest.routes, None);
-    assert!(manifest.panels.iter().all(|panel| panel.ui.is_none()));
-    assert!(
-        manifest
-            .panels
-            .iter()
-            .all(|panel| panel.drawn_by_shell().is_some())
-    );
-
-    let checked = validate(&manifest, "orebank");
-    assert!(checked.rejected().is_empty());
-    assert!(checked.unusable_assets.is_none());
-    assert!(checked.unusable_routes.is_empty());
-
-    let written = serde_json::to_string(&manifest).expect("serialises");
-    for absent in ["assets", "routes", "\"ui\""] {
-        assert!(!written.contains(absent), "{absent} appeared: {written}");
-    }
-
-    // Pinned from before modules existed. If this moves, every platform's
-    // contract appears to change the moment a shell upgrades.
+fn the_fingerprint_of_the_module_example_is_pinned() {
+    // Pinned for contract hash version 2. If this moves, every platform's
+    // contract appears to change the moment a shell upgrades: raise
+    // `CONTRACT_HASH_VERSION` so the shell re-baselines instead.
+    let manifest = parse_str(MODULE_EXAMPLE).expect("parses");
+    assert_eq!(hlin_manifest::CONTRACT_HASH_VERSION, 2);
     assert_eq!(
         contract_hash(&manifest).as_str(),
-        "29494ba4b7600d2a49ca2f4dac6b9c7bc3b6083ce6728fa0de19ee5944e73d9d"
+        "fa1c5d16f40efb47970bb4ce3bb7ee5c72fa34a96956b8f94d962788fbf1c44a"
     );
 }
 
 // -- What a panel must declare ---------------------------------------------
 
 #[test]
-fn a_panel_may_be_drawn_by_its_module_alone() {
+fn a_panel_is_its_module() {
     let manifest = platform(ASSETS, MODULE_ONLY);
     assert_eq!(panel_defect(&manifest, "board"), None);
-    assert_eq!(manifest.panels[0].drawn_by_shell(), None);
 }
 
 #[test]
-fn a_panel_may_be_drawn_by_the_shell_alone_or_by_both() {
+fn a_panel_without_a_module_is_refused_alone() {
     let manifest = platform(
         ASSETS,
         &format!(
-            r#"{BOTH}, {{ "key": "count", "title": "Count", "kind": "stat",
-                 "envelope": "scalar.v1", "data": "panels/count" }}"#
+            r#"{{ "key": "empty", "title": "Empty" }},
+               {{ "key": "count", "title": "Count", "kind": "stat",
+                  "envelope": "scalar.v1", "data": "panels/count" }},
+               {MODULE_ONLY}"#
         ),
-    );
-    assert_eq!(
-        validate(&manifest, "checklist").accepted_keys(),
-        ["items", "count"]
-    );
-}
-
-#[test]
-fn a_panel_with_nothing_to_draw_it_is_refused_alone() {
-    let manifest = platform(
-        ASSETS,
-        &format!(r#"{{ "key": "empty", "title": "Empty" }}, {MODULE_ONLY}"#),
     );
     let checked = validate(&manifest, "checklist");
     assert!(
@@ -190,55 +158,32 @@ fn a_panel_with_nothing_to_draw_it_is_refused_alone() {
     );
     assert_eq!(
         panel_defect(&manifest, "empty"),
-        Some(PanelDefect::NothingToDraw)
-    );
-    assert_eq!(checked.accepted_keys(), ["board"]);
-}
-
-#[test]
-fn a_panel_without_a_module_still_needs_all_of_its_data() {
-    let manifest = platform(
-        "",
-        r#"{ "key": "count", "title": "Count", "kind": "stat", "envelope": "scalar.v1" }"#,
+        Some(PanelDefect::NoModule {
+            key: "empty".to_string()
+        })
     );
     assert_eq!(
         panel_defect(&manifest, "count"),
-        Some(PanelDefect::MissingField { field: "data" })
+        Some(PanelDefect::NoModule {
+            key: "count".to_string()
+        })
     );
-}
-
-#[test]
-fn a_fallback_is_declared_whole_or_not_at_all() {
-    // `kind`, `envelope` and `data` are optional only together. A module's
-    // fallback missing its envelope is not a fallback the shell can draw.
-    let manifest = platform(
-        ASSETS,
-        r#"{ "key": "items", "title": "To do",
-             "ui": { "entry": "/ui/items/index.html", "bridge": 1 },
-             "kind": "table", "data": "panels/items" }"#,
-    );
-    assert_eq!(
-        panel_defect(&manifest, "items"),
-        Some(PanelDefect::MissingField { field: "envelope" })
-    );
+    assert_eq!(checked.accepted_keys(), ["board"]);
 }
 
 // -- Where modules may load from and reach ---------------------------------
 
 #[test]
 fn a_module_needs_its_platform_to_declare_assets() {
-    let manifest = platform("", &format!("{MODULE_ONLY}, {BOTH}"));
-    assert_eq!(
-        panel_defect(&manifest, "board"),
-        Some(PanelDefect::Module(ModuleDefect::NoAssets))
-    );
-    // A panel that can also be drawn by the shell keeps its place, and the
-    // shell draws it: the fallback HLIN-S-0007 promises for a malformed module.
-    assert_eq!(panel_defect(&manifest, "items"), None);
-    assert_eq!(
-        module_defect(&manifest, "items"),
-        Some(ModuleDefect::NoAssets)
-    );
+    let manifest = platform("", &format!("{MODULE_ONLY}, {ITEMS}"));
+    for key in ["board", "items"] {
+        assert_eq!(
+            panel_defect(&manifest, key),
+            Some(PanelDefect::Module(ModuleDefect::NoAssets)),
+            "{key}: there is no fallback (HLIN-A-0017)"
+        );
+        assert_eq!(module_defect(&manifest, key), Some(ModuleDefect::NoAssets));
+    }
 }
 
 #[test]
@@ -325,15 +270,12 @@ fn an_unusable_assets_prefix_costs_the_modules_and_nothing_else() {
     ] {
         let manifest = platform(
             &format!(r#""assets": {},"#, json!(assets)),
-            &format!(
-                r#"{BOTH}, {{ "key": "count", "title": "Count", "kind": "stat",
-                     "envelope": "scalar.v1", "data": "panels/count" }}"#
-            ),
+            &format!("{ITEMS}, {MODULE_ONLY}"),
         );
         let checked = validate(&manifest, "checklist");
         assert!(checked.is_document_valid(), "{assets}");
         assert_eq!(checked.unusable_assets, Some(expected), "{assets}");
-        assert_eq!(checked.accepted_keys(), ["items", "count"], "{assets}");
+        assert!(checked.accepted_keys().is_empty(), "{assets}");
         assert_eq!(
             module_defect(&manifest, "items"),
             Some(ModuleDefect::NoAssets),
@@ -371,7 +313,7 @@ fn an_unusable_route_prefix_costs_that_prefix_alone() {
 fn a_navigation_module_that_cannot_be_hosted_leaves_the_link() {
     let manifest = parse_str(
         r#"{
-          "schema_version": 1,
+          "schema_version": 2,
           "contract_version": "1.0.0",
           "platform": { "id": "checklist", "name": "Checklist" },
           "navigation": [
@@ -491,19 +433,17 @@ fn items() -> ModuleSite {
 
 #[test]
 fn adding_modules_and_the_fields_they_need_is_additive() {
-    let before = at("1.0.0", SPEC_EXAMPLE);
-    let after = at(
+    let before = at(
         "1.0.0",
         &SPEC_EXAMPLE
+            .replace(r#""assets": "/ui/","#, "")
+            .replace(r#""routes": { "read": ["/api/hlin/"] },"#, "")
             .replace(
-                r#""health": "api/health""#,
-                r#""health": "api/health", "assets": "/ui/", "routes": { "read": ["/api/"] }"#,
-            )
-            .replace(
-                r#""key": "queue-depth","#,
-                r#""key": "queue-depth", "ui": { "entry": "/ui/depth/index.html", "bridge": 1 },"#,
+                r#""ui": { "entry": "/ui/queue-depth/index.html", "bridge": 1 },"#,
+                "",
             ),
     );
+    let after = at("1.0.0", SPEC_EXAMPLE);
     let report = classify_diff(&before, &after);
     assert_eq!(report.class, Class::Additive, "{:?}", report.changes);
     assert_eq!(report.verdict, Verdict::Accepted);
@@ -513,7 +453,7 @@ fn adding_modules_and_the_fields_they_need_is_additive() {
     }));
     assert!(report.changes.contains(&Change::RoutePrefixAdded {
         access: Access::Read,
-        prefix: "/api/".to_string(),
+        prefix: "/api/hlin/".to_string(),
     }));
     assert!(report.changes.contains(&Change::ModuleAdded {
         site: ModuleSite::Panel {
@@ -557,7 +497,7 @@ fn changing_a_bridge_major_is_breaking_and_says_so() {
 }
 
 #[test]
-fn moving_a_module_entry_is_breaking_as_moving_data_is() {
+fn moving_a_module_entry_is_breaking() {
     let (changes, class, _) = changes_between(
         r#""entry": "/ui/items/index.html""#,
         r#""entry": "/ui/items/main.html""#,
@@ -651,32 +591,99 @@ fn removing_a_route_prefix_is_breaking_unless_another_still_covers_it() {
     assert_eq!(report.class, Class::Additive, "widening withdraws nothing");
 }
 
-#[test]
-fn dropping_a_modules_fallback_is_breaking_and_adding_one_is_not() {
-    let (changes, class, _) = changes_between(
-        r#""kind": "table",
-      "envelope": "records.v1",
-      "data": "/panels/items","#,
-        "",
-    );
-    assert_eq!(
-        changes,
-        [Change::DataRemoved {
-            key: "items".to_string()
-        }]
-    );
-    assert_eq!(class, Class::Breaking);
+// -- Parameters of a page (HLIN-A-0017, point 5) ------------------------------
 
-    let (changes, class, _) = changes_between(
-        r#""ui": { "entry": "/ui/board/index.html", "bridge": 1 }"#,
-        r#""ui": { "entry": "/ui/board/index.html", "bridge": 1 },
-           "kind": "table", "envelope": "records.v1", "data": "/panels/board""#,
-    );
+fn page(params: &str) -> Manifest {
+    parse_str(&format!(
+        r#"{{
+          "schema_version": 2,
+          "contract_version": "1.0.0",
+          "platform": {{ "id": "checklist", "name": "Checklist" }},
+          "assets": "/ui/",
+          "navigation": [
+            {{ "label": "Lists", "path": "lists",
+               "ui": {{ "entry": "/ui/lists/index.html", "bridge": 1 }}{params} }}
+          ],
+          "health": "health"
+        }}"#
+    ))
+    .expect("parses")
+}
+
+#[test]
+fn a_page_may_declare_the_time_range() {
+    let manifest = page(r#", "params": ["time_range"]"#);
+    let checked = validate(&manifest, "checklist");
+    assert!(checked.rejected_navigation_modules.is_empty());
+    assert_eq!(manifest.navigation[0].params[0].param, "time_range");
     assert_eq!(
-        changes,
-        [Change::DataAdded {
-            key: "board".to_string()
-        }]
+        contract_content(&manifest)["navigation"],
+        json!([{
+            "path": "lists",
+            "ui": { "entry": "/ui/lists/index.html", "bridge": 1 },
+            "params": [{ "param": "time_range" }]
+        }])
     );
-    assert_eq!(class, Class::Additive);
+    assert_ne!(contract_hash(&manifest), contract_hash(&page("")));
+}
+
+#[test]
+fn a_page_cannot_declare_a_select_or_the_time_range_twice() {
+    use hlin_manifest::params::ParamDefect;
+
+    for (params, defect) in [
+        (
+            r#", "params": [{ "param": "select", "id": "list", "label": "List", "options": "o" }]"#,
+            ParamDefect::NotOnPage {
+                param: "select".to_string(),
+            },
+        ),
+        (
+            r#", "params": ["time_range", "time_range"]"#,
+            ParamDefect::Duplicate {
+                param: "time_range".to_string(),
+            },
+        ),
+        (
+            r#", "params": ["tenant"]"#,
+            ParamDefect::NotOnPage {
+                param: "tenant".to_string(),
+            },
+        ),
+    ] {
+        let checked = validate(&page(params), "checklist");
+        assert!(checked.is_document_valid());
+        assert_eq!(
+            checked.rejected_navigation_modules[0].defect,
+            ModuleDefect::InvalidPageParam(defect),
+            "{params}"
+        );
+    }
+}
+
+#[test]
+fn a_page_losing_the_time_range_is_breaking_and_gaining_it_is_not() {
+    let without = page("");
+    let with = page(r#", "params": ["time_range"]"#);
+    let site = "lists".to_string();
+
+    let gained = classify_diff(&without, &with);
+    assert_eq!(
+        gained.changes,
+        [
+            Change::NavigationChanged,
+            Change::PageParamAdded {
+                path: site.clone(),
+                param: "time_range".to_string()
+            }
+        ]
+    );
+    assert_eq!(gained.class, Class::Additive);
+
+    let lost = classify_diff(&with, &without);
+    assert!(lost.changes.contains(&Change::PageParamRemoved {
+        path: site,
+        param: "time_range".to_string()
+    }));
+    assert_eq!(lost.class, Class::Breaking);
 }
