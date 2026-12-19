@@ -1670,6 +1670,7 @@ dependencies = [
 name = "hlin-ui"
 version = "0.1.1"
 dependencies = [
+ "any_spawner",
  "chrono",
  "console_error_panic_hook",
  "futures",

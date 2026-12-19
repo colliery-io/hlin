@@ -238,6 +238,13 @@ All notable changes to this project will be documented in this file.
   default shell end to end, and the branded demo's stylesheet restyles the
   page selector by its class names.
 
+### Fixed
+
+- A module panel's `data-state` follows its module again (HLIN-T-0132). It
+  stayed `loading` while `data-module` said `ready`: the attribute read a
+  closure over two memos, one of which reads the other, and its render effect
+  missed the change. It now reads one memo.
+
 ## [0.1.1] — 2026-10-06
 
 Hlin is on Aurora 0.5.0, in light and dark (COLLIERY-I-0608), and an operator

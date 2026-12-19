@@ -2136,13 +2136,7 @@ pub fn SurfaceView() -> impl IntoView {
                             }
                         });
 
-                        // One word for the markup: the module's state, from
-                        // the bridge, or `unavailable` where there is none.
-                        let drawn_state = move || match (unavailable.get(), module.get()) {
-                            (Some(_), _) => "unavailable",
-                            (None, Some(view)) => state_name(view.state),
-                            (None, None) => "loading",
-                        };
+                        let drawn_state = drawn_state(unavailable, module);
                         let module_state = move || module.get().map(|view| state_name(view.state));
                         let module_cause = move || unavailable.get().map(|missing| missing.cause().to_string());
                         let placed = move || instance.with(|panel| panel.as_ref().map(|panel| panel.position).unwrap_or_default());
@@ -3066,6 +3060,28 @@ fn state_name(state: PanelState) -> &'static str {
     }
 }
 
+/// A panel's `data-state`: its module's state, from the bridge, or
+/// `unavailable` where it shows no module.
+///
+/// A memo, not a closure read by the attribute's render effect
+/// (HLIN-T-0132). `unavailable` reads `module`, so an effect that reads
+/// `unavailable` and then `module` brings `module` up to date while checking
+/// `unavailable`, and then finds `module` clean: Leptos marks a memo's
+/// subscribers dirty when it changes, but not the observer that is checking
+/// it. The effect kept `loading` while `data-module` said `ready`. A memo
+/// sees itself marked dirty and recomputes.
+fn drawn_state(
+    unavailable: Memo<Option<Missing>>,
+    module: Memo<Option<ModuleView>>,
+) -> impl Fn() -> &'static str + Copy + Send + Sync + 'static {
+    let drawn = Memo::new(move |_| match (unavailable.get(), module.get()) {
+        (Some(_), _) => "unavailable",
+        (None, Some(view)) => state_name(view.state),
+        (None, None) => "loading",
+    });
+    move || drawn.get()
+}
+
 /// A panel key, as something a person can read.
 fn readable(key: &str) -> String {
     key.split('-')
@@ -3110,4 +3126,71 @@ fn span(from_millis: i64, to_millis: i64) -> Option<TimeRange> {
         from: DateTime::from_timestamp_millis(from_millis)?,
         to: DateTime::from_timestamp_millis(to_millis)?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use any_spawner::Executor;
+    use leptos::reactive::effect::RenderEffect;
+
+    use super::*;
+
+    /// A module panel's `data-state` follows its module (HLIN-T-0132).
+    ///
+    /// The graph of a panel on a surface: the bridge's views, the panel's
+    /// module memo, the memo of why it shows no module (which reads the
+    /// module memo), and a render effect for the attribute that reads both.
+    /// The effect checks `unavailable` first; that check brings the module
+    /// memo up to date, and the effect must still see the module change.
+    #[test]
+    fn a_module_panels_drawn_state_follows_its_module() {
+        let _ = Executor::init_futures_executor();
+        let owner = leptos::reactive::owner::Owner::new();
+        owner.set();
+
+        let modules = RwSignal::new(BTreeMap::<String, ModuleView>::new());
+        let module = Memo::new(move |_| {
+            Some(modules.with(|views| views.get("panel").cloned().unwrap_or_default()))
+        });
+        let unavailable = Memo::new(move |_| match module.get()?.state {
+            PanelState::Unavailable(cause) => Some(Missing::Module(cause)),
+            _ => None,
+        });
+
+        let drawn = drawn_state(unavailable, module);
+        let written = Arc::new(Mutex::new(Vec::<&'static str>::new()));
+        let _effect = RenderEffect::new({
+            let written = Arc::clone(&written);
+            move |_| written.lock().unwrap().push(drawn())
+        });
+        Executor::poll_local();
+        assert_eq!(written.lock().unwrap().last(), Some(&"loading"));
+
+        let view = |state| ModuleView {
+            state,
+            notice: None,
+        };
+        modules.update(|views| {
+            views.insert("panel".into(), view(PanelState::Ready));
+        });
+        Executor::poll_local();
+        assert_eq!(written.lock().unwrap().last(), Some(&"ready"));
+
+        modules.update(|views| {
+            views.insert("panel".into(), view(PanelState::Stale));
+        });
+        Executor::poll_local();
+        assert_eq!(written.lock().unwrap().last(), Some(&"stale"));
+
+        modules.update(|views| {
+            views.insert(
+                "panel".into(),
+                view(PanelState::Unavailable(Cause::Unreachable)),
+            );
+        });
+        Executor::poll_local();
+        assert_eq!(written.lock().unwrap().last(), Some(&"unavailable"));
+    }
 }
