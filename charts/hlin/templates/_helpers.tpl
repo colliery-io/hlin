@@ -64,7 +64,7 @@ signing with different keys fail one request in two rather than all of them.
 {{- fail "replicaCount > 1 needs signingKey.existingSecret: each replica would otherwise generate its own key, and a token minted by one pod fails to verify against another's key set — intermittently, which is the worst way for it to fail." }}
 {{- end }}
 {{- if and (not .Values.postgres.enabled) (not .Values.config.databaseUrl) (not .Values.config.databaseUrlSecret.name) }}
-{{- fail "no database: set postgres.enabled, config.databaseUrl, or config.databaseUrlSecret. A release build refuses to start without one, because the in-memory fallback loses every view anybody composes on the next restart — the thing Hlin is for, failing quietly." }}
+{{- fail "no database: set postgres.enabled, config.databaseUrl, or config.databaseUrlSecret. A release build refuses to start without one, because the in-memory fallback loses every surface anybody composes on the next restart — the thing Hlin is for, failing quietly." }}
 {{- end }}
 {{- $trust := 0 }}
 {{- if .Values.config.caBundle.pem }}{{ $trust = add1 $trust }}{{ end }}

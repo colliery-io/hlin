@@ -810,9 +810,9 @@ def _build_modules():
 
     Before the platforms start, because a platform reads its module's files
     once, when it starts: one started before its module was built serves no
-    module, and the shell draws that panel as its table fallback until the
-    platform is restarted. That is the right way for a platform to fail, and
-    the wrong way for a demo to begin.
+    module, and the panel is unavailable until the platform is restarted.
+    That is the right way for a platform to fail, and the wrong way for a demo
+    to begin.
     """
     for platform in COLLAB_PLATFORMS:
         print(f"building {platform['name']}'s module", flush=True)

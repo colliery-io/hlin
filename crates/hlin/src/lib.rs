@@ -1,9 +1,9 @@
-//! The Hlin composition shell.
+//! The Hlin workspace shell.
 //!
-//! Hlin discovers what each platform declares it can show, renders every
-//! declared panel through one design system, and lets a person arrange panels
-//! from any platform into a surface they authored. Nothing crosses the boundary
-//! except data and a declared view kind.
+//! Hlin discovers what each platform declares, hosts each platform's own
+//! module for a panel or a page in a sandboxed frame, and lets a person arrange
+//! panels from any platform into a surface they authored. The shell draws no
+//! platform data (decision HLIN-A-0017).
 //!
 //! This crate is the shell itself. Its components, as decomposed in
 //! HLIN-I-0001:

@@ -16,7 +16,7 @@ The obvious fixes are both wrong. Building a thirteenth hand-written application
 
 Hlin is a workspace shell.
 
-Each platform declares, at runtime, what it offers, and ships its own UI for it as modules. Hlin discovers those declarations, runs each module in its own sandbox, and lets a person select panels and pages from any platform and arrange them into a surface they authored. Where a platform offers data rather than a module, Hlin draws it itself.
+Each platform declares, at runtime, what it offers, and ships its own UI for it as modules. Hlin discovers those declarations, runs each module in its own sandbox, and lets a person select panels and pages from any platform and arrange them into a surface they authored. The shell draws no platform data: a panel or a page is always a module of its platform (decision HLIN-A-0017).
 
 Platforms own their data, their rules and their UI. Hlin owns the page, the person and the wire: the only code in the shell's page, the signed-in identity, and every request between a module and its platform.
 
@@ -50,7 +50,7 @@ That split produces most of the properties we want. A platform ships UI at its o
 
 **The manifest and the bridge are public APIs.** Panel keys, pages, parameters, route prefixes and the bridge protocol are a declared contract, not an implementation detail. They are versioned and deprecated with a window and a named successor. Removing a panel key without a major version is a breaking change; the shell detects it at runtime and flags it, and no build anywhere has to fail for the contract to be enforced.
 
-**Vocabulary is additive and governed.** The view kinds the shell draws are a bounded set owned by the design system. Unknown kinds degrade to a fallback; they never break a layout.
+**The shell interprets nothing.** The platform team decides how its data is shown and taken in. The shell has no vocabulary of views to grow, so nobody waits on the shell team for a new way to show data.
 
 **Composition belongs to users.** Selecting and arranging panels requires a deploy from nobody. The set of useful surfaces is not knowable in advance by any central team, so we do not try to enumerate it.
 
@@ -60,7 +60,7 @@ That split produces most of the properties we want. A platform ships UI at its o
 
 ### The manifest
 
-Each platform serves a document describing itself at a well-known path: navigation entries, offered panels and pages, their modules or data endpoints, the parameters each responds to, the route prefixes the shell may carry requests to, health and summary endpoints, and lifecycle status for anything deprecated. Three rules keep it survivable across a dozen independent release cadences: the schema version is monotonic and additive with unknown fields ignored; icons and view kinds are names from a shared vocabulary rather than code; a malformed or absent manifest degrades to a plain link with a warning indicator, never a shell error.
+Each platform serves a document describing itself at a well-known path: navigation entries, offered panels and pages, the module of each, the parameters each responds to, the route prefixes the shell may carry requests to, a health endpoint, and lifecycle status for anything deprecated. The manifest says where the UI is, not what the data is. Three rules keep it survivable across a dozen independent release cadences: the schema version is monotonic and additive with unknown fields ignored; icons are names from a shared vocabulary rather than code; a malformed or absent manifest degrades to a plain link with a warning indicator, never a shell error. Specification HLIN-D-0008.
 
 ### Discovery
 
@@ -76,13 +76,23 @@ A module must never block its main thread. The sandbox contains what a module ca
 
 A person signs in to Hlin once. Every request a module makes goes through the shell, which binds the viewer's identity to it, and the platform decides what to allow. Decisions HLIN-A-0004 and HLIN-A-0013.
 
-### Panels drawn by the shell
+### How a platform joins
 
-A panel may instead declare a view kind and a data endpoint returning a typed envelope, and the shell draws it. This is the way to show cross-platform summaries and time-driven charts, and the fallback when a module cannot load. Fan-out is aggregated shell-side, deduplicated across panels requesting the same data, and delivered over a single stream.
+There is one way to be in Hlin: a platform ships a module for each panel and page. A module that fails is `unavailable`, with a retry; the shell draws no data in its place.
+
+A platform joins with two parts. The crate `hlin-platform` does the server side: the manifest, the module files, the token check, idempotency and the event stream. The template `templates/panel` makes a platform of one panel: a server on `hlin-platform` and a module that fetches one address and gives the answer to a component of the kit Aurora. Run it in an empty folder:
+
+```sh
+angreal init /path/to/hlin/templates/panel
+```
+
+The module of the status widget (`crates/widgets/status/module`) is built from the template, and `angreal template check` renders the template again and compares the two, so the template stays true. Until the crates of Hlin are on crates.io, set `hlin_path` to a local clone. The [Quick Start](docs/src/content/docs/tutorials/quickstart.md) has the steps.
+
+A cross-platform summary is a module too, which some platform ships.
 
 ### Shared context
 
-Shell-level controls, notably time range, drive every panel and module that declares the corresponding parameter, whoever drew it.
+Shell-level controls, notably time range, drive every module that declares the corresponding parameter. The shell polls no data: it relays `changed` from a platform's event stream, and each module fetches again on it or on its own schedule.
 
 ### One front end
 
@@ -90,25 +100,25 @@ The shell team writes no code. One front end ships in the image; an operator cha
 
 ### Customization
 
-Users choose panels and pages, arrange them, and set titles and time ranges. A platform that needs something bespoke ships it in its own module; nobody waits on a vocabulary change.
+Users choose panels and pages, arrange them, and set titles and time ranges. A platform that needs something bespoke ships it in its own module; nobody waits on the shell team.
 
 ## What we are betting on
 
-That sandboxed modules stay light and consistent enough to feel like one product. Each panel on screen costs a document and a runtime, and consistency now rests on a shared kit and convention rather than on the shell drawing everything. If surfaces load slowly, or teams' UIs visibly drift apart, the answer is shared caching and a stricter kit, not loosening the sandbox. Watch both in the first two adoptions.
+That sandboxed modules stay light and consistent enough to feel like one product. Each panel on screen costs a document and a runtime: about 3 to 6 MB of renderer memory for one more frame of the same widget, and about 6 to 10 MB for a frame of a different widget (HLIN-D-0009). Consistency rests on a shared kit and convention, not on the shell drawing anything. If surfaces load slowly, or teams' UIs visibly drift apart, the answer is shared caching and a stricter kit, not loosening the sandbox. Watch both in the first two adoptions.
 
 ## Success condition
 
 A team ships a new module on Tuesday morning. Someone on another team has it on their surface Tuesday afternoon, next to panels from two other platforms, with no Hlin release, no design review, and no conversation between the two teams.
 
-A person does a day's work in a platform without opening its own frontend.
+A person monitors and acts on many platforms in a day from one place, without opening fifteen front ends.
 
 ## The design questions, answered
 
-All five are now decided. Each names the decision that closed it.
+Each names the decision that closed it.
 
 - **The manifest schema.** A document at a well-known path, with contract identity separated from presentation, so a fingerprint moves only when a promise moves. Specification HLIN-D-0008.
-- **The data envelope per view kind, and the initial vocabulary.** Five envelopes and six kinds, named separately and paired by an acceptance matrix, so data shape and rendering evolve on their own cadences. Specification HLIN-D-0002, decision HLIN-A-0003.
-- **Where the view registry lives.** A companion crate, `hlin-view`, so the design system stays a plain component library that platform frontends can use without taking on Hlin's contract types. Decision HLIN-A-0005.
+- **What the shell draws.** No platform data. A panel or a page is always a module; `options.v1`, the choices of a `select` parameter, is the one envelope left. Decision HLIN-A-0017, which supersedes the envelopes and view kinds of HLIN-A-0003 and the view registry of HLIN-A-0005.
+- **The module bridge.** A sandboxed frame per panel, and a versioned bridge between the frame and the shell's page. Decision HLIN-A-0014, specification HLIN-D-0007.
 - **Layout persistence and sharing.** One owner per layout, personal or published to a shell-wide gallery, shared read-only with fork to edit. An admin may also make a layout public, for anonymous viewers (HLIN-A-0016). A layout referencing a platform the viewer cannot reach renders normally, with the refused panels showing as forbidden. Decision HLIN-A-0007.
 - **Authorization.** Authentication is hoisted to Hlin, the shell forwards a signed identity on every request, and platforms decide at fetch time. The shell interprets nobody's policy. Decision HLIN-A-0004, specification HLIN-D-0004.
 
@@ -118,8 +128,8 @@ What remains open is recorded in those specifications rather than here.
 
 ```
 crates/
-  hlin                  shell binary: discovery, registry, aggregation, layouts, store
-  hlin-manifest         contract crate: schema, panel entries, lifecycle, envelopes
+  hlin                  shell binary: discovery, registry, request proxy, layouts, store
+  hlin-manifest         contract crate: schema, panel modules, lifecycle, options.v1
   hlin-stream           the wire types the shell and the browser share
   hlin-identity         minting, publishing and verifying the forwarded identity
   hlin-platform         the server side of a platform: manifest, module files,
@@ -508,9 +518,10 @@ angreal demo walkthrough  # drives it and asserts what should happen
 first time. Press **Edit** to open the picker on the left, click a panel to put
 it on the grid, then drag it by the handle in its heading and resize it from the
 corner. Every arrangement is written as you make it, so a reload brings back what
-you left. The time picker at the top drives every panel that declared it
-responds to a time range, which is eight panels from two platforms answering one
-control without any of them knowing about each other.
+you left. The time picker at the top drives every module that declares a time
+range, from every platform, without any of them knowing about each other.
+`angreal demo compose` makes a surface of module panels from two platforms and
+prints its URL.
 
 Two platforms run because one is not enough to show the point. Stopping one and
 watching its panels degrade while the other keeps working is the difference
@@ -537,15 +548,14 @@ angreal e2e test      # against a running demo
 ```
 
 They drive a real browser through composing a surface — opening the picker,
-adding panels from both platforms, dragging one, resizing it, switching how a
-panel is drawn, reloading — and through losing the stream and getting it back.
+adding panels from both platforms, dragging one, resizing it, reloading — and through losing the stream and getting it back.
 Each step leaves a screenshot in `e2e/screenshots/`, numbered so the sequence
 reads in order, which is the fastest way to see what the product currently looks
 like. `angreal e2e test --headed` runs it in a browser you can watch.
 
 They work in layouts they create and delete through the API, so a run neither
 depends on nor disturbs a surface you composed. They also avoid asserting on any
-design pack's markup, so the same suite runs against any front end.
+theme's markup, so the same suite runs in any theme.
 
 ### Signing in as somebody: the collaborative demo
 
@@ -584,7 +594,7 @@ The story so far:
   add, edit and delete items; post, edit and delete posts. Every change goes
   from the module through the shell to its platform, as the person signed in,
   and what the module shows is what the platform then says. Where a module
-  cannot load, the shell draws the same panel as a table.
+  cannot load, the panel says it is unavailable, with a retry.
 - **The same surface, not the same for everyone.** Anyone signed in can open
   it (its link is printed by `up`). Bob sees what Alice sees, and may tick her
   items but not edit them, so his module does not offer to. When Bob tries to
@@ -611,8 +621,8 @@ this one; `angreal e2e signin` and `angreal e2e walkthrough` expect this one.
 ### The containerised twenty
 
 `angreal demo up --with twenty` runs twenty small widget platforms as
-processes on ports 8201 to 8220, which is quick to work on. Both draw the
-surface with Aurora, and every widget takes its colours from it. `--with
+processes on ports 8201 to 8220, which is quick to work on. Every widget is
+drawn with Aurora and takes its colours from the surface. `--with
 twenty-compose` runs the same twenty the way they are meant to be deployed:
 
 ```bash
@@ -668,7 +678,7 @@ them that way.
   ```
 
 Every image comes from one builder stage in the repository's `Dockerfile`
-(`TWENTY=1`), which compiles the shell, its front ends, every module and own
+(`TWENTY=1`), which compiles the shell, its front end, every module and own
 UI (release, `wasm-opt`) and every widget server once, with cargo's registry
 and target directory on BuildKit cache mounts. The first build takes a while;
 after that an unchanged build is seconds and an edit recompiles what it
@@ -690,7 +700,7 @@ a container on the compose network for the length of the suite
 inside the network, where the shell reaches them. Either refuses to run
 against the wrong stack.
 
-### Seeing it in a real design system
+### Seeing it in Aurora's theme
 
 `angreal demo up --with aurora` runs the same front end with Aurora's theme
 (`themes/aurora.css`: Aurora's stylesheet and `themes/aurora-roles.css`),

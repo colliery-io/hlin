@@ -61,7 +61,7 @@ config:
   # Contract memory and the surfaces people compose.
   #
   # Not optional. A release build refuses to start without it, because the
-  # in-memory fallback loses every view anybody made on the next restart — the
+  # in-memory fallback loses every surface anybody made on the next restart — the
   # product's success condition failing quietly, which is worse than failing to
   # start. Either point this at a Postgres you run, or let `postgres.enabled`
   # below bring one.
@@ -233,7 +233,7 @@ config:
 #
 # Turn it off and set `config.databaseUrlSecret` for anything whose loss would
 # matter. A database that arrives and leaves with the application is not where
-# the views people composed should live.
+# the surfaces people composed should live.
 postgres:
   enabled: true
   image: postgres:17-alpine

@@ -17,9 +17,10 @@ default = ["contract"]
 # The manifest, its fingerprint and the diff that enforces it.
 #
 # On by default, because the shell needs all of it and every existing consumer
-# expects it. A design pack draws envelopes and never computes a contract hash,
-# so it takes this crate with `default-features = false` and stops compiling
-# `sha2`, `semver` and `serde_jcs` for code it will not call.
+# expects it. A crate that reads the types and never computes a contract hash
+# (`hlin-bridge`, which modules build with) takes this crate with
+# `default-features = false` and stops compiling `sha2`, `semver` and
+# `serde_jcs` for code it will not call.
 contract = ["dep:sha2", "dep:semver", "dep:serde_jcs"]
 
 [dependencies]

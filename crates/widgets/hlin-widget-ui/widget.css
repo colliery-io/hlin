@@ -6,7 +6,7 @@
  * (HLIN-S-0007, *theme*): the SDK sets whatever tokens the shell sends as
  * custom properties on <html>, so a widget follows the surface it sits on,
  * and one that drifts from its neighbours shows it. Each has a fallback, for a
- * pack that does not send it, and for the widget's own UI, where no shell
+ * theme that does not set it, and for the widget's own UI, where no shell
  * sends any. A widget's own `style.css`, beside its components, uses the
  * same tokens, and these classes, rather than colours of its own. */
 
