@@ -63,9 +63,7 @@ under config.platforms:
           strategy: hlin-token     # or `none`, for a platform that asks for nothing
 {{- end }}
 
-{{- if not .Values.config.frontendImage }}
 
-Panels are drawn by the design pack this image was built with. To draw them
-with your own, build a frontend against hlin-ui and put its `dist` in an image,
-then set config.frontendImage — the shell will serve yours instead.
-{{- end }}
+The image ships one front end. Change its look with configuration, not a
+rebuild: config.brand.theme (`aurora`, or a stylesheet in your ConfigMap) and
+config.brand.stylesheet, name, logo and favicon.

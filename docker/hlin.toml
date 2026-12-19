@@ -11,8 +11,8 @@ bind = "0.0.0.0"
 port = 8080
 issuer = "hlin"
 
-# Bundled with the image, so there is something to look at without building a
-# front end. A deployment using its own design pack points this at its own.
+# The one front end, bundled with the image. Its look is configuration: see
+# `[brand]` below.
 frontend = "/home/hlin/frontend"
 
 # Mounted, so a restart keeps the key it signs platform tokens with. Without a
@@ -41,6 +41,17 @@ key_path = "/home/hlin/state/shell.key"
 # `anonymous` nobody is an admin; under `dev` only a principal listed here.
 [admin]
 principals = []
+
+# Whose name, logo, theme and colours the shell wears. Every key is optional.
+# The theme sets the colours, light and dark; the image ships Aurora's. The
+# brand stylesheet comes after it. Files are read again on every request.
+#
+# [brand]
+# name = "Acme Operations"
+# theme = "/usr/share/hlin/themes/aurora.css"
+# logo = "/etc/hlin-brand/logo.svg"
+# favicon = "/etc/hlin-brand/favicon.png"
+# stylesheet = "/etc/hlin-brand/brand.css"
 
 [auth]
 # For an open deployment — public platforms, public data, anybody may look, and

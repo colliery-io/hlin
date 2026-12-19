@@ -6,7 +6,7 @@
 //! the DOM, and it is deliberately thin, because none of it can be tested
 //! without a browser.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use chrono::{DateTime, Duration, NaiveDateTime, TimeZone, Utc};
 use hlin_manifest::envelope::Choice;
@@ -60,41 +60,6 @@ enum GestureKind {
     Move,
     Resize,
 }
-/// Views a front end writes in code, by id (decision HLIN-A-0015).
-///
-/// A content component opens one when its page is `{ "view": "<id>" }`. An id
-/// the front end does not register shows a placeholder saying so; the page is
-/// not dropped from the layout that names it.
-///
-/// ```ignore
-/// let views = Views::new().with("about", || view! { <p>"About this shell"</p> });
-/// view! { <App views=views /> }
-/// ```
-#[derive(Clone, Default)]
-pub struct Views(BTreeMap<String, ViewFn>);
-
-impl Views {
-    /// No views.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// These views and one more, under `id`.
-    pub fn with(mut self, id: impl Into<String>, view: impl Into<ViewFn>) -> Self {
-        self.0.insert(id.into(), view.into());
-        self
-    }
-
-    /// The ids registered.
-    pub fn ids(&self) -> BTreeSet<String> {
-        self.0.keys().cloned().collect()
-    }
-
-    fn get(&self, id: &str) -> Option<ViewFn> {
-        self.0.get(id).cloned()
-    }
-}
-
 /// A surface on screen, as the shell-wide handlers need to know it: which
 /// panels are on it and where a module's intent for one of them goes.
 #[derive(Clone)]
@@ -126,8 +91,6 @@ pub struct Shell {
     /// The surface Edit composes: the outermost, or, where the outermost is
     /// the shell, the surface open in its first content component.
     composed: RwSignal<Option<SurfaceScope>>,
-    /// The front end's own controls, for the end of the shell's bar.
-    chrome: StoredValue<Option<ViewFn>>,
     read_only: ReadSignal<bool>,
     viewer: ReadSignal<Option<String>>,
     sign_out: ReadSignal<Option<String>>,
@@ -144,7 +107,6 @@ pub struct Shell {
     modules: RwSignal<BTreeMap<String, ModuleView>>,
     open: Memo<Option<PageTarget>>,
     wants_time: Memo<bool>,
-    views: StoredValue<Views>,
     /// The outermost surface's id, once it is known: where "back" goes.
     top: RwSignal<Option<String>>,
     /// The address's query string, which names what each content component
@@ -268,24 +230,12 @@ enum Source {
 /// The shell draws no platform data (decision HLIN-A-0017): each panel and
 /// each page is a platform's module, in its own frame. The look is a
 /// stylesheet. The shell's own (`APP_CSS`) gives each `--hlin-*` colour a
-/// default for light and for dark; `theme` may set them, and the operator's
-/// brand stylesheet comes after both.
+/// default for light and for dark; the theme stylesheet may set them, and the
+/// operator's brand stylesheet comes after both. The shell serves the theme
+/// and the brand from its configuration, so `App` takes no props: the shell
+/// team writes no code (HLIN-A-0017, point 7).
 #[component]
-pub fn App(
-    /// A theme stylesheet, as CSS text: put on the page after the shell's own
-    /// and before the brand stylesheet. Optional: with none, the shell's
-    /// defaults apply.
-    #[prop(optional, into)]
-    theme: Option<String>,
-    /// The front end's own controls, at the end of the bar, such as a theme
-    /// switch. Optional, and nothing in this crate knows what it holds.
-    #[prop(optional, into)]
-    bar: Option<ViewFn>,
-    /// Views the front end writes in code, which a content component opens
-    /// by id.
-    #[prop(optional)]
-    views: Views,
-) -> impl IntoView {
+pub fn App() -> impl IntoView {
     let (catalog, set_catalog) = signal(Vec::<CatalogPlatform>::new());
     // Whether the catalogue has been asked for yet, so a page nobody offers
     // is told apart from one whose platform the browser has not heard of yet.
@@ -542,7 +492,6 @@ pub fn App(
         connected,
         links,
         composed,
-        chrome: StoredValue::new(None),
         read_only,
         viewer,
         sign_out,
@@ -558,7 +507,6 @@ pub fn App(
         modules,
         open,
         wants_time,
-        views: StoredValue::new(views),
         top,
         query,
         titles,
@@ -642,9 +590,15 @@ pub fn App(
         // rendered every panel unstyled and stacked in a column.
         <style>{crate::APP_CSS}</style>
 
-        // The theme, after the shell's own so it wins: it sets the colour
-        // roles, and anything else it likes.
-        {theme.map(|theme| view! { <style class="hlin-theme">{theme}</style> })}
+        // The theme (`brand.theme`), after the shell's own so it wins: it
+        // sets the colour roles, and anything else it likes. Always linked,
+        // because the shell answers an empty sheet where there is no theme.
+        <link
+            rel="stylesheet"
+            class="hlin-theme"
+            href=crate::brand::THEME_PATH
+            on:load=move |_| crate::frame::retheme()
+        />
 
         // The operator's, after the theme's so it wins: it may set the
         // chrome's roles, the theme's own tokens, or anything else. Always
@@ -661,7 +615,6 @@ pub fn App(
             source=outermost
             depth=0
             ancestry=Vec::new()
-            chrome=bar
             composed=composes_outermost
         />
 
@@ -689,9 +642,6 @@ fn SurfaceHost(
     depth: usize,
     /// The ids of every surface around this one.
     ancestry: Vec<String>,
-    /// The front end's own controls for the outermost bar.
-    #[prop(default = None)]
-    chrome: Option<ViewFn>,
     /// The key of the content component this surface is open in.
     #[prop(default = None)]
     around: Option<String>,
@@ -1163,7 +1113,6 @@ fn SurfaceHost(
 
     // The shell from `/api/shell` holds its own bar; a surface opened by its
     // address gets the shell's bar above it.
-    shell.chrome.set_value(chrome);
     view! {
         {(!is_shell).then(|| view! { <Bar /> })}
 
@@ -1213,14 +1162,12 @@ fn Content(
         }
     });
 
-    let views = shell.views;
     let opened = Memo::new(move |_| {
         let page = shown.get();
         let ancestry = scope.ancestry.get_value();
         let known = shell.catalog_known.get();
-        let ids = views.with_value(Views::ids);
         shell.catalog.with(|catalog| {
-            crate::content::open(page.as_ref(), scope.depth, &ancestry, catalog, known, &ids)
+            crate::content::open(page.as_ref(), scope.depth, &ancestry, catalog, known)
         })
     });
 
@@ -1244,10 +1191,6 @@ fn Content(
             />
         }
         .into_any(),
-        Opened::View(view) => views
-            .with_value(|views| views.get(&view))
-            .map(|drawn| drawn.run())
-            .unwrap_or_else(|| ().into_any()),
         Opened::Waiting => ().into_any(),
         Opened::Missing(missing) => view! {
             <p class="content-missing" data-cause=missing.cause()>{missing.to_string()}</p>
@@ -1380,8 +1323,8 @@ fn SelectorEditor(selector: PageSelectorItem) -> impl IntoView {
         scope.save.run(());
     };
 
-    // What a page may be added from: the person's surfaces, the platforms'
-    // pages, and the front end's views.
+    // What a page may be added from: the person's surfaces and the
+    // platforms' pages.
     let offered = move || {
         let mut offered: Vec<(&'static str, Page, String)> = shell.titles.with(|titles| {
             titles
@@ -1400,10 +1343,6 @@ fn SelectorEditor(selector: PageSelectorItem) -> impl IntoView {
                     format!("{} — {}", entry.label, entry.platform_name),
                 )
             })
-        }));
-        offered.extend(shell.views.with_value(Views::ids).into_iter().map(|view| {
-            let label = readable(&view);
-            ("Views", Page::View(view), label)
         }));
         offered
     };
@@ -1624,7 +1563,8 @@ fn SurfaceJson() -> impl IntoView {
 }
 
 /// What a page selector calls a page nobody renamed: its surface's title, its
-/// platform's label for it, or its view's id, made readable.
+/// platform's label for it, or, for a view that is no longer offered, its id,
+/// made readable.
 fn label_of(shell: &Shell, page: &Page) -> String {
     match page {
         Page::Surface(id) => shell
@@ -1646,17 +1586,12 @@ fn label_of(shell: &Shell, page: &Page) -> String {
 }
 
 /// The bar across the top: whose shell this is, the time controls, whether the
-/// surface is live and saved, Edit, who is signed in, and the front end's own
-/// controls at the end.
+/// surface is live and saved, Edit, who is signed in, and the light, dark and
+/// system switch at the end.
 ///
 /// Drawn inside [`App`], which provides the [`Shell`] it reads.
 #[component]
 pub fn Bar(
-    /// The front end's own controls, at the end of the bar: whatever its
-    /// design system offers a person beyond the panels, such as a theme
-    /// switch. Optional, and nothing in this crate knows what it holds.
-    #[prop(optional, into)]
-    extra: Option<ViewFn>,
     /// A bar placed on a surface rather than the shell's own: drawn without
     /// the time picker, because the outermost picker sets the range for every
     /// surface on screen (D19, D21), and without measuring itself for the
@@ -1685,8 +1620,6 @@ pub fn Bar(
     } = shell();
     let own = scope();
     let composed = shell().composed;
-    // The shell's bar carries the front end's own controls at its end.
-    let extra = extra.or_else(|| (!placed).then(|| shell().chrome.get_value()).flatten());
     // What the bar speaks for: a placed bar, its own surface; the shell's bar,
     // the surface Edit composes, where there is one.
     let about = move || {
@@ -1827,10 +1760,41 @@ pub fn Bar(
                 </button>
             })}
 
-            // The front end's own, if it brought any: a theme switch, say.
-            // Drawn as given; the shell neither reads nor styles it.
-            {extra.map(|extra| view! { <div class="extra">{extra.run()}</div> })}
+            // Light, dark or the system's: the shell's own switch, on the
+            // shell's bar only (HLIN-A-0017, point 7).
+            {(!placed).then(|| view! { <SchemeSwitch /> })}
         </header>
+    }
+}
+
+/// The light, dark and system switch: three buttons, one pressed
+/// (HLIN-A-0017, point 7).
+///
+/// It sets `data-theme` on `<html>` and keeps the choice for the next visit
+/// ([`crate::scheme`]). The shell's colours and a theme read `data-theme`, and
+/// each module is sent the new colours, so everything on the page follows.
+#[component]
+fn SchemeSwitch() -> impl IntoView {
+    let (chosen, set_chosen) = signal(crate::scheme::current());
+    view! {
+        <div class="scheme-switch" role="group" aria-label="Colour scheme">
+            {crate::scheme::Scheme::ALL
+                .into_iter()
+                .map(|scheme| view! {
+                    <button
+                        type="button"
+                        data-scheme=scheme.attribute().unwrap_or("system")
+                        aria-pressed=move || if chosen.get() == scheme { "true" } else { "false" }
+                        on:click=move |_| {
+                            crate::scheme::apply(scheme);
+                            set_chosen.set(scheme);
+                        }
+                    >
+                        {scheme.label()}
+                    </button>
+                })
+                .collect_view()}
+        </div>
     }
 }
 

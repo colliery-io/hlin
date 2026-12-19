@@ -2,8 +2,8 @@
 //!
 //! The claims:
 //!
-//! - With no `[brand]`, the shell is Hlin. The stylesheet route answers with
-//!   an empty sheet, so a front end can link it always. The logo and the
+//! - With no `[brand]`, the shell is Hlin. The theme and stylesheet routes
+//!   answer with an empty sheet, so a front end can link both always. The logo and the
 //!   favicon are 404, and the favicon is not the frontend's `index.html`.
 //! - With a `[brand]`, each file is served as its type, and `/api/config`
 //!   names the brand.
@@ -126,10 +126,12 @@ fn brand_dir() -> PathBuf {
 async fn with_no_brand_the_shell_is_hlin_and_the_sheet_is_empty() {
     let app = shell(BrandConfig::default()).await;
 
-    let (status, content_type, body) = get(&app, "/brand/style.css", None).await;
-    assert_eq!(status, StatusCode::OK);
-    assert!(content_type.starts_with("text/css"));
-    assert!(body.is_empty());
+    for sheet in ["/brand/style.css", "/brand/theme.css"] {
+        let (status, content_type, body) = get(&app, sheet, None).await;
+        assert_eq!(status, StatusCode::OK, "{sheet}");
+        assert!(content_type.starts_with("text/css"), "{sheet}");
+        assert!(body.is_empty(), "{sheet}");
+    }
 
     assert_eq!(
         get(&app, "/brand/logo", None).await.0,
@@ -153,6 +155,8 @@ async fn a_brand_is_served_to_anybody_and_named_in_the_config() {
     let logo = dir.join("logo.svg");
     let favicon = dir.join("favicon.png");
     let sheet = dir.join("brand.css");
+    let theme = dir.join("theme.css");
+    std::fs::write(&theme, ":root { --hlin-surface: #101214; }").unwrap();
     std::fs::write(&logo, "<svg xmlns='http://www.w3.org/2000/svg'/>").unwrap();
     std::fs::write(&favicon, [0x89, b'P', b'N', b'G']).unwrap();
     std::fs::write(&sheet, ":root { --hlin-accent: #c2185b; }").unwrap();
@@ -161,9 +165,16 @@ async fn a_brand_is_served_to_anybody_and_named_in_the_config() {
         name: Some("Acme Work".to_string()),
         logo: Some(logo),
         favicon: Some(favicon),
+        theme: Some(theme.clone()),
         stylesheet: Some(sheet.clone()),
     })
     .await;
+
+    // The theme, chosen in configuration, with no rebuild (HLIN-A-0017).
+    let (status, content_type, body) = get(&app, "/brand/theme.css", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(content_type.starts_with("text/css"));
+    assert_eq!(body, b":root { --hlin-surface: #101214; }");
 
     // Nobody signed in: the brand is still there.
     let (status, content_type, body) = get(&app, "/brand/style.css", None).await;
@@ -197,6 +208,9 @@ async fn a_brand_is_served_to_anybody_and_named_in_the_config() {
     std::fs::write(&sheet, ":root { --hlin-accent: #00897b; }").unwrap();
     let (_, _, body) = get(&app, "/brand/style.css", None).await;
     assert_eq!(body, b":root { --hlin-accent: #00897b; }");
+    std::fs::write(&theme, ":root { --hlin-surface: #f8f9fa; }").unwrap();
+    let (_, _, body) = get(&app, "/brand/theme.css", None).await;
+    assert_eq!(body, b":root { --hlin-surface: #f8f9fa; }");
 }
 
 #[tokio::test]

@@ -49,8 +49,8 @@ lcov.info
 .env
 .env.local
 demo/state/
-# Built frontends, one per design pack.
-examples/*/dist/
+# The built front end.
+crates/hlin-frontend/dist/
 # Built platform modules, which each platform serves from here.
 crates/*/module/dist/
 crates/widgets/*/module/dist/

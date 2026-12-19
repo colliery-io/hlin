@@ -143,8 +143,9 @@ pub fn page_entry(catalog: &[CatalogPlatform], target: &PageTarget) -> Option<Pa
 /// Where a surface's address starts.
 pub const SURFACE_PREFIX: &str = "/s/";
 
-/// Where a view's address starts. Only ever a query value: a view is drawn in
-/// a content component, never on its own.
+/// Where a view's address starts. Only ever a query value. The shell has no
+/// views (HLIN-A-0017, point 7): it still reads this address, so an old link
+/// opens a placeholder with the reason rather than nothing.
 pub const VIEW_PREFIX: &str = "/v/";
 
 /// The address of a page a content component may show.

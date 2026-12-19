@@ -75,6 +75,7 @@ pub fn router(state: AppState) -> Router {
         // The operator's brand. Unauthenticated: a page has to look like
         // itself before anybody has signed in.
         .route(crate::brand::STYLESHEET_PATH, get(crate::brand::stylesheet))
+        .route(crate::brand::THEME_PATH, get(crate::brand::theme))
         .route(crate::brand::LOGO_PATH, get(crate::brand::logo))
         .route(crate::brand::FAVICON_PATH, get(crate::brand::favicon))
         // Composition. `home` and `default` are literals, registered before

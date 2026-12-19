@@ -1,13 +1,14 @@
 //! What a content component opens (decision HLIN-A-0015).
 //!
-//! A content component shows one page in its cells: a surface, a platform's
-//! module page, or a view the front end registered in code. Which one, and
+//! A content component shows one page in its cells: a surface or a platform's
+//! module page (HLIN-A-0017, point 7). A surface written before that decision
+//! may still name a view registered in code: it loads, and the component
+//! shows a placeholder with the reason (HLIN-A-0015). Which one, and
 //! whether it may be opened at all, is decided here, free of the DOM and tested
 //! on the host like [`crate::route`]: a surface that opens itself, or opens
 //! surfaces without end, is the kind of mistake a browser shows as a page that
 //! never finishes loading.
 
-use std::collections::BTreeSet;
 use std::fmt;
 
 use hlin_stream::layout::{CatalogPlatform, Page};
@@ -25,8 +26,6 @@ pub enum Opened {
     Surface(String),
     /// A platform's module page.
     Platform(PageTarget),
-    /// A view the front end registered, by its id.
-    View(String),
     /// The catalogue has not answered yet, so a platform page cannot be told
     /// apart from one that does not exist.
     Waiting,
@@ -45,8 +44,9 @@ pub enum Missing {
     Cycle(String),
     /// No platform offers this page with a module.
     NoSuchPage(PageTarget),
-    /// The front end registered no view with this id.
-    NoSuchView(String),
+    /// The page names a view registered in code. The shell has no views
+    /// (HLIN-A-0017, point 7).
+    ViewRemoved(String),
 }
 
 impl Missing {
@@ -57,7 +57,7 @@ impl Missing {
             Self::TooDeep => "too-deep",
             Self::Cycle(_) => "cycle",
             Self::NoSuchPage(_) => "no-such-page",
-            Self::NoSuchView(_) => "no-such-view",
+            Self::ViewRemoved(_) => "view-removed",
         }
     }
 }
@@ -79,7 +79,11 @@ impl fmt::Display for Missing {
                 "The platform {} offers no page {}.",
                 target.platform, target.path
             ),
-            Self::NoSuchView(id) => write!(formatter, "This front end has no view {id}."),
+            Self::ViewRemoved(id) => write!(
+                formatter,
+                "This page names the view {id}. The shell has no views written in code; \
+                 choose a surface or a platform page."
+            ),
         }
     }
 }
@@ -94,7 +98,6 @@ pub fn open(
     ancestry: &[String],
     catalog: &[CatalogPlatform],
     catalog_known: bool,
-    views: &BTreeSet<String>,
 ) -> Opened {
     let Some(page) = page else {
         return Opened::Missing(Missing::NothingChosen);
@@ -122,13 +125,7 @@ pub fn open(
                 Opened::Waiting
             }
         }
-        Page::View(id) => {
-            if views.contains(id) {
-                Opened::View(id.clone())
-            } else {
-                Opened::Missing(Missing::NoSuchView(id.clone()))
-            }
-        }
+        Page::View(id) => Opened::Missing(Missing::ViewRemoved(id.clone())),
     }
 }
 
@@ -166,10 +163,6 @@ mod tests {
         }]
     }
 
-    fn views() -> BTreeSet<String> {
-        ["audit-log".to_string()].into()
-    }
-
     fn surface(id: &str) -> Page {
         Page::Surface(id.into())
     }
@@ -183,7 +176,7 @@ mod tests {
 
     fn opened(page: Option<&Page>, depth: usize, ancestry: &[&str]) -> Opened {
         let ancestry: Vec<String> = ancestry.iter().map(|id| id.to_string()).collect();
-        open(page, depth, &ancestry, &catalog(), true, &views())
+        open(page, depth, &ancestry, &catalog(), true)
     }
 
     #[test]
@@ -266,22 +259,21 @@ mod tests {
     #[test]
     fn a_platform_page_waits_for_the_catalogue() {
         let unknown = page("pipeline", "runs");
-        assert_eq!(
-            open(Some(&unknown), 0, &[], &[], false, &views()),
-            Opened::Waiting
-        );
+        assert_eq!(open(Some(&unknown), 0, &[], &[], false), Opened::Waiting);
     }
 
     #[test]
-    fn a_view_opens_only_if_the_front_end_has_it() {
+    fn a_view_is_a_placeholder_with_the_reason() {
+        let opened = opened(Some(&Page::View("audit-log".into())), 0, &[]);
         assert_eq!(
-            opened(Some(&Page::View("audit-log".into())), 0, &[]),
-            Opened::View("audit-log".into())
+            opened,
+            Opened::Missing(Missing::ViewRemoved("audit-log".into()))
         );
-        assert_eq!(
-            opened(Some(&Page::View("gone".into())), 0, &[]),
-            Opened::Missing(Missing::NoSuchView("gone".into()))
-        );
+        let Opened::Missing(missing) = opened else {
+            unreachable!()
+        };
+        assert_eq!(missing.cause(), "view-removed");
+        assert!(missing.to_string().contains("audit-log"));
     }
 
     #[test]
@@ -294,7 +286,7 @@ mod tests {
                 platform: "p".into(),
                 path: "x".into(),
             }),
-            Missing::NoSuchView("v".into()),
+            Missing::ViewRemoved("v".into()),
         ] {
             assert!(!missing.to_string().is_empty());
             assert!(!missing.cause().is_empty());

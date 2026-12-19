@@ -16,9 +16,6 @@
 
 port = 8080
 
-# Drawn by Aurora: the widgets take their colours from whichever pack the
-# shell mounts, and this is the one they are shown in.
-frontend = "examples/frontend-aurora/dist"
 # No public_url: modules are confined to whichever origin the demo was opened
 # at, 127.0.0.1 or localhost alike. Right for a shell on one machine; anything
 # reachable from others sets it.
@@ -26,6 +23,11 @@ issuer = "hlin"
 key_path = "demo/state/shell.key"
 
 database_url = "postgres://hlin:hlin@localhost:55432/hlin"
+
+# Drawn in Aurora: the widgets take their colours from the shell's theme, and
+# this is the one they are shown in.
+[brand]
+theme = "themes/aurora.css"
 
 [auth]
 strategy = "dev"

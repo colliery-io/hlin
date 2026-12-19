@@ -1,6 +1,6 @@
 # The demo shell for the live panels.
 #
-# Same platforms and same frontend as the gallery. The `live-rate` and
+# Same platforms and same frontend as the demo. The `live-rate` and
 # `live-throughput` panels move on a scale of seconds. The shell fetches no
 # panel data (decision HLIN-A-0017): each panel's module fetches on its own
 # schedule, so this file once set fast data timings and now sets none.
@@ -15,7 +15,6 @@ port = 8080
 # reachable from others sets it.
 issuer = "hlin"
 key_path = "demo/state/shell.key"
-frontend = "examples/frontend-gallery/dist"
 
 # Postgres is where contract memory lives, so a breaking change shipped across
 # a restart is still noticed. `angreal db up` provides one.

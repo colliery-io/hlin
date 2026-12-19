@@ -3,8 +3,10 @@
 //! The composition machinery — the surface, the picker, the grid, the stream
 //! client, the time controls, the module frames. The shell draws no platform
 //! data (decision HLIN-A-0017): each panel and each page is a platform's
-//! module. The look is a stylesheet of `--hlin-*` colours. A binary mounts
-//! [`app::App`], with a theme stylesheet or none.
+//! module. The look is a stylesheet of `--hlin-*` colours, which the shell
+//! serves from its configuration. One front end ships in the image
+//! (`crates/hlin-frontend`): it mounts [`app::App`], which takes no props. An
+//! operator changes the look with configuration only (HLIN-A-0017, point 7).
 //!
 //! ```ignore
 //! use hlin_ui::app::App;
@@ -34,8 +36,9 @@
 /// end built by following the documentation therefore rendered every panel
 /// unstyled and stacked in a column, with no sign of what was wrong.
 ///
-/// A theme stylesheet comes after this one and may set the colours; the
-/// operator's brand stylesheet comes after both.
+/// The theme stylesheet comes after this one and may set the colours; the
+/// operator's brand stylesheet comes after both. The shell serves both, from
+/// its configuration.
 pub const APP_CSS: &str = include_str!("../app.css");
 
 pub mod brand;
@@ -44,6 +47,7 @@ pub mod content;
 pub mod draft;
 pub mod grid;
 pub mod route;
+pub mod scheme;
 
 // The browser half. Compiled everywhere, so a consumer building for `wasm32`
 // gets it and the host build still type-checks what it can.
@@ -57,5 +61,5 @@ pub mod stream;
 /// Hlin's: the frame around the panels is this product's and ships with it.
 pub const CHROME_CSS: &str = include_str!("../app.css");
 
-pub use app::{App, Bar, Shell, SurfaceView, Views};
+pub use app::{App, Bar, Shell, SurfaceView};
 pub use draft::LayoutDraft;

@@ -1,0 +1,2519 @@
+/* Generated: do not edit. Aurora's stylesheet, from the crate
+ * colliery-io-aurora (Apache-2.0, https://github.com/colliery-io/aurora),
+ * then themes/aurora-roles.css. To write it again:
+ * HLIN_WRITE_THEMES=1 cargo test -p hlin-frontend */
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n1iIq131nj-otFQ.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n1isq131nj-otFQ.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n1iAq131nj-otFQ.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n1iEq131nj-otFQ.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n1i8q131nj-o.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJwl1FgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJwlRFgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJwl9FgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJwl5FgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgsAXHNk.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3vAOwl1FgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3vAOwlRFgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3vAOwl9FgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3vAOwl5FgsAXHNlYzg.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3vAOwlBFgsAXHNk.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxTKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxaKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxdKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxRKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxQKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYbSB4Zh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxTKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxaKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxdKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxRKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxQKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYbSB4Zh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxTKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxaKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxdKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxRKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxQKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYbSB4Zh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxTKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxaKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxdKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxRKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxQKYbSB4ZhRNU.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face{
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYbSB4Zh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ *  Copyright 2025-2026 Colliery Software
+ *  SPDX-License-Identifier: Apache-2.0
+ *
+ *  Aurora design tokens — framework-agnostic.
+ *
+ *  This file is the single source of truth for the Aurora colours. It is the
+ *  only file in the crate that may hold a raw colour value (hex, rgb(), ...).
+ *  A test (tests/no_raw_colours.rs) refuses raw colours anywhere else.
+ *
+ *  THEMES
+ *  Each colour token holds its light value and its dark value in one
+ *  declaration: `--x: light-dark(<light>, <dark>)`. The browser picks the value
+ *  from the `color-scheme` of the element:
+ *
+ *    <html>                      color-scheme: light dark  -> follows the OS
+ *                                (prefers-color-scheme), live
+ *    <html data-theme="light">   color-scheme: light       -> light, forced
+ *    <html data-theme="dark">    color-scheme: dark        -> dark, forced
+ *
+ *  `color-scheme` also makes native controls (scrollbars, select popups, date
+ *  pickers) follow the theme. Set `data-theme` with `set_theme()` or the
+ *  `ThemeToggle` component, and put `THEME_INIT_SCRIPT` in the <head> so the
+ *  first paint has the right theme.
+ *
+ *  STATUS PAIRS
+ *  Each status hue has three tokens:
+ *    --x      the hue. Solid fills (dots, meters, count badges, borders) and
+ *             text on a page or panel surface.
+ *    --x-fg   text on the --x-bg fill (pills, badges). Also safe on surfaces.
+ *    --x-bg   the tinted fill behind --x-fg.
+ *  x = ice, teal, violet, gold, ok, bad, skip, muted.
+ *  Text on a solid --x fill uses --on-status.
+ *
+ *  Consumers either `<link>` this file or inject it via `AuroraStyles` / the
+ *  `AURORA_CSS` const.
+ */
+
+/* ----- Theme selection ----- */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+:root {
+  /* ----- Surfaces (light, dark) ----- */
+  --bg: light-dark(#f3f5f8, #0e1116);
+  --sidebar: light-dark(#eceff4, #12161c);
+  --panel: light-dark(#ffffff, #161a21);
+  --panel-2: light-dark(#f7f8fa, #13171e);
+  --inset: light-dark(#eceff4, #0a0c10);
+  /* Input background (text inputs, selects, textareas). */
+  --field: light-dark(#ffffff, #0a0c10);
+  --control: light-dark(#ffffff, #1b2129);
+  --control-hover: light-dark(#eaeef4, #20262f);
+  --border: light-dark(#dce1e8, #232a34);
+  --border-soft: light-dark(#e5e9ee, #1d232c);
+  --border-fainter: light-dark(#edf0f3, #15191f);
+  /* The edge of a control (input, select, switch). Meets 3:1 on the surfaces. */
+  --border-control: light-dark(#7c8695, #5d6776);
+
+  /* ----- Text ----- */
+  --fg: light-dark(#18202b, #e6e9ee);
+  --fg-bright: light-dark(#0b1119, #f1f4f8);
+  --fg-2: light-dark(#354052, #c3cbd5);
+  --fg-strong: light-dark(#1d2531, #dce2e9);
+  --muted: light-dark(#525d6e, #8b95a3);
+  --faint: light-dark(#5e6979, #818b9b);
+  /* Large text, disabled text and decoration only (3:1, not 4.5:1). */
+  --fainter: light-dark(#7e8796, #636c79);
+
+  /* ----- Accents & semantic status: the hue ----- */
+  --ice: light-dark(#1f60cc, #7fb2ff);
+  --teal: light-dark(#0a7a70, #5fd0c5);
+  --violet: light-dark(#6344d4, #9d8cff);
+  --gold: light-dark(#8a5800, #d8a657);
+  --ok: light-dark(#15793b, #4bd07f);
+  --bad: light-dark(#c22a2a, #f06464);
+  --skip: light-dark(#a1386c, #cf83a4);
+  /* --muted (above) is also the "idle / pending" status hue. */
+
+  /* ----- Status text (on the -bg fill) ----- */
+  --ice-fg: light-dark(#174ca6, #7fb2ff);
+  --teal-fg: light-dark(#086b62, #5fd0c5);
+  --violet-fg: light-dark(#5836c4, #9d8cff);
+  --gold-fg: light-dark(#7a4d00, #d8a657);
+  --ok-fg: light-dark(#126a33, #4bd07f);
+  --bad-fg: light-dark(#a51f1f, #f06464);
+  --skip-fg: light-dark(#8f2f5f, #cf83a4);
+  --muted-fg: light-dark(#4a5465, #8b95a3);
+
+  /* ----- Status fill (behind the -fg text) ----- */
+  --ice-bg: color-mix(in srgb, var(--ice) 11%, transparent);
+  --teal-bg: color-mix(in srgb, var(--teal) 11%, transparent);
+  --violet-bg: color-mix(in srgb, var(--violet) 11%, transparent);
+  --gold-bg: color-mix(in srgb, var(--gold) 11%, transparent);
+  --ok-bg: color-mix(in srgb, var(--ok) 11%, transparent);
+  --bad-bg: color-mix(in srgb, var(--bad) 11%, transparent);
+  --skip-bg: color-mix(in srgb, var(--skip) 11%, transparent);
+  --muted-bg: color-mix(in srgb, var(--muted) 11%, transparent);
+
+  /* Text on a solid status or accent fill (count badges, filled buttons). */
+  --on-status: light-dark(#ffffff, #0b0d10);
+  --on-accent: light-dark(#ffffff, #0b0d10);
+  /* Secondary error text (the detail line under an error). */
+  --bad-muted: light-dark(#8e3b3b, #b97a7a);
+
+  /* ----- Graph and brand ----- */
+  /* Graph edges. Meets 3:1 on the panels. */
+  --edge: light-dark(#7e8795, #626b79);
+  --brand-stroke: light-dark(#3a76dc, #8fbcff);
+
+  /* Ice accent scale — for hover / active on ice fills. */
+  --ice-3: light-dark(#3a78de, #93bcff);
+  --ice-5: light-dark(#1a53b3, #669ff2);
+  --ice-7: light-dark(#154494, #4f7fd0);
+
+  /* ----- Overlays, shadows, scrollbars ----- */
+  --tooltip-bg: light-dark(#1b2330, #05070a);
+  --tooltip-fg: light-dark(#f1f4f8, #e6e9ee);
+  --tooltip-border: light-dark(#1b2330, #232a34);
+  --scrim: light-dark(rgba(16, 24, 38, 0.32), rgba(5, 7, 10, 0.65));
+  --shadow-sm: 0 4px 16px light-dark(rgba(16, 24, 38, 0.14), rgba(0, 0, 0, 0.5));
+  --shadow-md: 0 12px 32px light-dark(rgba(16, 24, 38, 0.14), rgba(0, 0, 0, 0.5));
+  --shadow-lg: 0 20px 60px light-dark(rgba(16, 24, 38, 0.2), rgba(0, 0, 0, 0.6));
+  --scrollbar: light-dark(#c3cad4, #283039);
+
+  /* ----- Gradients (follow the theme through the hue tokens) ----- */
+  --aurora-2: linear-gradient(90deg, var(--teal), var(--ice));
+  --aurora-3: linear-gradient(90deg, var(--teal), var(--ice), var(--violet));
+
+  /* ----- Radii (Mantine scale; defaultRadius = md) ----- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 32px;
+  /* Aurora component radii (from the inline styles). */
+  --radius-pill: 10px;
+  --radius-panel: 11px;
+  --radius-chip: 20px;
+
+  /* ----- Spacing (Mantine scale) ----- */
+  --space-xs: 10px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 32px;
+
+  /* ----- Type scale (Mantine font sizes) ----- */
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 20px;
+
+  /* ----- Control heights (Mantine button/input scale) ----- */
+  --h-xs: 30px;
+  --h-sm: 36px;
+  --h-md: 42px;
+
+  /* ----- Type families ----- */
+  --font-sans:
+    "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* No rule on `#main`: that id is the product's (AURORA-T-0013 item 3). */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular numerals for live-updating numbers (durations, counts, throughput). */
+.cl-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbars: 9px, faint thumb, transparent track. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 9px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Running DAG node pulse (opacity .45 ↔ 1). */
+@keyframes cl-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.cl-pulse {
+  animation: cl-pulse 1.4s ease-in-out infinite;
+}
+/* No pulse when the OS asks for less motion, wherever .cl-pulse is used
+   (AURORA-T-0007 item 5). */
+@media (prefers-reduced-motion: reduce) {
+  .cl-pulse { animation: none; }
+}
+
+/* Loader spin. */
+@keyframes cl-spin {
+  to { transform: rotate(360deg); }
+}
+
+/*
+ *  Copyright 2025-2026 Colliery Software
+ *  SPDX-License-Identifier: Apache-2.0
+ *
+ *  Aurora component styles — framework-agnostic.
+ *
+ *  Two layers, same as the React design system:
+ *    1. Mantine primitives (Button, TextInput, Select, Table, Modal, Tooltip,
+ *       Alert, layout) — Mantine isn't available in Rust/WASM, so its
+ *       appearance is reproduced here from the Aurora tokens.
+ *    2. Aurora components (Pill, StatusBadge, Panel, Dot, PageHeader,
+ *       Chip, Loading, Empty) — ported from the components' inline styles.
+ *
+ *  Data-driven colors (a pill's status hue, a dot's color) are NOT here: they
+ *  are passed as inline `style` from the component. Only the static chrome
+ *  lives in CSS.
+ *
+ *  Every colour, shadow and overlay here is a token from tokens.css, so the
+ *  light and the dark theme both work. Do not put a raw colour in this file:
+ *  tests/no_raw_colours.rs refuses it.
+ */
+
+/* ============================================================
+   LAYER 1 — Mantine primitives, reproduced
+   ============================================================ */
+
+/* ----- Box / Group / Stack ----- */
+/* Box is a plain block; Group is a horizontal flex row, Stack a vertical one.
+   Mantine's default gap is `md` (16px). */
+.cl-box { display: block; }
+
+.cl-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-md);
+}
+.cl-group--between { justify-content: space-between; }
+.cl-group--start   { justify-content: flex-start; }
+.cl-group--end     { justify-content: flex-end; }
+.cl-group--top     { align-items: flex-start; }
+.cl-group--bottom  { align-items: flex-end; }
+.cl-group--baseline { align-items: baseline; }
+.cl-group--stretch { align-items: stretch; }
+.cl-group--wrap    { flex-wrap: wrap; }
+.cl-group--gap-xs  { gap: 6px; }
+.cl-group--gap-sm  { gap: var(--space-sm); }
+
+.cl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.cl-stack--center  { align-items: center; }
+.cl-stack--gap-xs  { gap: 8px; }
+.cl-stack--gap-sm  { gap: var(--space-sm); }
+
+/* ----- Text / MONO ----- */
+.cl-text { color: var(--fg); font-size: var(--fs-md); line-height: 1.55; margin: 0; }
+.cl-text--xs { font-size: var(--fs-xs); }
+.cl-text--sm { font-size: var(--fs-sm); }
+.cl-text--lg { font-size: var(--fs-lg); }
+.cl-text--dimmed { color: var(--muted); }
+.cl-text--bright { color: var(--fg-bright); }
+.cl-text--bold { font-weight: 600; }
+
+/* MONO — the design system's `MONO` typeface helper. */
+.cl-mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum";
+}
+.cl-code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  background: var(--inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 1px 5px;
+  color: var(--fg-2);
+}
+.cl-anchor {
+  color: var(--ice);
+  text-decoration: none;
+  cursor: pointer;
+}
+.cl-anchor:hover { text-decoration: underline; }
+.cl-anchor:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; border-radius: 2px; }
+/* A link inside running text is underlined: colour alone does not tell it
+   from the text (AURORA-T-0013 item 14). */
+.cl-empty__next .cl-anchor,
+.cl-anchor--inline { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ----- Button ----- */
+.cl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--h-sm);
+  padding: 0 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+  user-select: none;
+}
+.cl-btn:disabled,
+.cl-btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+/* sizes */
+.cl-btn--xs { height: var(--h-xs); padding: 0 14px; font-size: var(--fs-xs); }
+.cl-btn--md { height: var(--h-md); padding: 0 22px; font-size: var(--fs-md); }
+/* variant: filled (default, primaryColor = ice) */
+.cl-btn--filled {
+  background: var(--ice);
+  color: var(--on-accent);
+}
+.cl-btn--filled:hover { background: var(--ice-5); }
+.cl-btn--filled:active { background: var(--ice-7); }
+/* variant: light (tinted accent) */
+.cl-btn--light {
+  background: color-mix(in srgb, var(--ice) 14%, transparent);
+  color: var(--ice-fg);
+}
+.cl-btn--light:hover { background: color-mix(in srgb, var(--ice) 22%, transparent); }
+/* variant: default (neutral outline) */
+.cl-btn--default {
+  background: var(--control);
+  border-color: var(--border-control);
+  color: var(--fg);
+}
+.cl-btn--default:hover { background: var(--control-hover); }
+/* variant: subtle */
+.cl-btn--subtle {
+  background: transparent;
+  color: var(--ice-fg);
+}
+.cl-btn--subtle:hover { background: color-mix(in srgb, var(--ice) 10%, transparent); }
+/* color override: bad/danger */
+.cl-btn--bad.cl-btn--filled { background: var(--bad); color: var(--on-status); }
+.cl-btn--bad.cl-btn--light  { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad-fg); }
+/* subtle and default take the danger text colour too, and a danger hover
+   (AURORA-T-0008 item 1). */
+.cl-btn--bad.cl-btn--subtle { color: var(--bad-fg); }
+.cl-btn--bad.cl-btn--subtle:hover { background: var(--bad-bg); }
+.cl-btn--bad.cl-btn--default { color: var(--bad-fg); }
+.cl-btn--bad.cl-btn--default:hover { background: var(--bad-bg); }
+/* variant: alert — tinted to the surrounding alert's --alert-color (no blue clash) */
+.cl-btn--alert {
+  background: color-mix(in srgb, var(--alert-color, var(--bad)) 16%, transparent);
+  color: var(--alert-color, var(--bad));
+}
+.cl-btn--alert:hover { background: color-mix(in srgb, var(--alert-color, var(--bad)) 26%, transparent); }
+
+/* ActionIcon — square icon-only button. */
+.cl-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--h-sm);
+  height: var(--h-sm);
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.cl-action-icon:hover { background: color-mix(in srgb, var(--ice) 10%, transparent); color: var(--ice-fg); }
+.cl-action-icon:disabled { opacity: 0.4; cursor: not-allowed; background: transparent; color: var(--fg-2); }
+
+/* ----- Inputs: TextInput / Select / Textarea / PasswordInput / NumberInput ----- */
+.cl-field { display: flex; flex-direction: column; gap: 5px; }
+.cl-field__label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--fg-2);
+}
+.cl-field__error {
+  font-size: var(--fs-xs);
+  color: var(--bad);
+}
+/* The help line of a field (`description`), and the mark of a required one. */
+.cl-field__help { font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+.cl-field__required { color: var(--bad-fg); }
+.cl-input {
+  height: var(--h-sm);
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 12px;
+  background: var(--field);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  outline: none;
+  transition: border-color 100ms ease;
+}
+.cl-input::placeholder { color: var(--faint); }
+.cl-input:focus { border-color: var(--ice); }
+/* A ring as well as the border colour: a 1px colour change alone is too
+   faint to see (AURORA-T-0013 item 20). */
+.cl-input:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
+.cl-input--error:focus-visible { outline-color: var(--bad); }
+.cl-input:disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-input--error { border-color: var(--bad); }
+/* `mono` on a field: `.cl-mono` comes before `.cl-input` in this file, with
+   the same weight, so the field needs its own rule (AURORA-T-0007 item 1). */
+.cl-input.cl-mono { font-family: var(--font-mono); font-feature-settings: "tnum"; }
+textarea.cl-input { height: auto; padding: 8px 12px; line-height: 1.5; resize: vertical; }
+/* Masked text uses the browser's bullet glyph; render it from a system font
+   (IBM Plex's loaded subset omits it, which shows as empty boxes). */
+.cl-input[type="password"] {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  letter-spacing: 0.18em;
+}
+/* The spacing is for the bullets, not the placeholder (AURORA-T-0008 item 2). */
+.cl-input[type="password"]::placeholder { letter-spacing: normal; }
+
+/* Select — native <select> styled to match, with a chevron.
+   The chevron is two thin diagonal strokes drawn with gradients in
+   var(--muted), so it follows the theme. (A data-URI SVG cannot read a CSS
+   variable.) It works on raw `cl-select` markup too, with no wrapper. */
+.cl-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--muted) calc(50% - 1px), var(--muted) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(135deg, transparent calc(50% - 0.5px), var(--muted) calc(50% - 0.5px), var(--muted) calc(50% + 1px), transparent calc(50% + 1px));
+  background-size: 5px 5px, 5px 5px;
+  background-position: right 17px center, right 12px center;
+  background-repeat: no-repeat;
+}
+.cl-select option { background: var(--panel); color: var(--fg); }
+
+/* Checkbox — a native checkbox, drawn with the tokens. */
+.cl-check { display: inline-flex; align-items: flex-start; gap: 8px; cursor: pointer; color: var(--fg); font-size: var(--fs-sm); }
+.cl-check--disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  cursor: inherit;
+}
+.cl-checkbox::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  transform: scale(0);
+  background: var(--on-accent);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+.cl-checkbox:checked,
+.cl-checkbox:indeterminate { background: var(--ice); border-color: var(--ice); }
+.cl-checkbox:checked::before { transform: scale(1); }
+.cl-checkbox:indeterminate::before { transform: scale(1); height: 2px; clip-path: none; }
+.cl-checkbox:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.cl-checkbox.cl-input--error { border-color: var(--bad); }
+.cl-check-field { gap: 3px; }
+.cl-check-field .cl-field__help,
+.cl-check-field .cl-field__error { padding-left: 24px; }
+
+/* FileInput — the native input sits over the fake button, transparent, so
+   it takes the click and the focus. */
+.cl-file { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cl-file__input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.cl-file__input:disabled { cursor: not-allowed; }
+.cl-file__button { flex: none; pointer-events: none; }
+.cl-file__names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); }
+.cl-file__input:focus-visible + .cl-file__button { outline: 2px solid var(--ice); outline-offset: 2px; }
+.cl-file__input:hover + .cl-file__button { background: var(--control-hover); }
+.cl-file--disabled { opacity: 0.5; }
+
+/* Slider — a native range input. The track left of the thumb is the accent
+   (`--cl-slider-fill`, set by the component). */
+.cl-slider__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cl-slider__value { font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.cl-slider:disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--ice) var(--cl-slider-fill, 0%), var(--control-hover) var(--cl-slider-fill, 0%));
+}
+.cl-slider::-moz-range-track { height: 4px; border-radius: 4px; background: var(--control-hover); }
+.cl-slider::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--ice); }
+.cl-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--ice);
+  background: var(--field);
+}
+.cl-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ice); background: var(--field); }
+.cl-slider:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* Combobox — a text field and its list of choices. */
+.cl-combobox { position: relative; }
+.cl-combobox__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.cl-combobox__option { padding: 7px 10px; border-radius: 6px; color: var(--fg-2); cursor: pointer; }
+.cl-combobox__option:hover { background: var(--control-hover); }
+.cl-combobox__option--active { background: var(--ice-bg); color: var(--fg-bright); }
+.cl-combobox__option[aria-selected="true"] { font-weight: 600; color: var(--ice-fg); }
+.cl-combobox__empty { padding: 7px 10px; color: var(--muted); }
+
+/* SegmentedControl */
+.cl-segmented {
+  display: inline-flex;
+  background: var(--inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  gap: 3px;
+}
+.cl-segmented__item {
+  padding: 5px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+}
+.cl-segmented__item:hover { color: var(--fg-2); }
+.cl-segmented__item:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
+/* The marked item: an accent tint, an accent ring and bright text, so it is
+   clear in every theme (AURORA-T-0013 item 7). */
+.cl-segmented__item--active,
+.cl-segmented__item[aria-pressed="true"] {
+  background: var(--ice-bg);
+  color: var(--ice-fg);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ice) 55%, transparent);
+}
+
+/* Switch */
+/* KAIROS-T-0198: .cl-switch is a <button> now, not a <span>, so the browser's
+   button styling has to be undone to keep it looking identical. `font: inherit`
+   matters as much as the rest — a button does not inherit font-family. */
+.cl-switch {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  background: none; border: 0; padding: 0; margin: 0;
+  font: inherit; color: inherit; text-align: left;
+}
+.cl-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+.cl-switch:focus-visible {
+  outline: 2px solid var(--ice); outline-offset: 2px; border-radius: 4px;
+}
+.cl-switch__track {
+  width: 36px; height: 20px; border-radius: 20px;
+  background: var(--control); border: 1px solid var(--border-control);
+  position: relative; transition: background-color 120ms ease;
+}
+.cl-switch__thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--fg-2); transition: transform 120ms ease, background-color 120ms ease;
+}
+.cl-switch--on .cl-switch__track { background: var(--ice); border-color: var(--ice); }
+.cl-switch--on .cl-switch__thumb { transform: translateX(16px); background: var(--on-accent); }
+
+/* ----- Table ----- */
+.cl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.cl-table thead th {
+  text-align: left;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.cl-table tbody td {
+  padding: 9px 12px;
+  color: var(--fg-2);
+  border-bottom: 1px solid var(--border-soft);
+}
+.cl-table tbody tr:last-child td { border-bottom: none; }
+.cl-table tbody tr:hover td { background: var(--panel-2); }
+.cl-table--mono tbody td { font-family: var(--font-mono); font-feature-settings: "tnum"; }
+.cl-table--fixed { table-layout: fixed; }
+.cl-table-scroll { overflow-x: auto; max-width: 100%; }
+.cl-table--fixed td,
+.cl-table--fixed th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A cell over several columns (a message row, TableEmpty) wraps: it has the
+   room, and its text is a sentence (AURORA-T-0013 item 19). `cl-wrap` lets
+   any cell wrap. */
+.cl-table--fixed td[colspan],
+.cl-table--fixed .cl-wrap { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+.cl-table .cl-num { text-align: right; font-variant-numeric: tabular-nums; }
+/* A clickable row (TableRow with on_click). */
+.cl-table__row--click { cursor: pointer; }
+/* The focus ring is drawn on the cells: an outline on a <tr> does not show
+   in every browser. */
+.cl-table__row--click:focus-visible { outline: none; }
+.cl-table tbody tr.cl-table__row--click:focus-visible td {
+  background: var(--panel-2);
+  box-shadow: inset 0 2px 0 var(--ice), inset 0 -2px 0 var(--ice);
+}
+.cl-table tbody tr.cl-table__row--click:focus-visible td:first-child {
+  box-shadow: inset 2px 0 0 var(--ice), inset 0 2px 0 var(--ice), inset 0 -2px 0 var(--ice);
+}
+.cl-table tbody tr.cl-table__row--click:focus-visible td:last-child {
+  box-shadow: inset -2px 0 0 var(--ice), inset 0 2px 0 var(--ice), inset 0 -2px 0 var(--ice);
+}
+.cl-table tbody tr.cl-table__row--selected td { background: var(--ice-bg); color: var(--fg); }
+.cl-table tbody tr.cl-table__row--selected td:first-child { box-shadow: inset 2px 0 0 var(--ice); }
+/* A sortable header cell (SortHeader). */
+.cl-table thead th.cl-table__sort-th { padding: 0; }
+.cl-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.cl-num .cl-table__sort { justify-content: flex-end; }
+.cl-table__sort:hover { color: var(--fg); }
+.cl-table__sort:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; border-radius: var(--radius-sm); }
+.cl-table__sort-icon { display: inline-flex; opacity: 0.35; }
+.cl-table__sort--active { color: var(--fg); }
+.cl-table__sort--active .cl-table__sort-icon { opacity: 1; color: var(--ice); }
+/* The "no rows" row (TableEmpty). */
+.cl-table tbody tr.cl-table__empty td { padding: 22px 12px; text-align: center; color: var(--muted); background: none; font-family: var(--font-sans); }
+
+/* ----- Tooltip (pure CSS: hover and keyboard focus) -----
+   Shows after a short delay on hover, at once on keyboard focus. Escape hides
+   it (the component sets --dismissed). */
+.cl-tooltip { position: relative; display: inline-flex; vertical-align: middle; }
+.cl-tooltip:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; border-radius: var(--radius-sm); }
+.cl-tooltip__label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--tooltip-bg);
+  border: 1px solid var(--tooltip-border);
+  color: var(--tooltip-fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 90ms ease, visibility 0s linear 90ms;
+  z-index: 70;
+  box-shadow: var(--shadow-sm);
+}
+.cl-tooltip__label::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--tooltip-border);
+}
+.cl-tooltip--bottom .cl-tooltip__label { bottom: auto; top: calc(100% + 8px); }
+.cl-tooltip--bottom .cl-tooltip__label::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--tooltip-border); }
+.cl-tooltip--left .cl-tooltip__label,
+.cl-tooltip--right .cl-tooltip__label { bottom: auto; top: 50%; transform: translateY(-50%); }
+.cl-tooltip--left .cl-tooltip__label { left: auto; right: calc(100% + 8px); }
+.cl-tooltip--right .cl-tooltip__label { left: calc(100% + 8px); }
+.cl-tooltip--left .cl-tooltip__label::after,
+.cl-tooltip--right .cl-tooltip__label::after { top: 50%; transform: translateY(-50%); border-top-color: transparent; }
+.cl-tooltip--left .cl-tooltip__label::after { left: 100%; border-left-color: var(--tooltip-border); }
+.cl-tooltip--right .cl-tooltip__label::after { left: auto; right: 100%; border-right-color: var(--tooltip-border); }
+.cl-tooltip:hover .cl-tooltip__label {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 90ms ease 350ms, visibility 0s linear 350ms;
+}
+.cl-tooltip:focus-visible .cl-tooltip__label,
+.cl-tooltip:has(:focus-visible) .cl-tooltip__label {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 90ms ease;
+}
+.cl-tooltip.cl-tooltip--dismissed .cl-tooltip__label { opacity: 0; visibility: hidden; transition: none; }
+
+/* ----- Modal + Drawer (one dialog frame; see frame.rs) ----- */
+.cl-modal-overlay,
+.cl-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 100;
+}
+.cl-modal-overlay {
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 16px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.cl-modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  width: min(520px, calc(100vw - 32px));
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  animation: cl-dialog-in 140ms ease-out;
+}
+.cl-modal--sm { width: min(400px, calc(100vw - 32px)); }
+.cl-modal--md { width: min(520px, calc(100vw - 32px)); }
+.cl-modal--lg { width: min(760px, calc(100vw - 32px)); }
+.cl-modal--xl { width: min(1060px, calc(100vw - 32px)); }
+.cl-modal-overlay:has(.cl-modal--xl) { padding-top: 6vh; }
+.cl-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.cl-modal__title { font-size: var(--fs-md); font-weight: 600; color: var(--fg-bright); }
+.cl-modal__close {
+  background: transparent; border: none; cursor: pointer; border-radius: var(--radius-sm);
+  color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 6px;
+}
+.cl-modal__close:hover { color: var(--fg); background: var(--control-hover); }
+.cl-modal__close:disabled { opacity: 0.4; cursor: not-allowed; }
+.cl-modal__body { padding: 18px; }
+.cl-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--panel-2);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+/* Drawer: a panel from the right, full height. */
+.cl-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(430px, 92vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  animation: cl-drawer-in 180ms ease-out;
+}
+.cl-drawer--sm { width: min(360px, 92vw); }
+.cl-drawer--lg { width: min(640px, 92vw); }
+.cl-drawer--xl { width: min(860px, 92vw); }
+.cl-drawer .cl-modal__body { flex: 1; overflow-y: auto; }
+.cl-drawer .cl-modal__footer { border-radius: 0; }
+
+@keyframes cl-dialog-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+}
+@keyframes cl-drawer-in {
+  from { transform: translateX(24px); opacity: 0.4; }
+}
+.cl-modal:focus-visible,
+.cl-drawer:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+
+/* ConfirmDialog body. */
+.cl-confirm { display: flex; flex-direction: column; gap: 14px; }
+.cl-confirm__message { margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--fg-2); }
+.cl-confirm__impacts {
+  background: var(--inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+.cl-confirm__impacts-label { font-size: var(--fs-xs); font-weight: 600; color: var(--fg-2); margin-bottom: 6px; }
+.cl-confirm__list {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 180px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--fg);
+}
+.cl-confirm__list li { margin: 2px 0; }
+
+/* A busy button (aria-busy) stays readable while it is disabled. */
+.cl-btn[aria-busy="true"]:disabled { opacity: 0.75; cursor: progress; }
+
+/* Spinner inside a button (busy state). Uses the button's text colour. */
+.cl-btn__spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: cl-spin 0.7s linear infinite;
+  flex: none;
+}
+
+/* The button label: icons and text in it keep the button gap. */
+.cl-btn__label { display: inline-flex; align-items: center; gap: 6px; }
+/* A button label hidden while loading_label shows. */
+.cl-btn__label[hidden] { display: none; }
+/* A link that looks like a button (Button href=...). */
+a.cl-btn { text-decoration: none; box-sizing: border-box; }
+a.cl-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+.cl-btn:focus-visible,
+.cl-action-icon:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+
+/* Text for screen readers only. */
+.cl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Icons (icons.rs): inline, take the text colour. */
+.cl-icon { display: inline-block; flex: none; vertical-align: middle; }
+.cl-icon--up { transform: rotate(180deg); }
+.cl-icon--left { transform: rotate(90deg); }
+.cl-icon--right { transform: rotate(-90deg); }
+
+/* CopyButton */
+.cl-copy-wrap { display: inline-flex; align-items: center; position: relative; }
+.cl-copy--done { color: var(--ok-fg); }
+
+/* ----- Alert (used by ErrorState) ----- */
+.cl-alert {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--alert-color, var(--bad)) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--alert-color, var(--bad)) 40%, transparent);
+}
+.cl-alert__title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--alert-color, var(--bad));
+  margin-bottom: 6px;
+}
+.cl-divider { height: 1px; background: var(--border-soft); border: none; margin: 0; }
+
+/* ============================================================
+   LAYER 2 — Aurora components
+   ============================================================ */
+
+/* ----- Pill / StatusBadge -----
+   The hue + tinted background are passed inline (color, background). */
+.cl-pill {
+  display: inline-block;
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.cl-status-badge {
+  display: inline-block;
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+/* ----- Dot ----- (size + color + glow passed inline) */
+.cl-dot {
+  border-radius: 50%;
+  flex: none;
+  display: inline-block;
+}
+
+/* ----- Panel ----- */
+.cl-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  padding: 16px 18px;
+}
+.cl-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 11px;
+  margin-bottom: 14px;
+}
+.cl-panel__title { font-size: 13px; font-weight: 600; color: var(--fg); }
+.cl-panel__caption { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+
+/* ----- PageHeader ----- */
+.cl-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.cl-page-header__main { min-width: 0; }
+.cl-page-header__back {
+  display: inline-block;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-decoration: none;
+  margin-bottom: 2px;
+  border-radius: var(--radius-xs);
+}
+.cl-page-header__back:hover { color: var(--fg); text-decoration: underline; }
+.cl-page-header__back:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.cl-page-header__title { margin: 0; font-size: 22px; font-weight: 600; color: var(--fg-bright); overflow-wrap: anywhere; }
+.cl-page-header__sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 2px;
+}
+.cl-page-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cl-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* ----- Chip (filter) ----- */
+.cl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-chip);
+  font-size: 12.5px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--fg-2);
+  font-weight: 500;
+}
+.cl-chip--active {
+  border-color: transparent;
+  background: var(--ice);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.cl-chip__count { font-family: var(--font-mono); font-size: 11px; opacity: 0.7; }
+.cl-chip--active .cl-chip__count { opacity: 0.85; }
+
+/* ----- Loading / Empty ----- */
+.cl-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+}
+/* Empty with a next step: the message, the hint and the actions in a column. */
+.cl-empty { flex-direction: column; gap: var(--space-xs); padding: var(--space-xl) var(--space-md); box-sizing: border-box; text-align: center; }
+.cl-empty__next { margin: 0; max-width: 52ch; font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); }
+.cl-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin-top: var(--space-xs); }
+.cl-loader {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--ice) 25%, transparent);
+  border-top-color: var(--ice);
+  animation: cl-spin 0.8s linear infinite;
+  vertical-align: middle;
+}
+.cl-loader--sm { width: 20px; height: 20px; border-width: 2px; }
+.cl-loader--xs { width: 14px; height: 14px; border-width: 2px; }
+
+/* ----- Skeleton ----- */
+.cl-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--panel-2) 0%, var(--control-hover) 50%, var(--panel-2) 100%);
+  background-size: 200% 100%;
+  animation: cl-skeleton 1.4s ease-in-out infinite;
+}
+.cl-skeleton--circle { border-radius: 50%; }
+.cl-skeleton-lines { display: flex; flex-direction: column; gap: 0.5em; }
+@keyframes cl-skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cl-skeleton { animation: none; background: var(--control-hover); }
+}
+
+/* ----- Disclosure / Accordion ----- */
+.cl-disclosure { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.cl-disclosure__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+  color: var(--fg-strong);
+  border-radius: var(--radius-md);
+}
+.cl-disclosure__summary::-webkit-details-marker { display: none; }
+.cl-disclosure__summary:hover { background: var(--control-hover); }
+.cl-disclosure__summary:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+.cl-disclosure__chevron {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+.cl-disclosure[open] > .cl-disclosure__summary .cl-disclosure__chevron { transform: rotate(45deg); }
+.cl-disclosure__body { padding: 4px 14px 14px 29px; color: var(--fg-2); }
+.cl-accordion { display: flex; flex-direction: column; }
+.cl-accordion > .cl-disclosure { border-radius: 0; }
+.cl-accordion > .cl-disclosure + .cl-disclosure { border-top: none; }
+.cl-accordion > .cl-disclosure:first-child { border-top-left-radius: var(--radius-md); border-top-right-radius: var(--radius-md); }
+.cl-accordion > .cl-disclosure:last-child { border-bottom-left-radius: var(--radius-md); border-bottom-right-radius: var(--radius-md); }
+@media (prefers-reduced-motion: reduce) {
+  .cl-disclosure__chevron { transition: none; }
+}
+
+/* ============================================================
+   Layer 1 — additional primitives (completing the inventory)
+   ============================================================ */
+
+/* List */
+.cl-list { margin: 0; padding-left: 20px; color: var(--fg-2); font-size: var(--fs-sm); }
+.cl-list li { margin: 3px 0; }
+
+/* SimpleGrid / Grid. SimpleGrid takes its count of columns from --cl-cols
+   (set inline), and collapses on a small screen (AURORA-T-0007 item 3). */
+.cl-simple-grid {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(var(--cl-cols, 2), minmax(0, 1fr));
+}
+@media (max-width: 768px) {
+  .cl-simple-grid:not(.cl-simple-grid--fixed) { grid-template-columns: repeat(min(var(--cl-cols, 2), 2), minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .cl-simple-grid:not(.cl-simple-grid--fixed) { grid-template-columns: minmax(0, 1fr); }
+}
+.cl-grid { display: flex; flex-wrap: wrap; margin: calc(-1 * var(--space-sm)); }
+.cl-grid__col { padding: var(--space-sm); box-sizing: border-box; }
+
+/* Input adornment wrapper (PasswordInput reveal, etc.) */
+.cl-input-wrap { position: relative; display: flex; }
+.cl-input-wrap .cl-input { padding-right: 38px; }
+.cl-input-wrap__adorn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: calc(var(--h-sm) - 8px);
+  width: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 6px;
+}
+.cl-input-wrap__adorn:hover { color: var(--fg); }
+
+/* Number input — hide the native spinners for a consistent look */
+.cl-input[type="number"]::-webkit-outer-spin-button,
+.cl-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cl-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.cl-number { display: inline-flex; align-items: stretch; }
+.cl-number .cl-input { border-radius: var(--radius-md) 0 0 var(--radius-md); border-right: none; text-align: right; }
+.cl-number__steps { display: flex; flex-direction: column; }
+.cl-number__step {
+  flex: 1;
+  width: 26px;
+  padding: 0;
+  background: var(--control);
+  border: 1px solid var(--border-control);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 9px;
+  line-height: 1;
+}
+.cl-number__step:first-child { border-radius: 0 var(--radius-md) 0 0; border-bottom: none; }
+.cl-number__step:last-child { border-radius: 0 0 var(--radius-md) 0; }
+.cl-number__step:hover { background: var(--control-hover); color: var(--fg); }
+.cl-number__step:disabled { opacity: 0.45; cursor: not-allowed; background: transparent; }
+
+/* Menu (dropdown) */
+.cl-menu { position: relative; display: inline-block; }
+.cl-menu--block { display: block; }
+.cl-menu__dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 180px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  box-shadow: var(--shadow-md);
+  z-index: 60;
+}
+.cl-menu__dropdown--end { left: auto; right: 0; }
+.cl-menu__dropdown--up { top: auto; bottom: calc(100% + 6px); }
+.cl-menu--block .cl-menu__dropdown { right: 0; }
+/* A custom trigger: a plain row that takes the width of its parent. */
+.cl-menu__trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  background: var(--control);
+  border: 1px solid var(--border-control);
+  border-radius: 7px;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.cl-menu__trigger:hover { background: var(--control-hover); }
+.cl-menu__trigger:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
+.cl-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cl-menu__item:hover,
+.cl-menu__item:focus-visible { background: color-mix(in srgb, var(--ice) 12%, transparent); color: var(--fg-bright); outline: none; }
+.cl-menu__item:focus-visible { box-shadow: inset 0 0 0 2px var(--ice); }
+.cl-menu__item:disabled,
+.cl-menu__item[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; background: transparent; }
+.cl-menu__item--danger { color: var(--bad-fg); }
+.cl-menu__item--danger:hover,
+.cl-menu__item--danger:focus-visible { background: var(--bad-bg); color: var(--bad-fg); }
+.cl-menu__label { padding: 6px 10px 4px; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); }
+.cl-menu__divider { height: 1px; background: var(--border-soft); margin: 4px 0; }
+
+/* ============================================================
+   Frame — AppShell, SideNav, Toasts, Tabs, Card (see frame.rs)
+   ============================================================ */
+
+/* ----- AppShell -----
+   Fills the page by default: a sticky header, a sticky sidebar, the main
+   area. `--contained` draws it as a bordered panel (docs, galleries).
+   Below 768px the sidebar is a drawer behind the menu button. */
+.cl-appshell {
+  --cl-header-h: 52px;
+  display: grid;
+  grid-template-columns: var(--cl-navbar-w, 232px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "header header" "nav main";
+  min-height: 100vh;
+  background: var(--bg);
+}
+.cl-appshell--no-nav { grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "main"; }
+.cl-appshell--no-header { --cl-header-h: 0px; }
+.cl-appshell--no-header .cl-appshell__header { display: none; }
+.cl-appshell__header {
+  grid-area: header;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--cl-header-h);
+  box-sizing: border-box;
+  padding: 8px 16px;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+}
+.cl-appshell__brand { display: flex; align-items: center; gap: 9px; flex: none; }
+.cl-appshell__brand--side { padding: 6px 8px 12px; }
+.cl-appshell__header-content { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.cl-appshell__header-content > :only-child { flex: 1; min-width: 0; }
+.cl-appshell__menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--h-sm);
+  height: var(--h-sm);
+  margin-left: -6px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.cl-appshell__menu:hover { background: var(--control-hover); color: var(--fg-bright); }
+.cl-appshell__menu:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
+.cl-appshell__navbar {
+  grid-area: nav;
+  position: sticky;
+  top: var(--cl-header-h);
+  height: calc(100vh - var(--cl-header-h));
+  box-sizing: border-box;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+}
+.cl-appshell__scrim { display: none; }
+/* The header is sticky: keep an anchor target or a scrollIntoView target
+   out from under it (AURORA-T-0007 item 13). The header is 52px high; the
+   rest is a little air. */
+html:has(.cl-appshell:not(.cl-appshell--contained):not(.cl-appshell--no-header)) {
+  scroll-padding-top: calc(52px + var(--space-sm));
+}
+@media (max-width: 768px) {
+  /* Below 768px the header shows even with no-header (it holds the menu). */
+  html:has(.cl-appshell:not(.cl-appshell--contained)) {
+    scroll-padding-top: calc(52px + var(--space-sm));
+  }
+}
+.cl-appshell__main { grid-area: main; min-width: 0; padding: 22px 28px; }
+/* `<main tabindex="-1">` takes focus from a skip link; it is not a control. */
+.cl-appshell__main:focus { outline: none; }
+
+/* The skip link: the first Tab stop, shown only while it has focus. */
+.cl-skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--ice-fg);
+  font-weight: 600;
+  text-decoration: underline;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(calc(-100% - 16px));
+}
+.cl-skip-link:focus { transform: none; outline: 2px solid var(--ice); outline-offset: 2px; }
+
+.cl-appshell--contained {
+  min-height: 0;
+  height: var(--cl-appshell-h, 480px);
+  grid-template-rows: auto minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.cl-appshell--contained .cl-appshell__header { position: static; }
+.cl-appshell--contained .cl-appshell__navbar { position: static; height: auto; }
+.cl-appshell--contained .cl-appshell__main { overflow: auto; padding: 18px; }
+
+@media (max-width: 768px) {
+  .cl-appshell:not(.cl-appshell--bp),
+  .cl-appshell:not(.cl-appshell--bp).cl-appshell--no-nav {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "main";
+  }
+  .cl-appshell:not(.cl-appshell--bp).cl-appshell--no-header { --cl-header-h: 52px; }
+  .cl-appshell:not(.cl-appshell--bp).cl-appshell--no-header .cl-appshell__header { display: flex; }
+  .cl-appshell:not(.cl-appshell--bp) .cl-appshell__menu { display: inline-flex; }
+  .cl-appshell:not(.cl-appshell--bp) .cl-appshell__navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 91;
+    width: min(280px, 85vw);
+    height: auto;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 180ms ease, visibility 0s linear 180ms;
+    box-shadow: var(--shadow-lg);
+  }
+  .cl-appshell:not(.cl-appshell--bp).cl-appshell--nav-open .cl-appshell__navbar {
+    transform: none;
+    visibility: visible;
+    transition: transform 180ms ease;
+  }
+  .cl-appshell:not(.cl-appshell--bp).cl-appshell--nav-open .cl-appshell__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: var(--scrim);
+  }
+  .cl-appshell:not(.cl-appshell--bp) .cl-appshell__main { padding: 16px; }
+  /* The page under an open drawer does not scroll (AURORA-T-0013 item 1). */
+  html:has(.cl-appshell--nav-open:not(.cl-appshell--contained):not(.cl-appshell--bp)) { overflow: hidden; }
+}
+
+/* The same rules for a shell with a `breakpoint` prop: a media query cannot
+   read a variable, so the shell sets `cl-appshell--narrow` below its own
+   width (AURORA-T-0013 item 5). Keep the two lists the same. */
+.cl-appshell--bp.cl-appshell--narrow,
+.cl-appshell--bp.cl-appshell--narrow.cl-appshell--no-nav {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "header" "main";
+}
+.cl-appshell--bp.cl-appshell--narrow.cl-appshell--no-header { --cl-header-h: 52px; }
+.cl-appshell--bp.cl-appshell--narrow.cl-appshell--no-header .cl-appshell__header { display: flex; }
+.cl-appshell--bp.cl-appshell--narrow .cl-appshell__menu { display: inline-flex; }
+.cl-appshell--bp.cl-appshell--narrow .cl-appshell__navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 91;
+  width: min(280px, 85vw);
+  height: auto;
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 180ms ease, visibility 0s linear 180ms;
+  box-shadow: var(--shadow-lg);
+}
+.cl-appshell--bp.cl-appshell--narrow.cl-appshell--nav-open .cl-appshell__navbar {
+  transform: none;
+  visibility: visible;
+  transition: transform 180ms ease;
+}
+.cl-appshell--bp.cl-appshell--narrow.cl-appshell--nav-open .cl-appshell__scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--scrim);
+}
+.cl-appshell--bp.cl-appshell--narrow .cl-appshell__main { padding: 16px; }
+html:has(.cl-appshell--bp.cl-appshell--narrow.cl-appshell--nav-open:not(.cl-appshell--contained)) { overflow: hidden; }
+
+/* ----- SideNav ----- */
+.cl-sidenav { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cl-sidenav__links { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cl-sidenav__group { display: flex; flex-direction: column; gap: 2px; }
+.cl-sidenav__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 14px 10px 6px;
+}
+.cl-sidenav__footer {
+  margin: 12px -10px -12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-soft);
+}
+.cl-navlink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+.cl-navlink:hover { background: var(--control-hover); color: var(--fg); }
+.cl-navlink:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+.cl-navlink--active,
+.cl-navlink[aria-current="page"] {
+  background: var(--ice-bg);
+  color: var(--fg-bright);
+  box-shadow: inset 2px 0 0 var(--ice);
+}
+.cl-navlink__marker { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.cl-navlink__icon { display: inline-flex; flex: none; color: currentColor; }
+.cl-navlink__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-navlink__count {
+  flex: none;
+  min-width: 18px;
+  box-sizing: border-box;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--muted-bg);
+  color: var(--muted-fg);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ----- Toasts ----- */
+.cl-toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  width: min(360px, calc(100vw - 36px));
+  pointer-events: none;
+}
+.cl-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  padding: 9px 8px 9px 12px;
+  background: var(--control);
+  border: 1px solid var(--border-control);
+  border-left: 3px solid var(--toast-color, var(--ice));
+  border-radius: 9px;
+  box-shadow: var(--shadow-md);
+  color: var(--fg);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  cursor: pointer;
+  animation: cl-toast-in 160ms ease-out;
+}
+.cl-toast__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--toast-color, var(--ice));
+  flex: none;
+}
+.cl-toast__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cl-toast__close {
+  flex: none;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.cl-toast__close:hover { color: var(--fg); background: var(--control-hover); }
+.cl-toast__close:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
+@keyframes cl-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (max-width: 480px) {
+  .cl-toasts { left: 12px; right: 12px; bottom: 12px; width: auto; }
+}
+
+/* ----- Tabs -----
+   An underline tab list. It is a navigation between views, so it looks
+   different from SegmentedControl (a boxed choice between values). */
+.cl-tabs { display: flex; flex-direction: column; gap: 16px; }
+.cl-tabs__list {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cl-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px 9px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.cl-tabs__tab:hover { color: var(--fg); background: var(--control-hover); }
+.cl-tabs__tab:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+.cl-tabs__tab--active,
+.cl-tabs__tab[aria-selected="true"] {
+  color: var(--fg-bright);
+  border-bottom-color: var(--ice);
+}
+.cl-tabs__tab:disabled,
+.cl-tabs__tab[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.cl-tabs__count {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--muted-bg);
+  color: var(--muted-fg);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+.cl-tabs__tab--active .cl-tabs__count { background: var(--ice-bg); color: var(--ice-fg); }
+.cl-tabs__panel:focus-visible { outline: 2px solid var(--ice); outline-offset: 4px; border-radius: var(--radius-sm); }
+
+/* ----- Card ----- */
+.cl-card {
+  display: block;
+  box-sizing: border-box;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  padding: 14px 16px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.cl-card__title { font-size: 13.5px; font-weight: 600; color: var(--fg-bright); margin-bottom: 6px; }
+.cl-card--interactive {
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+.cl-card--interactive:hover {
+  background: var(--panel-2);
+  border-color: var(--border-control);
+  box-shadow: var(--shadow-sm);
+}
+.cl-card--interactive:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.cl-card--selected { border-color: var(--ice); box-shadow: inset 0 0 0 1px var(--ice); }
+
+/* No motion when the OS asks for less. */
+@media (prefers-reduced-motion: reduce) {
+  .cl-modal,
+  .cl-drawer,
+  .cl-toast,
+  .cl-btn__spinner { animation: none; }
+  .cl-card--interactive { transition: none; }
+  /* As specific as the drawer rules, which have `:not(.cl-appshell--bp)`. */
+  .cl-appshell.cl-appshell .cl-appshell__navbar.cl-appshell__navbar,
+  .cl-appshell.cl-appshell.cl-appshell--nav-open .cl-appshell__navbar.cl-appshell__navbar { transition: none; }
+}
+
+/* ============================================================
+   Layer 2 — data-display widgets (generic)
+   ============================================================ */
+
+/* Meter — freshness/progress bar (fill width + color set inline) */
+.cl-meter { height: 6px; background: var(--inset); border-radius: 3px; }
+.cl-meter__fill { height: 6px; border-radius: 3px; }
+/* Indeterminate: work of unknown length. A short bar sweeps across. */
+.cl-meter--indeterminate { position: relative; overflow: hidden; }
+.cl-meter--indeterminate .cl-meter__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  animation: cl-sweep 1.1s ease-in-out infinite;
+}
+@keyframes cl-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+/* With less motion, a still bar at half opacity says "working". */
+@media (prefers-reduced-motion: reduce) {
+  .cl-meter--indeterminate .cl-meter__fill { animation: none; width: 100%; opacity: 0.5; }
+}
+
+/* Banner — tinted callout (accent via --banner-color) */
+.cl-banner {
+  background: color-mix(in srgb, var(--banner-color, var(--gold)) 11%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--banner-color, var(--gold)) 33%, transparent);
+  border-radius: 9px;
+  padding: 10px 14px;
+  display: flex;
+  gap: 10px;
+}
+.cl-banner__icon { color: var(--banner-color, var(--gold)); }
+.cl-banner__text { font-size: 12.5px; color: var(--fg-2); }
+
+
+/* ============================================================
+   Data components (see data.rs)
+   ============================================================ */
+
+/* The icon copy button is a little smaller than an ActionIcon. */
+.cl-action-icon.cl-copy { width: 28px; height: 28px; border-radius: 6px; }
+
+/* ----- StatTile ----- */
+.cl-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 13px 15px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+.cl-stat__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cl-stat__value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--stat-color, var(--fg-bright));
+  overflow-wrap: anywhere;
+}
+/* `text=true`: a value that is text (a name, "just now"). A smaller size, on
+   one line, cut with an ellipsis (AURORA-T-0008 item 3). */
+.cl-stat__value--text { font-size: var(--fs-xl); overflow-wrap: normal; min-width: 0; }
+.cl-stat__value--text .cl-stat__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-stat__unit { font-size: 12px; font-weight: 500; color: var(--muted); }
+.cl-stat__foot { display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+/* A long sub line or delta wraps inside the tile, even a long word
+   (AURORA-T-0007 item 7). */
+.cl-stat__sub, .cl-stat__delta { min-width: 0; overflow-wrap: anywhere; }
+.cl-stat__delta { color: var(--muted); font-weight: 600; }
+.cl-stat__spark { margin-top: auto; padding-top: 6px; color: var(--stat-color, var(--ice)); }
+
+/* ----- Sparkline ----- */
+.cl-spark { display: block; overflow: visible; }
+.cl-spark__area { fill-opacity: 0.14; }
+
+/* ----- SegmentedBar ----- */
+.cl-segbar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cl-segbar__track {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  background: var(--inset);
+  border-radius: 4px;
+}
+.cl-segbar__part { display: block; min-width: 3px; height: 100%; }
+.cl-segbar__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--fg-2); }
+.cl-segbar__key { display: inline-flex; align-items: center; gap: 6px; }
+.cl-segbar__swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.cl-segbar__count { font-family: var(--font-mono); color: var(--muted); }
+
+/* ----- DetailList + KeyValue ----- */
+.cl-kvlist { margin: 0; display: flex; flex-direction: column; }
+.cl-kv {
+  display: grid;
+  grid-template-columns: var(--kv-label-w, 140px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 7px 0;
+}
+.cl-kvlist--dividers .cl-kv { border-bottom: 1px solid var(--border-soft); }
+.cl-kvlist--dividers .cl-kv:last-child { border-bottom: none; }
+.cl-kv__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.cl-kv__value { margin: 0; font-size: 13px; color: var(--fg); min-width: 0; overflow-wrap: anywhere; }
+.cl-kvlist--mono .cl-kv__value,
+.cl-kv__value.cl-mono { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cl-kvlist--stacked { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 20px; }
+.cl-kvlist--stacked .cl-kv { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 0; border-bottom: none; }
+
+/* ----- SectionLabel ----- */
+.cl-section-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 10px; }
+.cl-section-label:not(:first-child) { margin-top: 20px; }
+.cl-section-label--divider { padding-bottom: 8px; border-bottom: 1px solid var(--border-soft); }
+.cl-section-label__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cl-section-label__count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--muted-bg);
+  color: var(--muted-fg);
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+.cl-section-label__action { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+
+/* ----- CodeBlock + LogView ----- */
+.cl-codeblock,
+.cl-log { position: relative; min-width: 0; }
+.cl-codeblock__pre,
+.cl-log__scroll {
+  margin: 0;
+  overflow: auto;
+  background: var(--inset);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fg);
+}
+.cl-codeblock__pre { padding: 11px 44px 11px 13px; white-space: pre; tab-size: 2; }
+.cl-codeblock--wrap .cl-codeblock__pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cl-codeblock__pre:focus-visible,
+.cl-log__scroll:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.cl-codeblock__tools { position: absolute; top: 6px; right: 6px; z-index: 1; }
+.cl-codeblock__tools .cl-copy { background: var(--inset); }
+.cl-codeblock__tools .cl-copy:hover { background: var(--control-hover); }
+.cl-log__scroll { padding: 8px 44px 8px 13px; }
+.cl-log__line { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; }
+.cl-log__time { flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
+.cl-log__level { flex: none; min-width: 9ch; justify-content: center; font-size: 10.5px; padding: 0 7px; box-sizing: border-box; }
+.cl-log__text { color: var(--fg-2); min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cl-log__empty { color: var(--muted); font-family: var(--font-sans); padding: 6px 0; }
+.cl-log__jump {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--border-control);
+  background: var(--control);
+  color: var(--fg);
+  font-size: 11.5px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.cl-log__jump:hover { background: var(--control-hover); }
+.cl-log__jump:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+
+/* ----- FeedList + FeedRow ----- */
+.cl-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cl-feed__item { border-bottom: 1px solid var(--border-soft); }
+.cl-feed__item:last-child { border-bottom: none; }
+.cl-feed__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: none;
+  border: none;
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  text-decoration: none;
+}
+.cl-feed__row--link { cursor: pointer; }
+.cl-feed__row--link:hover { background: var(--control-hover); color: var(--fg); }
+.cl-feed__row--link:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+.cl-feed__time { flex: none; width: 64px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cl-feed__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.cl-feed__dot--none { background: none; }
+.cl-feed__subject { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 12px; color: var(--fg); }
+.cl-feed__actor { flex: none; font-size: 12px; color: var(--muted); }
+.cl-feed__status { flex: none; }
+.cl-feed__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a small screen the text goes to its own line, under the subject. */
+@media (max-width: 560px) {
+  .cl-feed__row { flex-wrap: wrap; row-gap: 3px; }
+  .cl-feed__subject { flex: 1; max-width: none; }
+  .cl-feed__text { flex-basis: 100%; padding-left: 92px; box-sizing: border-box; white-space: normal; }
+  /* A row with no time slot: the text lines up after the dot. */
+  .cl-feed__row--no-time .cl-feed__text { padding-left: 18px; }
+}
+
+/* ----- Pagination ----- */
+.cl-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 8px 0; }
+.cl-pager__range { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.cl-pager__controls { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.cl-pager__size { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+.cl-pager__size-label { font-size: 12px; color: var(--muted); }
+.cl-input.cl-pager__select { height: var(--h-xs); width: auto; padding-left: 10px; font-size: var(--fs-xs); }
+
+/* ----- RelativeTime ----- */
+.cl-reltime { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ----- LiveIndicator ----- */
+.cl-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.cl-live__dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: currentColor; }
+.cl-live--live { background: var(--ok-bg); color: var(--ok-fg); }
+.cl-live--connecting { background: var(--gold-bg); color: var(--gold-fg); }
+.cl-live--offline { background: var(--muted-bg); color: var(--muted-fg); }
+.cl-live--live .cl-live__dot { background: var(--ok); animation: cl-live-pulse 1.6s ease-out infinite; }
+.cl-live--connecting .cl-live__dot { background: var(--gold); }
+.cl-live--offline .cl-live__dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.cl-live--compact { padding: 3px; background: none; }
+@keyframes cl-live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); }
+  70% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 0%, transparent); }
+}
+
+/* ----- SecretReveal ----- */
+.cl-secret { display: flex; flex-direction: column; gap: 12px; }
+.cl-secret__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--gold-bg);
+  color: var(--gold-fg);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.cl-secret__warning .cl-icon { margin-top: 1px; }
+.cl-secret__label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.cl-secret__box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 8px 10px 12px;
+  background: var(--inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+.cl-secret__value {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--fg-bright);
+  word-break: break-all;
+  user-select: all;
+  padding-top: 3px;
+}
+.cl-secret__actions { display: flex; justify-content: flex-end; }
+
+/* ----- CenterScreen + AuthCard ----- */
+.cl-center-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background: var(--bg);
+}
+.cl-center-screen--contained { min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.cl-auth-card {
+  width: min(380px, 100%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 26px 26px 22px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+}
+.cl-auth-card__brand { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.cl-auth-card__title { margin: 0; font-size: 19px; font-weight: 600; color: var(--fg-bright); }
+.cl-auth-card__sub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.cl-auth-card__body { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.cl-auth-card__body > .cl-btn { width: 100%; }
+.cl-auth-card__footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft); font-size: 12px; color: var(--muted); }
+
+/* No motion when the OS asks for less. */
+@media (prefers-reduced-motion: reduce) {
+  .cl-live--live .cl-live__dot { animation: none; }
+  .cl-tooltip__label,
+  .cl-tooltip:hover .cl-tooltip__label { transition: none; }
+}
+
+/*
+ *  Copyright 2025-2026 Colliery Software
+ *  SPDX-License-Identifier: Apache-2.0
+ *
+ *  Aurora graph (`Dag`, `DagLegend`, and `Graph`, which wraps `Dag`).
+ *
+ *  Every colour is a token. A hue class (`cl-dag__hue--ok`) sets `--hue` and
+ *  `--hue-fg` for an edge, an arrowhead or a mark. A status class on a node
+ *  (`status-ok`) sets `--node-hue`, `--node-fg` and `--node-bg` from the
+ *  `--ok`, `--ok-fg` and `--ok-bg` tokens. The arrowheads are one marker per
+ *  edge style, with a hue class, so they follow the theme.
+ */
+
+/* ----- Hues ----- */
+.cl-dag__hue--neutral { --hue: var(--edge); --hue-fg: var(--muted); }
+.cl-dag__hue--ice { --hue: var(--ice); --hue-fg: var(--ice-fg); }
+.cl-dag__hue--teal { --hue: var(--teal); --hue-fg: var(--teal-fg); }
+.cl-dag__hue--violet { --hue: var(--violet); --hue-fg: var(--violet-fg); }
+.cl-dag__hue--gold { --hue: var(--gold); --hue-fg: var(--gold-fg); }
+.cl-dag__hue--ok { --hue: var(--ok); --hue-fg: var(--ok-fg); }
+.cl-dag__hue--bad { --hue: var(--bad); --hue-fg: var(--bad-fg); }
+.cl-dag__hue--skip { --hue: var(--skip); --hue-fg: var(--skip-fg); }
+.cl-dag__hue--muted { --hue: var(--muted); --hue-fg: var(--muted-fg); }
+
+/* ----- Frame ----- */
+.cl-dag-wrap { max-width: 100%; }
+.cl-dag-wrap--scroll { overflow: auto; }
+.cl-dag { display: block; max-width: 100%; height: auto; font-family: var(--font-sans); }
+.cl-dag-wrap--scroll .cl-dag { max-width: none; }
+
+.cl-dag__header {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ----- Lanes (containment) ----- */
+.cl-dag__lane { fill: var(--panel-2); stroke: var(--border); }
+.cl-dag__lane-label { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+
+/* ----- Edges ----- */
+.cl-dag__edge {
+  fill: none;
+  stroke: var(--hue, var(--edge));
+  stroke-width: 1.5;
+  transition: opacity 0.12s, stroke-width 0.12s;
+}
+.cl-dag__edge--dashed { stroke-dasharray: 5 4; }
+.cl-dag__edge--hot { stroke-width: 2.75; }
+.cl-dag__arrowhead { fill: var(--hue, var(--edge)); stroke: none; }
+
+/* ----- Nodes ----- */
+.cl-dag__node {
+  --node-hue: var(--border-control);
+  --node-fg: var(--muted);
+  --node-bg: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.12s;
+}
+.cl-dag__node.status-ice { --node-hue: var(--ice); --node-fg: var(--ice-fg); --node-bg: var(--ice-bg); }
+.cl-dag__node.status-teal { --node-hue: var(--teal); --node-fg: var(--teal-fg); --node-bg: var(--teal-bg); }
+.cl-dag__node.status-violet { --node-hue: var(--violet); --node-fg: var(--violet-fg); --node-bg: var(--violet-bg); }
+.cl-dag__node.status-gold { --node-hue: var(--gold); --node-fg: var(--gold-fg); --node-bg: var(--gold-bg); }
+.cl-dag__node.status-ok { --node-hue: var(--ok); --node-fg: var(--ok-fg); --node-bg: var(--ok-bg); }
+.cl-dag__node.status-bad { --node-hue: var(--bad); --node-fg: var(--bad-fg); --node-bg: var(--bad-bg); }
+.cl-dag__node.status-skip { --node-hue: var(--skip); --node-fg: var(--skip-fg); --node-bg: var(--skip-bg); }
+.cl-dag__node.status-muted { --node-hue: var(--muted); --node-fg: var(--muted-fg); --node-bg: var(--muted-bg); }
+
+.cl-dag__box { fill: var(--panel); stroke: var(--node-hue); stroke-width: 1.5; transition: stroke-width 0.12s; }
+.cl-dag__tint { fill: var(--node-bg); pointer-events: none; }
+.cl-dag__ring { fill: none; stroke: none; stroke-width: 2; pointer-events: none; }
+
+.cl-dag__node--hot .cl-dag__box { stroke-width: 2.5; }
+.cl-dag__node--current .cl-dag__box { stroke-width: 3; }
+.cl-dag__node:focus-visible .cl-dag__ring { stroke: var(--fg-2); stroke-dasharray: 4 3; }
+.cl-dag__node--selected .cl-dag__ring { stroke: var(--ice); stroke-dasharray: none; stroke-width: 2.5; }
+.cl-dag__node--selected:focus-visible .cl-dag__ring { stroke-width: 3.5; }
+
+/* Archived: drawn, so the paths through it stay, but it reads as put away. */
+.cl-dag__node--archived .cl-dag__box { fill: var(--inset); stroke-dasharray: 5 3; }
+.cl-dag__node--archived .cl-dag__tint { fill: transparent; }
+.cl-dag__node--archived .cl-dag__label { fill: var(--muted); }
+
+.cl-dag__label,
+.cl-dag__sublabel,
+.cl-dag__detail,
+.cl-dag__mark { pointer-events: none; }
+.cl-dag__label { fill: var(--fg); font-size: 12.5px; font-weight: 500; }
+.cl-dag__sublabel { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+.cl-dag__detail { fill: var(--node-fg); font-size: 10.5px; }
+.cl-dag__mark { fill: var(--hue-fg, var(--muted)); font-size: 10px; font-weight: 600; text-anchor: end; }
+
+/* ----- "+N" badge ----- */
+.cl-dag__more { cursor: pointer; outline: none; }
+.cl-dag__more circle { fill: var(--panel-2); stroke: var(--border-control); }
+.cl-dag__more text { fill: var(--fg-bright); font-size: 10px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+.cl-dag__more:hover circle,
+.cl-dag__more:focus-visible circle { stroke: var(--ice); stroke-width: 2; }
+
+/* ----- Hover / keyboard focus: the node, its edges, its neighbours ----- */
+.cl-dag--hovering .cl-dag__edge:not(.cl-dag__edge--hot) { opacity: 0.18; }
+.cl-dag--hovering .cl-dag__node:not(.cl-dag__node--hot):not(.cl-dag__node--near) { opacity: 0.45; }
+/* The "+N" badge dims with its node (AURORA-T-0007 item 17). */
+.cl-dag--hovering .cl-dag__node:not(.cl-dag__node--hot):not(.cl-dag__node--near) + .cl-dag__more { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-dag .cl-pulse { animation: none; }
+  .cl-dag__edge, .cl-dag__node, .cl-dag__box { transition: none; }
+}
+
+/* ----- Legend ----- */
+.cl-dag-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: var(--space-xs);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.cl-dag-legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.cl-dag-legend__sample { flex: none; }
+
+/* Aurora as a theme of the shell: the shell's colour roles, set to Aurora's
+ * tokens. `themes/aurora.css` is Aurora's own stylesheet followed by this
+ * file; the shell puts it on the page after its own stylesheet and before the
+ * brand stylesheet (`brand.theme`).
+ *
+ * The roles follow Aurora's light and dark, and Aurora follows `data-theme`
+ * on `<html>`, so the frame follows the shell's light, dark and system
+ * switch, and each module is sent the colours it resolves to. */
+
+:root {
+  --hlin-surface: var(--bg);
+  --hlin-raised: var(--panel);
+  --hlin-border: var(--border);
+
+  --hlin-text: var(--fg);
+  --hlin-dim: var(--muted);
+  --hlin-faint: var(--faint);
+
+  --hlin-accent: var(--ice);
+  --hlin-on-accent: var(--on-accent);
+
+  --hlin-good: var(--ok);
+  --hlin-warn: var(--gold);
+  --hlin-bad: var(--bad);
+}
+
+/* The shell's frame inherits nothing from a page, so the type is set here,
+ * or the chrome is not Aurora. */
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+}

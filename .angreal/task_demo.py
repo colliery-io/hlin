@@ -30,15 +30,16 @@ REGISTRY = os.path.join(STATE, "processes.json")
 #: against a release build (e2e/tests/performance.spec.js).
 BUILD = os.path.join(STATE, "build.json")
 LOGS = os.path.join(STATE, "logs")
-#: The shell configurations in this repository. Each names a frontend, which is
-#: how the demo chooses a design system: a front end is a binary that picked a
-#: pack, and the shell serves whichever one it is pointed at.
+#: The shell configurations in this repository. Each runs the one front end
+#: (`crates/hlin-frontend`); a theme and a brand are files a configuration
+#: names (`[brand] theme`, `[brand] stylesheet`), not a different build
+#: (HLIN-A-0017, point 7).
 CONFIGS = {
     "demo": "demo/hlin.toml",
+    # The demo in the Aurora theme, from themes/aurora.css.
     "aurora": "demo/hlin-aurora.toml",
     # The Aurora demo, white-labelled from demo/brand/ (COLLIERY-I-0609).
     "brand": "demo/hlin-brand.toml",
-    "gallery": "demo/hlin-gallery.toml",
     # The demo with an operator's own shell at `/`, from demo/shell.json
     # (HLIN-T-0115).
     "shell": "demo/hlin-shell.toml",
@@ -245,23 +246,8 @@ def _get(path, timeout=5):
         return 0, str(error)
 
 
-def _frontend_of(config):
-    """Which front end a shell configuration points at.
-
-    Read from the file rather than passed alongside it, so `up` cannot build one
-    front end and serve another. A configuration that names none gets the
-    default, which is what the shell itself does.
-    """
-    try:
-        with open(config) as handle:
-            for line in handle:
-                line = line.strip()
-                if line.startswith("frontend"):
-                    path = line.split("=", 1)[1].strip().strip('"')
-                    return os.path.basename(os.path.dirname(path))
-    except OSError:
-        pass
-    return "frontend-demo"
+#: The one front end, which every configuration runs.
+FRONTEND = os.path.join(cwd, "crates", "hlin-frontend")
 
 
 def _database_listening():
@@ -508,7 +494,7 @@ def _wasm_opt_ready():
     long="with",
     takes_value=True,
     help=(
-        "which shell configuration to run: demo, aurora, brand, gallery, shell, live, collab, twenty, "
+        "which shell configuration to run: demo, aurora, brand, shell, live, collab, twenty, "
         "or twenty-compose (the twenty in containers)"
     ),
 )
@@ -545,10 +531,6 @@ def demo_up(with_=None, release=False):
     if twenty:
         config = _write_twenty_config(config)
 
-    # Which front end to build is read from the configuration rather than
-    # guessed, so the one that gets built is the one that gets served.
-    frontend = _frontend_of(config)
-
     print("stopping anything already running", flush=True)
     _stop_everything(keep_database=True)
     os.makedirs(STATE, exist_ok=True)
@@ -573,8 +555,8 @@ def demo_up(with_=None, release=False):
         if _dex_up() != 0:
             return 1
 
-    print(f"building {frontend}", flush=True)
-    if subprocess.run(_trunk(), cwd=os.path.join(cwd, "examples", frontend)).returncode:
+    print("building the frontend", flush=True)
+    if subprocess.run(_trunk(), cwd=FRONTEND).returncode:
         print(
             "The frontend did not build.\n"
             "  cargo install trunk\n"

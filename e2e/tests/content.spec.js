@@ -92,11 +92,14 @@ test.describe('shell components on a surface', () => {
       timeout: 30_000,
     });
 
-    // The front end's own view.
-    await expect(item(page, 'view').locator('.demo-about')).toBeVisible();
+    // A view registered in code is gone (HLIN-A-0017): a surface that still
+    // names one loads, and says why the page is not shown.
+    for (const id of ['view', 'gone']) {
+      await expect(item(page, id).locator('.content-missing')).toHaveAttribute('data-cause', 'view-removed');
+    }
+    await expect(item(page, 'view').locator('.content-missing')).toContainText('about');
 
     // What cannot be opened says so.
-    await expect(item(page, 'gone').locator('.content-missing')).toHaveAttribute('data-cause', 'no-such-view');
     await expect(item(page, 'itself').locator('.content-missing')).toHaveAttribute('data-cause', 'cycle');
     await expect(item(page, 'empty').locator('.content-missing')).toHaveAttribute('data-cause', 'nothing-chosen');
 

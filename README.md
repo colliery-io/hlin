@@ -84,9 +84,9 @@ A panel may instead declare a view kind and a data endpoint returning a typed en
 
 Shell-level controls, notably time range, drive every panel and module that declares the corresponding parameter, whoever drew it.
 
-### Views
+### One front end
 
-The view registry for shell-drawn panels lives in a companion crate beside the design system, so the component library stays free of Hlin's vocabulary.
+The shell team writes no code. One front end ships in the image; an operator changes its brand, its theme and the shell at `/` with configuration only (decision HLIN-A-0017).
 
 ### Customization
 
@@ -125,6 +125,7 @@ crates/
   hlin-platform         the server side of a platform: manifest, module files,
                         token check, idempotency, event stream (axum)
   hlin-ui               the shell's page: composition, module frames, placeholders
+  hlin-frontend         the one front end: it mounts hlin-ui, and takes no props
   hlin-sample-platform  the reference platform a real one is copied from
   hlin-bridge           the messages between the shell's page and a module
   hlin-module           the SDK a Leptos module is built with
@@ -134,19 +135,14 @@ crates/
                         its own UI and its module, and the three crates
                         they share (hlin-widget-support, -module, -ui)
 
-examples/
-  frontend-demo         hlin-ui with no theme
-  frontend-aurora       hlin-ui with the Aurora theme
-  frontend-gallery      both themes in one binary, chosen from the address
-
 templates/
   panel                 a platform of one panel, for `angreal init`: a server
                         on hlin-platform and a module drawn with Aurora
 ```
 
 The shell draws no platform data (decision HLIN-A-0017): each panel is a
-platform's module. A front end is a binary that mounts `hlin-ui` with a theme
-stylesheet or none, which is why the first two differ by one line.
+platform's module. One front end ships in the image. An operator changes how
+it looks with configuration only (`[brand] theme` and `[brand] stylesheet`).
 
 Dependency direction is `hlin` → `hlin-stream` → `hlin-manifest`. The contract
 crate depends on nothing else in the workspace.
@@ -404,7 +400,8 @@ no rebuild:
 name = "Acme Operations"                  # the bar, the browser tab, the messages
 logo = "/etc/hlin-brand/logo.svg"         # svg, png, jpg or webp, beside the name
 favicon = "/etc/hlin-brand/favicon.png"   # ico, png or svg
-stylesheet = "/etc/hlin-brand/brand.css"  # put on the page after the design pack's
+theme = "/usr/share/hlin/themes/aurora.css"  # the colours; the image ships this one
+stylesheet = "/etc/hlin-brand/brand.css"  # put on the page after the theme
 ```
 
 Every setting is optional; with none, the page is Hlin. The shell serves the
@@ -413,8 +410,8 @@ before anybody signs in. It refuses to start on a file it cannot read, of the
 wrong type, or over 1 MiB, and reads each one again on every request, so a
 replaced file is served without a restart.
 
-The stylesheet is how colours change. It comes after the design pack's, so it
-can set the chrome's roles, which every pack fills:
+The theme and the stylesheet are how colours change. The stylesheet comes after
+the theme, so it can set the chrome's roles, which every theme fills:
 
 ```css
 :root {
@@ -423,7 +420,7 @@ can set the chrome's roles, which every pack fills:
 }
 ```
 
-or the pack's own tokens, which reach further: under Aurora, `--ice` is the
+or the theme's own tokens, which reach further: under Aurora, `--ice` is the
 accent in its components as well as in the chrome, and
 `light-dark(<light>, <dark>)` keeps both of its themes
 (`demo/brand/brand.css` does this). A module in its frame follows either
@@ -450,36 +447,20 @@ provider's to style, and the names of the binary, the image and the crates.
 
 The shell draws no platform data: each panel is the platform's module. The
 shell's own chrome takes its colours from the `--hlin-*` custom properties
-(see the reference of the shell's class names). The brand stylesheet can set
-them. A front end can also mount the app with a theme stylesheet:
+(see the reference of the shell's class names). A theme is a stylesheet that
+sets them, light and dark. Name it in `[brand] theme`; the shell serves it
+after its own stylesheet and before the brand stylesheet. You do not rebuild
+the front end (decision HLIN-A-0017). The image ships Aurora's theme:
 
-```rust
-use hlin_ui::app::App;
-use leptos::prelude::*;
-
-fn main() {
-    leptos::mount::mount_to_body(|| view! { <App theme=include_str!("theme.css") /> });
-}
+```toml
+[brand]
+theme = "/usr/share/hlin/themes/aurora.css"
 ```
 
-`trunk build --release` produces a `dist`. Put it in an image — a few megabytes
-on `busybox`, no Rust toolchain in it — and name that image:
-
-```dockerfile
-FROM busybox
-COPY dist /dist
-```
-
-```sh
-helm install hlin oci://ghcr.io/colliery-io/charts/hlin \
-  --set config.auth.strategy=anonymous \
-  --set config.frontendImage=ghcr.io/you/your-pack:1.0
-```
-
-An init container copies it over the front end the shell image was built with,
-so the shell stays upstream's: a fix to it is a tag bump rather than your
-rebuild. If you would rather have one image, `FROM ghcr.io/colliery-io/hlin`
-and `COPY dist /home/hlin/frontend` does the same thing.
+With the chart, set `config.brand.theme=aurora`, or a key in
+`config.brand.existingConfigMap` for a theme of your own. The bar has a light,
+dark and system switch; write the theme so that its colours follow
+`data-theme` on `<html>`, and every module follows the switch.
 
 Then point it at your platform — anything serving a manifest at
 `/.well-known/hlin.json`:
@@ -711,42 +692,9 @@ against the wrong stack.
 
 ### Seeing it in a real design system
 
-The demo pack exists so this repository can demonstrate itself while depending
-on nothing published. It is deliberately plain and is not a design system.
-
-`examples/frontend-aurora` is the same front end drawn by Colliery's Aurora,
-which is a real one — taken from crates.io like any other dependency, with its
-own `hlin` feature turned on. It adds one thing of Aurora's own: its Light /
-Dark / System switch, in the bar (`App`'s `bar` slot), and every module on the
-surface follows the choice:
-
-```bash
-angreal ui build --which frontend-aurora
-./target/debug/hlin serve --config demo/hlin-aurora.toml
-```
-
-The two binaries differ by one identifier. Choosing a design system is a
-dependency and a line; everything else is `hlin-ui`, which has no idea what is
-drawing its panels. Nothing in `crates/` mentions Aurora, and Aurora's own
-default build does not mention Hlin — the feature that makes it a pack is
-additive and off unless asked for:
-
-```toml
-colliery-io-aurora = { version = "0.6", features = ["hlin"] }
-```
-
-`examples/frontend-gallery` holds both and reads the pack from the address, so
-you can see the same surface drawn two ways without a rebuild:
-
-```bash
-angreal ui build --which frontend-gallery
-./target/debug/hlin serve --config demo/hlin-gallery.toml
-# then /s/{layout}?theme=aurora  and  /s/{layout}?theme=default
-```
-
-That one is a demonstration rather than a deployment pattern. Both design
-systems are compiled into the binary and the bundle is about a megabyte larger
-for it. It exists to show the seam is real; ship one pack.
+`angreal demo up --with aurora` runs the same front end with Aurora's theme
+(`themes/aurora.css`: Aurora's stylesheet and `themes/aurora-roles.css`),
+from configuration. Nothing is rebuilt to change the theme.
 
 ## Development
 

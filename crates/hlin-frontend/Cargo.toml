@@ -1,0 +1,26 @@
+[package]
+name = "hlin-frontend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Hlin's one front end: it mounts hlin-ui, and its look is configuration"
+publish = false
+
+[[bin]]
+name = "hlin-frontend"
+path = "src/main.rs"
+
+[dependencies]
+# The shell's page. It draws no platform data, and takes no props: the theme
+# and the brand are files the shell serves from its configuration.
+hlin-ui = { workspace = true }
+leptos = { workspace = true, features = ["csr"] }
+console_error_panic_hook = "0.1"
+
+[dev-dependencies]
+# Only to check that `themes/aurora.css` is this Aurora's stylesheet. Not its
+# `hlin` feature: that is a design pack, and the shell has none (HLIN-A-0017).
+colliery-io-aurora = "0.6.1"

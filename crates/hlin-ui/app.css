@@ -87,8 +87,9 @@ body {
 /* -- The bar ------------------------------------------------------------ */
 
 .bar {
-  /* Wraps rather than spilling off the page: a long brand name, a pack's own
-     controls and a signed-in name can outgrow one line on a laptop. */
+  /* Wraps rather than spilling off the page: a long brand name, the time
+     controls, a signed-in name and the scheme switch can outgrow one line on
+     a laptop. */
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
   padding: 10px 16px;
   background: var(--hlin-raised); border-bottom: 1px solid var(--hlin-border);
@@ -107,10 +108,21 @@ body {
 .bar .link { font-size: 12px; color: var(--hlin-good); }
 .bar .link.down { color: var(--hlin-bad); }
 .bar .viewer { font-size: 12px; color: var(--hlin-dim); white-space: nowrap; }
-/* The front end's own controls, drawn by its design system, not by this sheet. */
-/* At the right: on the bar's line when there is room, at the right of a
-   second line when the bar wraps. */
-.bar .extra { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* The light, dark and system switch (HLIN-A-0017). The last item of the
+   bar, after the spacer, so at the right of its line. The pressed button is
+   the choice. */
+.bar .scheme-switch {
+  display: flex;
+  border: 1px solid var(--hlin-border); border-radius: 4px; overflow: hidden;
+}
+.bar .scheme-switch button {
+  font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer;
+  background: var(--hlin-raised); color: var(--hlin-dim); border: 0;
+}
+.bar .scheme-switch button + button { border-left: 1px solid var(--hlin-border); }
+.bar .scheme-switch button[aria-pressed="true"] {
+  background: var(--hlin-accent); color: var(--hlin-on-accent);
+}
 
 .bar .mode {
   font: inherit; font-size: 12px; padding: 4px 12px; cursor: pointer;

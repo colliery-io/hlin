@@ -198,10 +198,15 @@ jobs:
             --set config.caBundle.key=corp.crt > /dev/null
           # Needs nothing else set, which is the claim: no provider, no proxy.
           helm template t charts/hlin --set config.auth.strategy=anonymous > /dev/null
-          # Somebody else's design pack, over the one the image was built with.
+          # A theme and a brand from configuration, with no front end image.
           helm template t charts/hlin \
             --set config.auth.strategy=anonymous \
-            --set config.frontendImage=ghcr.io/example/pack:1.0 > /dev/null
+            --set config.brand.theme=aurora > /dev/null
+          helm template t charts/hlin \
+            --set config.auth.strategy=anonymous \
+            --set config.brand.existingConfigMap=acme-brand \
+            --set config.brand.theme=theme.css \
+            --set config.brand.stylesheet=brand.css > /dev/null
 
       # And that the refusals refuse. A guard nobody tests is a guard that
       # stops guarding the first time somebody edits around it.
@@ -216,6 +221,9 @@ jobs:
               --set config.auth.trustedHeader.acknowledgeProxyRequired=true \
               --set config.caBundle.existingSecret=a \
               --set config.caBundle.existingConfigMap=b > /dev/null 2>&1 || (echo "should have refused two trust sources" && exit 1)
+          ! helm template t charts/hlin \
+              --set config.auth.strategy=anonymous \
+              --set config.brand.theme=theme.css > /dev/null 2>&1 || (echo "should have refused a theme key with no ConfigMap" && exit 1)
 
       - name: Sign in to the registry
         uses: docker/login-action@v3

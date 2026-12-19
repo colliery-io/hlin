@@ -91,14 +91,11 @@ One page, in its cells.
 |---|---|---|
 | `{ "surface": "<id>" }` | `/s/<id>` | A surface, with its own panels and items |
 | `{ "page": { "platform": "<id>", "path": "<path>" } }` | `/page/<platform>/<path>` | A platform's page, drawn by its module |
-| `{ "view": "<id>" }` | `/v/<id>` | A view that the front end registers in code |
 
-A front end registers views with `App`'s `views` property:
-
-```rust
-let views = hlin_ui::Views::new().with("about", || view! { <p>"About"</p> });
-view! { <App views=views /> }
-```
+A page is a surface or a platform's page (decision HLIN-A-0017). The shell has
+no views written in code. A surface that still has `{ "view": "<id>" }` loads,
+and its content component shows a placeholder with the reason
+(`view-removed`). Change that page to a surface or a platform's page.
 
 ## What a content component cannot show
 
@@ -111,7 +108,7 @@ reason. The page stays in the surface. The placeholder has `data-cause`:
 | `too-deep` | The surface would be more than two levels below the outermost |
 | `cycle` | The surface is already open around this one |
 | `no-such-page` | No platform offers this page with a module |
-| `no-such-view` | The front end does not register this view |
+| `view-removed` | The page is a view. The shell has no views written in code |
 | `unreachable` | The surface cannot be fetched: it is not there, or not yours to see |
 
 ## Who may see a surface

@@ -1,10 +1,11 @@
 /* Aurora as a theme of the shell: the shell's colour roles, set to Aurora's
- * tokens. The front end puts it on the page after Aurora's own stylesheet,
- * which defines the tokens, and before the brand stylesheet.
+ * tokens. `themes/aurora.css` is Aurora's own stylesheet followed by this
+ * file; the shell puts it on the page after its own stylesheet and before the
+ * brand stylesheet (`brand.theme`).
  *
- * The roles follow Aurora's light and dark, so the frame follows Aurora's
- * Light / Dark / System switch, and each module is sent the colours it
- * resolves to. */
+ * The roles follow Aurora's light and dark, and Aurora follows `data-theme`
+ * on `<html>`, so the frame follows the shell's light, dark and system
+ * switch, and each module is sent the colours it resolves to. */
 
 :root {
   --hlin-surface: var(--bg);
