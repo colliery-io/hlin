@@ -270,11 +270,8 @@ fn the_items_panel_is_drawn_by_the_platforms_module_and_nothing_else() {
         hlin_manifest::path::falls_under(module::ASSETS, &ui.entry),
         "the shell serves only what is under the assets prefix"
     );
-    // HLIN-A-0017: the shell draws no platform data, so there is nothing to
-    // fall back to.
-    assert_eq!(panel.kind, None);
-    assert_eq!(panel.envelope, None);
-    assert_eq!(panel.data, None);
+    // HLIN-A-0017: a panel is its module, and declares nothing else.
+    assert!(panel.extra.is_empty());
 }
 
 #[tokio::test]
@@ -325,12 +322,14 @@ async fn the_modules_files_are_served_to_anyone_and_nothing_else_under_the_prefi
 }
 
 #[test]
-fn the_items_panel_is_pushed_with_a_list_picker() {
+fn the_items_panel_has_a_list_picker_and_the_platform_a_stream() {
     let document = manifest::build(PLATFORM);
     let panel = document.panel(changes::ITEMS).expect("the panel");
 
-    assert!(panel.pushed, "a list changes when somebody changes it");
-    assert!(document.events.is_some(), "pushed needs a stream");
+    assert!(
+        document.events.is_some(),
+        "a list changes when somebody changes it, and the stream says so"
+    );
 
     let select = panel
         .params
@@ -903,10 +902,7 @@ async fn the_list_picker_offers_the_viewers_lists_as_options() {
     let platform = Platform::new();
     let answer = platform.get(&alice(), "/api/hlin/lists").await;
     let bytes = serde_json::to_vec(&answer.body).expect("serialises");
-    let Envelope::Options(options) = parse_envelope(&bytes, "options.v1").expect("options.v1")
-    else {
-        panic!("options");
-    };
+    let Envelope::Options(options) = parse_envelope(&bytes, "options.v1").expect("options.v1");
     let values: Vec<&str> = options.options.iter().map(|o| o.value.as_str()).collect();
     assert_eq!(values, vec!["team"]);
 }

@@ -178,7 +178,6 @@ pub fn widget() -> Widget {
         icon: "heart-pulse",
         title: "Service status",
         description: "One service's health, as a light",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

@@ -389,10 +389,6 @@ pub struct PanelInstanceDocument {
     /// The panel's key in that platform's manifest.
     pub panel_key: String,
 
-    /// The kind the viewer chose, where it differs from the manifest default.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind_override: Option<String>,
-
     /// The title the viewer chose.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_override: Option<String>,
@@ -418,7 +414,6 @@ impl PanelInstanceDocument {
             id: None,
             platform_id: platform_id.into(),
             panel_key: panel_key.into(),
-            kind_override: None,
             title_override: None,
             selections: BTreeMap::new(),
             position: position.clamped(),
@@ -562,47 +557,10 @@ pub struct CatalogPanel {
     /// What it is for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// The platform's default rendering. Absent for a panel drawn only by its
-    /// platform's module, which the shell has nothing to draw with.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<String>,
-    /// The module that draws this panel, where its platform ships one.
-    ///
-    /// A panel with both this and `kind` is drawn by its module and falls back
-    /// to the shell's drawing when the module is unavailable; a panel with
-    /// only this is its module or nothing.
+    /// The module that draws this panel. A panel is always its platform's
+    /// module (HLIN-A-0017), so the shell offers no panel without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ui: Option<CatalogUi>,
-    /// How often this panel's platform says its data is worth refetching.
-    ///
-    /// Absent for the many panels content with the shell's own interval.
-    /// Carried because a caller cannot otherwise tell how live a panel is: the
-    /// shell's configured cadence is a default and a floor, not what any
-    /// particular panel gets (decision HLIN-A-0009).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refresh_ms: Option<u64>,
-
-    /// A design-system component the platform asked for by name.
-    ///
-    /// Never interpreted by the shell or the frontend: it is forwarded to
-    /// whichever design pack is mounted, which draws it or declines. Absent for
-    /// the overwhelming majority of panels, which want the vocabulary.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub component: Option<String>,
-
-    /// That this panel's platform reports when its data changes.
-    ///
-    /// Carried for the same reason `refresh_ms` is: how live a panel is cannot
-    /// be read off the shell's own settings, and this is now half the answer
-    /// (specification HLIN-S-0006). A pushed panel is polled at a relaxed
-    /// interval and refetched on notice, so its cadence hint stops describing
-    /// how often it actually arrives.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub pushed: bool,
-
-    /// What its data endpoint returns. Absent exactly when `kind` is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub envelope: Option<String>,
     /// The controls it responds to, by vocabulary name.
     #[serde(default)]
     pub params: Vec<String>,
@@ -614,9 +572,6 @@ pub struct CatalogPanel {
     /// choice.
     #[serde(default)]
     pub controls: Vec<PanelControl>,
-    /// Every kind that can draw this envelope, so a viewer can switch.
-    #[serde(default)]
-    pub available_kinds: Vec<String>,
     /// Whether it is on its way out.
     #[serde(default)]
     pub deprecated: bool,
@@ -852,13 +807,33 @@ mod tests {
             "id": "p1",
             "platform_id": "orders",
             "panel_key": "queue-depth",
-            "kind_override": "gauge",
             "selections": { "region": ["eu"] },
             "position": { "x": 0, "y": 0, "w": 4, "h": 3 }
         }));
         let panel = item.as_panel().expect("a panel");
         assert_eq!(panel.reference(), "orders/queue-depth");
         assert_eq!(item.type_name(), "panel");
+    }
+
+    #[test]
+    fn an_old_panel_item_with_a_chosen_kind_still_loads() {
+        // A layout keeps no chosen kind (HLIN-A-0017). One saved before keeps
+        // loading, and the kind is dropped when it is written back.
+        let item: LayoutItem = serde_json::from_value(serde_json::json!({
+            "type": "panel",
+            "id": "p1",
+            "platform_id": "orders",
+            "panel_key": "queue-depth",
+            "kind_override": "gauge",
+            "position": { "x": 0, "y": 0, "w": 4, "h": 3 }
+        }))
+        .expect("an old item reads");
+        assert_eq!(
+            item.as_panel().expect("a panel").reference(),
+            "orders/queue-depth"
+        );
+        let written = serde_json::to_value(&item).expect("it writes");
+        assert!(written.get("kind_override").is_none(), "{written}");
     }
 
     #[test]

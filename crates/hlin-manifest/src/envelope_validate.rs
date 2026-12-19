@@ -1,40 +1,19 @@
-//! Checking an envelope document against what the panel promised.
+//! Checking an `options.v1` document.
 //!
 //! Two things are checked here that parsing alone cannot: that the document is
-//! the type the panel's manifest declared, and that it is within the limits the
-//! vocabulary sets.
-//!
-//! Over-limit documents are rejected rather than truncated. Truncation would
-//! make a panel lie: a chart drawn from the first five thousand of fifty
-//! thousand points looks like a complete chart, and nothing on screen would say
-//! otherwise. The `step` hint on `time_range` exists so a platform can be asked
-//! to downsample instead (HLIN-S-0002 REQ-3.1).
+//! the type the caller expected, and that it is within its limits. An
+//! over-limit document is refused, not cut short: a list that silently loses
+//! its tail looks complete.
 
 use std::collections::BTreeSet;
 use std::fmt;
 
-use crate::envelope::{
-    Envelope, MAX_DOCUMENT_BYTES, OPTIONS_V1, Options, RECORDS_V1, Records, SCALAR_V1, SERIES_V1,
-    STATUS_V1, Series, Status,
-};
+use crate::envelope::{Envelope, MAX_DOCUMENT_BYTES, Options};
 
-/// The most series one `series.v1` document may carry.
-pub const MAX_SERIES: usize = 20;
-/// The most points one series may carry.
-pub const MAX_POINTS_PER_SERIES: usize = 5_000;
-/// The most columns one `records.v1` document may declare.
-pub const MAX_COLUMNS: usize = 50;
-/// The most rows one `records.v1` document may carry.
-pub const MAX_ROWS: usize = 1_000;
-/// The most constituent parts one `status.v1` document may list.
-pub const MAX_STATUS_ITEMS: usize = 200;
 /// The most choices one `options.v1` document may offer.
 pub const MAX_OPTIONS: usize = 500;
 
-/// Why an envelope document cannot be used.
-///
-/// Every variant renders the panel unavailable (malformed). None of them is a
-/// shell error.
+/// Why an envelope document cannot be used. None of these is a shell error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EnvelopeDefect {
     /// The document was larger than the shell will read.
@@ -54,11 +33,11 @@ pub enum EnvelopeDefect {
         /// The name it declared.
         declared: String,
     },
-    /// The document is a different type from the one the panel promised.
+    /// The document is a different type from the one expected.
     Mismatch {
-        /// What the manifest said the endpoint returns.
+        /// What the caller expected.
         promised: String,
-        /// What the endpoint actually returned.
+        /// What the endpoint returned.
         returned: String,
     },
     /// A collection was over its limit.
@@ -70,23 +49,12 @@ pub enum EnvelopeDefect {
         /// The most there may be.
         limit: usize,
     },
-    /// A collection that must not be empty was.
-    Empty {
-        /// Which collection.
-        collection: &'static str,
-    },
     /// A name that must be unique was used twice.
     Duplicate {
         /// What kind of name.
         collection: &'static str,
         /// The repeated name.
         name: String,
-    },
-    /// A series' points were not in ascending time order, so the shell cannot
-    /// tell a gap from a reordering.
-    UnorderedPoints {
-        /// The series in question.
-        series: String,
     },
 }
 
@@ -108,30 +76,23 @@ impl fmt::Display for EnvelopeDefect {
             }
             Self::Mismatch { promised, returned } => write!(
                 formatter,
-                "panel promised `{promised}` but the endpoint returned `{returned}`"
+                "expected `{promised}` but the endpoint returned `{returned}`"
             ),
             Self::OverLimit {
                 collection,
                 count,
                 limit,
             } => write!(formatter, "{count} {collection}, over the limit of {limit}"),
-            Self::Empty { collection } => write!(formatter, "{collection} is empty"),
             Self::Duplicate { collection, name } => {
                 write!(formatter, "{collection} `{name}` appears more than once")
-            }
-            Self::UnorderedPoints { series } => {
-                write!(
-                    formatter,
-                    "series `{series}` is not in ascending time order"
-                )
             }
         }
     }
 }
 
-/// Read an envelope document and check it against what the panel promised.
+/// Read an envelope document and check it against the name the caller expects.
 ///
-/// `promised` is the envelope name from the panel's manifest declaration. The
+/// `promised` is the envelope name expected, today always `options.v1`. The
 /// document's own `envelope` field must agree with it.
 pub fn parse_envelope(bytes: &[u8], promised: &str) -> Result<Envelope, EnvelopeDefect> {
     if bytes.len() > MAX_DOCUMENT_BYTES {
@@ -164,12 +125,11 @@ pub fn parse_envelope(bytes: &[u8], promised: &str) -> Result<Envelope, Envelope
     Ok(envelope)
 }
 
-/// The envelope name a document declares for itself, before it is parsed as one.
+/// The envelope name a document declares, read before it is parsed as one, so
+/// a document of the wrong type is reported as a mismatch.
 ///
-/// Read separately so that a document of the wrong type is reported as a
-/// mismatch rather than as unreadable: "you promised a series and sent a table"
-/// is a far more useful thing to tell an operator than a deserialisation error
-/// about an unknown variant.
+/// A retired name (`series.v1` and the others) is unknown here, as any other
+/// name the shell does not know.
 fn declared_name(bytes: &[u8]) -> Result<String, EnvelopeDefect> {
     let document: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|error| EnvelopeDefect::Unreadable {
@@ -192,86 +152,21 @@ fn declared_name(bytes: &[u8]) -> Result<String, EnvelopeDefect> {
     }
 }
 
-/// Check a parsed envelope against the vocabulary's limits.
+/// Check a parsed envelope against its limits.
 pub fn validate(envelope: &Envelope) -> Result<(), EnvelopeDefect> {
     match envelope {
-        Envelope::Scalar(_) => Ok(()),
-        Envelope::Series(series) => validate_series(series),
-        Envelope::Records(records) => validate_records(records),
-        Envelope::Status(status) => validate_status(status),
         Envelope::Options(options) => validate_options(options),
     }
 }
 
-fn validate_series(document: &Series) -> Result<(), EnvelopeDefect> {
-    if document.series.is_empty() {
-        return Err(EnvelopeDefect::Empty {
-            collection: "series",
-        });
-    }
-    at_most("series", document.series.len(), MAX_SERIES)?;
-
-    let mut names = BTreeSet::new();
-    for line in &document.series {
-        if !names.insert(line.name.as_str()) {
-            return Err(EnvelopeDefect::Duplicate {
-                collection: "series",
-                name: line.name.clone(),
-            });
-        }
-        at_most("points", line.points.len(), MAX_POINTS_PER_SERIES)?;
-
-        let ascending = line
-            .points
-            .windows(2)
-            .all(|pair| pair[0].at() < pair[1].at());
-        if !ascending {
-            return Err(EnvelopeDefect::UnorderedPoints {
-                series: line.name.clone(),
-            });
-        }
-    }
-    Ok(())
-}
-
-fn validate_records(document: &Records) -> Result<(), EnvelopeDefect> {
-    if document.columns.is_empty() {
-        return Err(EnvelopeDefect::Empty {
-            collection: "columns",
-        });
-    }
-    at_most("columns", document.columns.len(), MAX_COLUMNS)?;
-    at_most("rows", document.rows.len(), MAX_ROWS)?;
-
-    let mut keys = BTreeSet::new();
-    for column in &document.columns {
-        if !keys.insert(column.key.as_str()) {
-            return Err(EnvelopeDefect::Duplicate {
-                collection: "column",
-                name: column.key.clone(),
-            });
-        }
-    }
-    Ok(())
-}
-
-fn validate_status(document: &Status) -> Result<(), EnvelopeDefect> {
-    at_most("status items", document.items.len(), MAX_STATUS_ITEMS)?;
-
-    let mut names = BTreeSet::new();
-    for item in &document.items {
-        if !names.insert(item.name.as_str()) {
-            return Err(EnvelopeDefect::Duplicate {
-                collection: "status item",
-                name: item.name.clone(),
-            });
-        }
-    }
-    Ok(())
-}
-
 fn validate_options(document: &Options) -> Result<(), EnvelopeDefect> {
-    at_most("options", document.options.len(), MAX_OPTIONS)?;
+    if document.options.len() > MAX_OPTIONS {
+        return Err(EnvelopeDefect::OverLimit {
+            collection: "options",
+            count: document.options.len(),
+            limit: MAX_OPTIONS,
+        });
+    }
 
     let mut values = BTreeSet::new();
     for choice in &document.options {
@@ -283,21 +178,4 @@ fn validate_options(document: &Options) -> Result<(), EnvelopeDefect> {
         }
     }
     Ok(())
-}
-
-fn at_most(collection: &'static str, count: usize, limit: usize) -> Result<(), EnvelopeDefect> {
-    if count > limit {
-        Err(EnvelopeDefect::OverLimit {
-            collection,
-            count,
-            limit,
-        })
-    } else {
-        Ok(())
-    }
-}
-
-/// The vocabulary names, for callers that want to report what is available.
-pub fn known_envelopes() -> [&'static str; 5] {
-    [SCALAR_V1, SERIES_V1, RECORDS_V1, STATUS_V1, OPTIONS_V1]
 }

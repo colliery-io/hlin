@@ -28,7 +28,6 @@ fn widget() -> Widget {
         icon: "list",
         title: "Words",
         description: "Words anyone may add",
-        shared: true,
         over_time: false,
         built: "/nowhere",
     }

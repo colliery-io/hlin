@@ -103,7 +103,6 @@ pub fn widget() -> Widget {
         icon: "file-text",
         title: "Sticky note",
         description: "One note the whole team shares",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

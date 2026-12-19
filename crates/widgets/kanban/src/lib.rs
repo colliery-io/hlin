@@ -212,7 +212,6 @@ pub fn widget() -> Widget {
         icon: "columns",
         title: "This week",
         description: "One column of cards the team works through",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

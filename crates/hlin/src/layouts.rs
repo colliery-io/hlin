@@ -148,35 +148,24 @@ pub async fn catalog(State(state): State<AppState>) -> Json<Vec<CatalogPlatform>
 /// One function rather than two similar ones, so an operator's view of a panel
 /// and a composer's view of it cannot drift apart.
 ///
-/// A panel drawn only by its platform's module has no `kind`, `envelope` or
-/// kinds to switch between: there is nothing for the shell to draw it with.
-/// It is described all the same, because a person can put it on a surface and
-/// the page mounts its module there.
+/// A panel is its platform's module (HLIN-A-0017): the page mounts the
+/// module where a person puts the panel.
 pub fn catalog_panel(platform_id: &str, panel: &hlin_manifest::Panel) -> CatalogPanel {
-    let drawn = panel.drawn_by_shell();
     CatalogPanel {
         key: panel.key.clone(),
         reference: format!("{platform_id}/{}", panel.key),
         title: panel.title.clone(),
         description: panel.description.clone(),
-        kind: drawn.map(|drawn| drawn.kind.to_string()),
         ui: panel.ui.as_ref().map(|ui| hlin_stream::layout::CatalogUi {
             entry: ui.entry.clone(),
             bridge: ui.bridge,
         }),
-        refresh_ms: panel.refresh_ms,
-        component: panel.component.clone(),
-        pushed: panel.pushed,
-        envelope: drawn.map(|drawn| drawn.envelope.to_string()),
         params: panel
             .params
             .iter()
             .map(|declaration| declaration.param.clone())
             .collect(),
         controls: panel.params.iter().filter_map(control_for).collect(),
-        // The page offers no choice of kind: it draws no data (HLIN-A-0017).
-        // The field leaves the catalogue with the data form (HLIN-T-0126).
-        available_kinds: Vec::new(),
         deprecated: panel.lifecycle.is_deprecated(),
         successor: panel.lifecycle.successor.clone(),
     }
@@ -740,7 +729,6 @@ fn instance_document(instance: &PanelInstance) -> PanelInstanceDocument {
         id: Some(instance.id.to_string()),
         platform_id: instance.platform_id.clone(),
         panel_key: instance.panel_key.clone(),
-        kind_override: instance.kind_override.clone(),
         title_override: instance.title_override.clone(),
         selections: serde_json::from_value(instance.selections.clone()).unwrap_or_default(),
         position: placement_of(instance),
@@ -788,7 +776,6 @@ fn instance_from(
 
     instance.platform_id = document.platform_id.clone();
     instance.panel_key = document.panel_key.clone();
-    instance.kind_override = document.kind_override.clone();
     instance.title_override = document.title_override.clone();
     instance.selections = selections;
     instance.position = position;
@@ -826,7 +813,6 @@ mod tests {
             id: Some(id.to_string()),
             platform_id: "orders".to_string(),
             panel_key: "queue-depth".to_string(),
-            kind_override: Some("gauge".to_string()),
             title_override: None,
             selections: Default::default(),
             position: Placement {
@@ -839,7 +825,6 @@ mod tests {
 
         let rebuilt = instance_from(&document, &layout).expect("a valid instance");
         assert_eq!(rebuilt.id, id, "the stream keeps naming the same panel");
-        assert_eq!(rebuilt.kind_override.as_deref(), Some("gauge"));
     }
 
     #[test]
@@ -851,7 +836,6 @@ mod tests {
             id: Some(invented.to_string()),
             platform_id: "orders".to_string(),
             panel_key: "queue-depth".to_string(),
-            kind_override: None,
             title_override: None,
             selections: Default::default(),
             position: Placement::default(),

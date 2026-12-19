@@ -5,7 +5,7 @@
 //! person keeps is their answer to each (going, maybe, declined), which is
 //! theirs alone. Not shared: nobody sees anybody else's answers. Answering is
 //! still announced, as every widget's writes are, so the same person's other
-//! browser agrees; the panel does not declare `pushed`.
+//! browser agrees.
 //!
 //! Times are instants (UTC on the wire); the module shows them in the
 //! browser's own time zone. "Today" is the UTC day, which is what a server
@@ -210,7 +210,6 @@ pub fn widget() -> Widget {
         icon: "calendar",
         title: "Today's meetings",
         description: "What is on today, and whether you are going",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

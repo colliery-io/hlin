@@ -8,28 +8,35 @@
 //! detectable: contract changed, breakage not declared.
 //!
 //! Contract content is the `panels` array reduced to the fields a consumer can
-//! pin to. Titles, descriptions, navigation and the health path are excluded
-//! because changing them can break nobody. `kind` is excluded because it is the
-//! platform's default rendering rather than a promise (decision HLIN-A-0003).
-//! `contract_version` is excluded because bumping a version without changing
-//! anything is not a change. `refresh_ms` and `component` are excluded for the
-//! same reason as `kind`: they are what a platform suggests about presentation
-//! and cadence, not what it promises about data (decisions HLIN-A-0003 and
-//! HLIN-A-0009).
+//! pin to: `key`, `ui`, `params` and `lifecycle`. Titles, descriptions,
+//! navigation and the health path are excluded because changing them can break
+//! nobody. `contract_version` is excluded because bumping a version without
+//! changing anything is not a change.
 //!
-//! Modules added four things a consumer can rely on: where a platform's module
-//! code lives (`assets`), which routes its modules may call (`routes`), and for
-//! each module its entry and the bridge major it speaks (`ui`). A layout
-//! holding a module breaks if any of those move, so they are contract too. Each
-//! enters the content only when declared, which is what keeps every manifest
-//! written before modules existed at exactly the fingerprint it always had: a
-//! shell upgrading past this change must not see every platform's contract
-//! move at once.
+//! Beside the panels: where a platform's module code lives (`assets`), which
+//! routes its modules may call (`routes`), and each navigation entry's module
+//! with its parameters. Each enters the content only when declared.
+//!
+//! The canonical form has a version, [`CONTRACT_HASH_VERSION`]. A shell that
+//! stores a hash stores its version beside it. A hash of another version is
+//! not comparable: the shell takes the new hash as its baseline and judges
+//! nothing on that poll.
 
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::manifest::{Access, LifecycleStatus, Manifest, ModuleUi, Panel, Routes};
+use crate::manifest::{Access, LifecycleStatus, Manifest, ModuleUi, Panel, ParamDecl, Routes};
+
+/// The version of the canonical form [`contract_hash`] is taken over.
+///
+/// Raised whenever the canonical form changes, so that every platform's hash
+/// moves at once for a reason that is not the platform's. A stored hash of a
+/// different version must be re-baselined, never diffed into a violation.
+///
+/// - 1: panels with `envelope` and `data` (schema version 1).
+/// - 2: panels without them (decision HLIN-A-0017); navigation modules carry
+///   their `params` when they declare any.
+pub const CONTRACT_HASH_VERSION: u32 = 2;
 
 /// A manifest's contract fingerprint: SHA-256 over its canonicalised contract
 /// content, hex encoded.
@@ -88,6 +95,12 @@ pub fn contract_content(manifest: &Manifest) -> Value {
             let mut object = Map::new();
             object.insert("path".to_string(), Value::String(entry.path.clone()));
             object.insert("ui".to_string(), module_contract(entry.ui.as_ref()?));
+            if !entry.params.is_empty() {
+                object.insert(
+                    "params".to_string(),
+                    Value::Array(canonical_params(&entry.params)),
+                );
+            }
             let value = Value::Object(object);
             Some((canonicalize(&value), value))
         })
@@ -106,16 +119,13 @@ pub fn contract_content(manifest: &Manifest) -> Value {
 fn panel_contract(panel: &Panel) -> Value {
     let mut object = Map::new();
     object.insert("key".to_string(), Value::String(panel.key.clone()));
-    if let Some(envelope) = &panel.envelope {
-        object.insert("envelope".to_string(), Value::String(envelope.clone()));
-    }
-    if let Some(data) = &panel.data {
-        object.insert("data".to_string(), Value::String(data.clone()));
-    }
     if let Some(ui) = &panel.ui {
         object.insert("ui".to_string(), module_contract(ui));
     }
-    object.insert("params".to_string(), Value::Array(canonical_params(panel)));
+    object.insert(
+        "params".to_string(),
+        Value::Array(canonical_params(&panel.params)),
+    );
     object.insert("lifecycle".to_string(), lifecycle_contract(panel));
     Value::Object(object)
 }
@@ -159,9 +169,8 @@ fn routes_contract(routes: &Routes) -> Value {
 /// canonical bytes of each entry gives a total order that does not depend on
 /// how the entry happened to be written. The comparison is over the JCS output,
 /// which is UTF-8, so a byte-wise ordering is well defined.
-fn canonical_params(panel: &Panel) -> Vec<Value> {
-    let mut entries: Vec<(String, Value)> = panel
-        .params
+fn canonical_params(params: &[ParamDecl]) -> Vec<Value> {
+    let mut entries: Vec<(String, Value)> = params
         .iter()
         .map(|declaration| {
             let value = declaration.to_object();

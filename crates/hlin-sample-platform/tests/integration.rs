@@ -64,16 +64,9 @@ fn every_panel_and_page_is_drawn_by_a_module() {
 
     for panel in &document.panels {
         assert!(panel.ui.is_some(), "`{}` names a module", panel.key);
-        assert!(panel.data.is_none(), "`{}` declares no data", panel.key);
-        assert!(panel.kind.is_none(), "`{}` declares no kind", panel.key);
         assert!(
-            panel.envelope.is_none(),
-            "`{}` declares no envelope",
-            panel.key
-        );
-        assert!(
-            panel.component.is_none(),
-            "`{}` asks for no component",
+            panel.extra.is_empty(),
+            "`{}` declares nothing else",
             panel.key
         );
     }
@@ -154,9 +147,7 @@ fn the_options_endpoint_returns_options_v1() {
 
 #[test]
 fn the_options_endpoint_offers_what_the_select_accepts() {
-    let Envelope::Options(offered) = options::cluster_options(PLATFORM) else {
-        panic!("expected options")
-    };
+    let Envelope::Options(offered) = options::cluster_options(PLATFORM);
     let offered: Vec<&str> = offered
         .options
         .iter()

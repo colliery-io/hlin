@@ -254,7 +254,6 @@ pub fn widget() -> Widget {
         icon: "activity",
         title: "Sparkline",
         description: "A made-up metric over the surface's time range",
-        shared: false,
         over_time: true,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

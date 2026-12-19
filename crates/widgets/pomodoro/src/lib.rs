@@ -227,7 +227,6 @@ pub fn widget() -> Widget {
         icon: "timer",
         title: "Focus timer",
         description: "Twenty-five minutes of focus, five of break",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

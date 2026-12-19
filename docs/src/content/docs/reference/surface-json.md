@@ -36,7 +36,6 @@ A platform's panel.
 | `id` | string | The shell gives it. Leave it out on a new panel |
 | `platform_id` | string | The platform |
 | `panel_key` | string | The panel, as the platform's manifest names it |
-| `kind_override` | string | Optional. How to draw it, if not the platform's way |
 | `title_override` | string | Optional. A name of your own |
 | `selections` | object | Optional. Values for the panel's own parameters |
 | `position` | object | Where it is |

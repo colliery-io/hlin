@@ -162,7 +162,6 @@ pub fn widget() -> Widget {
         icon: "message",
         title: "Shoutbox",
         description: "A tiny chat for everybody on the surface",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

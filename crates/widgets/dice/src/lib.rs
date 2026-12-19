@@ -183,7 +183,6 @@ pub fn widget() -> Widget {
         icon: "dice",
         title: "Dice",
         description: "Roll dice where everybody can see",
-        shared: true,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

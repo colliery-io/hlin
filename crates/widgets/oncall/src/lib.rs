@@ -170,7 +170,6 @@ pub fn widget() -> Widget {
         icon: "phone",
         title: "On call",
         description: "Who is on call this week, and who is next",
-        shared: false,
         over_time: false,
         built: concat!(env!("CARGO_MANIFEST_DIR"), "/module/dist"),
     }

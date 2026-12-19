@@ -289,8 +289,8 @@ fn retitling_the_layout_to_the_same_thing_is_not_a_change() {
 // -- Whether the surface wants the time controls (HLIN-T-0078) --------------
 
 /// A catalogue of two platforms: `orebank`, whose `throughput` answers to the
-/// time range and whose `ledger` does not, and `checklist`, whose `items` panel
-/// is a module that declares it anyway.
+/// time range and whose `ledger` does not, and `checklist`, whose `items`
+/// declares it too.
 fn catalog() -> Vec<hlin_stream::layout::CatalogPlatform> {
     serde_json::from_value(serde_json::json!([
         {
@@ -302,16 +302,14 @@ fn catalog() -> Vec<hlin_stream::layout::CatalogPlatform> {
                     "key": "throughput",
                     "reference": "orebank/throughput",
                     "title": "Throughput",
-                    "kind": "timeseries",
-                    "envelope": "timeseries",
+                    "ui": { "entry": "/ui/throughput/index.html", "bridge": 1 },
                     "params": ["time_range"]
                 },
                 {
                     "key": "ledger",
                     "reference": "orebank/ledger",
                     "title": "Ledger",
-                    "kind": "table",
-                    "envelope": "table",
+                    "ui": { "entry": "/ui/ledger/index.html", "bridge": 1 },
                     "params": ["select"]
                 }
             ]
